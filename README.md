@@ -61,6 +61,12 @@ src/
     base.css                reset + global rules
 ```
 
+## Medicine data
+
+`public/data/medicines/` holds 20 common medicines from [drugbase-gr](https://github.com/lighteternal/drugbase-gr) (CC BY 4.0, official ΕΟΦ/EMA data): catalog details, every package (form, strength, barcode, market status) and the full Greek leaflet per brand. See its [README](public/data/medicines/README.md). The app doesn't read it yet.
+
+To change the list: clone drugbase-gr into `./drugbase-gr` (git-ignored, ~1 GB), edit `BRANDS` in `scripts/build-medicines.mjs`, run `node scripts/build-medicines.mjs`.
+
 ## Fonts and Greek
 
 Atkinson Hyperlegible has **no Greek glyphs** (Google Fonts serves only its Latin subsets). It's loaded and listed first, so it sets Latin letters and digits. **Noto Sans** follows it in `--font-body` and supplies the Greek characters. To use a different Greek typeface, change `styles/fonts.css` and `--font-body` in `styles/tokens.css`.
