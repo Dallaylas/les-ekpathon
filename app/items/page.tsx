@@ -78,9 +78,9 @@ async function ItemsList() {
   }
 
   return (
-    <ul className="divide-y divide-black/10 rounded-lg border border-black/10 dark:divide-white/15 dark:border-white/15">
+    <ul className="divide-y divide-black/10 overflow-hidden rounded-2xl border border-black/10 dark:divide-white/15 dark:border-white/15">
       {items.map((item) => (
-        <li key={item.id} className="flex justify-between px-4 py-3">
+        <li key={item.id} className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
           <span>{item.name}</span>
           <time dateTime={item.created_at} className="text-sm opacity-60">
             {new Date(item.created_at).toLocaleDateString()}

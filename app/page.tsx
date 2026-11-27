@@ -1,33 +1,40 @@
 import Link from "next/link";
+import { InstallPrompt } from "@/components/install-prompt";
 
 const cards = [
-  { href: "/about", title: "About", text: "What this project is and who's on the team." },
   { href: "/dashboard", title: "Dashboard", text: "The main working view of the app." },
   { href: "/items", title: "Items", text: "Rows from the Supabase items table." },
+  { href: "/about", title: "About", text: "What this project is and who's on the team." },
 ] as const;
 
 export default function Home() {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <section>
         <h1 className="text-3xl font-bold">Les (Ekpathon)</h1>
-        <p className="mt-2 opacity-80">
-          One-line project description goes here.
-        </p>
+        <p className="mt-2 opacity-80">One-line project description goes here.</p>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <InstallPrompt />
+
+      <ul className="divide-y divide-black/10 overflow-hidden rounded-2xl border border-black/10 dark:divide-white/15 dark:border-white/15">
         {cards.map((card) => (
-          <Link
-            key={card.href}
-            href={card.href}
-            className="rounded-lg border border-black/10 p-5 transition-colors hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
-          >
-            <h2 className="font-semibold">{card.title} &rarr;</h2>
-            <p className="mt-1 text-sm opacity-80">{card.text}</p>
-          </Link>
+          <li key={card.href}>
+            <Link
+              href={card.href}
+              className="flex min-h-16 items-center justify-between gap-4 px-4 py-3 active:bg-black/5 dark:active:bg-white/10"
+            >
+              <span>
+                <span className="block font-semibold">{card.title}</span>
+                <span className="block text-sm opacity-70">{card.text}</span>
+              </span>
+              <span aria-hidden="true" className="text-xl opacity-40">
+                &rsaquo;
+              </span>
+            </Link>
+          </li>
         ))}
-      </section>
+      </ul>
     </div>
   );
 }
