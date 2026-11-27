@@ -41,45 +41,34 @@
   font-size: var(--text-sm);
 }
 
-/* ---- Scan options ---- */
-.scan-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--space-3);
-}
-
-.scan-option {
+/* ---- Link to the scan page ---- */
+.scan-link {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-4);
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
   border: var(--border-width) dashed var(--color-border-strong);
   border-radius: var(--radius-md);
-  text-align: center;
+  color: var(--color-primary);
+  text-align: left;
   cursor: pointer;
 }
-
-.scan-option:hover {
+.scan-link:hover {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
 }
 
-.scan-option__icon {
-  width: 36px;
-  height: 36px;
-  color: var(--color-primary);
-}
-
-.scan-option__label {
+.scan-link__label {
+  display: block;
   font-weight: var(--weight-bold);
 }
 
-.scan-option__description {
+.scan-link__hint {
+  display: block;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-  line-height: var(--leading-tight);
 }
 
 /* ---- Regimen form ---- */

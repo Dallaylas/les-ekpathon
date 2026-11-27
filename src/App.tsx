@@ -1,41 +1,20 @@
-import { useEffect, useRef } from 'react'
-import { AppShell } from './components/layout/AppShell'
-import { ProfileStep } from './features/profile/ProfileStep'
-import { MedicationStep } from './features/medication/MedicationStep'
-import { GuidanceStep } from './features/guidance/GuidanceStep'
-import { STEPS } from './routing/steps'
-import { useStepRoute } from './routing/useStepRoute'
+import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
+import { SettingsScreen } from './features/settings/SettingsScreen'
+import { HomeScreen } from './features/home/HomeScreen'
+import { useApplyProfile, useProfile } from './features/profile/profileStore'
+import { useRoute } from './routing/useRoute'
 
 export default function App() {
-  const { step, goTo } = useStepRoute()
-  const index = STEPS.findIndex((s) => s.id === step)
-  const current = STEPS[index]
+  const profile = useProfile()
+  const route = useRoute()
 
-  // On step change: scroll to top and move focus to the new heading, so
-  // screen-reader and keyboard users land at the start of the new step.
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const previousStep = useRef(step)
-  useEffect(() => {
-    if (previousStep.current === step) return
-    previousStep.current = step
-    window.scrollTo(0, 0)
-    headingRef.current?.focus()
-  }, [step])
+  // The saved profile applies to every screen, on every launch.
+  useApplyProfile(profile)
 
-  return (
-    <AppShell currentStep={step}>
-      <h1 ref={headingRef} tabIndex={-1} className="step-title">
-        <span className="step-title__eyebrow">
-          Βήμα {index + 1} από {STEPS.length}
-        </span>
-        {current.title}
-      </h1>
+  // First launch: build the profile once.
+  if (!profile) return <OnboardingScreen />
 
-      {step === 'profile' && <ProfileStep onNext={() => goTo('medication')} />}
-      {step === 'medication' && (
-        <MedicationStep onBack={() => goTo('profile')} onCreate={() => goTo('card')} />
-      )}
-      {step === 'card' && <GuidanceStep onBack={() => goTo('medication')} />}
-    </AppShell>
-  )
+  if (route === 'settings') return <SettingsScreen profile={profile} />
+
+  return <HomeScreen profile={profile} page={route} />
 }

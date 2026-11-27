@@ -1,7 +1,42 @@
-.shell {
+/* ---- Phone frame ---- */
+.phone {
+  position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  width: 100%;
+  max-width: var(--phone-width);
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+/* Wider screens: show the app as a phone in the middle of the page. */
+@media (min-width: 40rem) and (min-height: 40rem) {
+  body {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    background: var(--color-desk);
+  }
+  .phone {
+    height: min(100dvh - 2 * var(--space-5), 56rem);
+    border-radius: 2rem;
+    box-shadow: 0 0 0 10px #111, 0 24px 64px rgb(0 0 0 / 0.35);
+  }
+}
+
+.phone__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.phone__body--scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .skip-link {
@@ -19,37 +54,24 @@
   transform: none;
 }
 
-.shell__main {
-  flex: 1;
-  width: 100%;
-  max-width: var(--content-width);
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-7);
+/* ---- Top bar ---- */
+.top-bar {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-/* ---- Header ---- */
-.app-header {
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  min-height: 64px;
+  padding: calc(var(--space-2) + var(--safe-top)) var(--space-3) var(--space-2);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
 
-.app-header__inner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  max-width: var(--content-width);
-  margin: 0 auto;
-  padding: var(--space-3) var(--space-4);
-}
-
-.app-header__logo {
+.top-bar__logo {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
+  margin-left: var(--space-1);
   flex: none;
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -59,115 +81,42 @@
   line-height: 1;
 }
 
-.app-header__name {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-}
-
-.app-header__tagline {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-tight);
-}
-
-/* ---- Step navigation ---- */
-.step-nav {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.step-nav__list {
-  display: flex;
-  max-width: var(--content-width);
-  margin: 0 auto;
-  padding: 0 var(--space-2);
-  list-style: none;
-}
-
-.step-nav__item {
+.top-bar__title {
   flex: 1;
+  min-width: 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
 }
-
-.step-nav__link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 56px;
-  padding: var(--space-2);
-  color: var(--color-text-muted);
-  font-weight: var(--weight-bold);
-  text-decoration: none;
-  border-bottom: 4px solid transparent;
-}
-
-.step-nav__number {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  border: var(--border-width) solid currentColor;
-  border-radius: 50%;
-  font-size: var(--text-sm);
-}
-
-.step-nav__item--current .step-nav__link {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-}
-.step-nav__item--current .step-nav__number {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.step-nav__item--done .step-nav__link {
-  color: var(--color-text);
-}
-
-/* ---- Step heading and actions ---- */
-.step-title {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-2xl);
-}
-.step-title:focus {
+.top-bar__title:focus {
   outline: none;
 }
 
-.step-title__eyebrow {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-}
-
-.step-intro {
-  color: var(--color-text-muted);
-}
-
-.step-actions {
+.top-bar__actions {
   display: flex;
-  flex-wrap: wrap-reverse;
-  justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1);
 }
 
-@media (max-width: 30rem) {
-  .step-actions > * {
-    flex: 1 1 100%;
-  }
-}
-
-/* ---- Footer ---- */
-.app-footer {
-  padding: var(--space-4);
+/* ---- Bottom bar (main action) ---- */
+.bottom-bar {
+  flex: none;
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + var(--safe-bottom));
+  background: var(--color-surface);
   border-top: 1px solid var(--color-border);
+}
+
+/* ---- Screen content ---- */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.screen__intro {
+  color: var(--color-text-muted);
+}
+
+.disclaimer {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   text-align: center;

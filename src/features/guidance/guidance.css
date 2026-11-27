@@ -1,3 +1,19 @@
+/* ---- Card section on the main page ---- */
+.card-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  scroll-margin-top: var(--space-4);
+}
+
+.card-section__title {
+  font-size: var(--text-xl);
+  scroll-margin-top: var(--space-4);
+}
+.card-section__title:focus {
+  outline: none;
+}
+
 /* ---- Toolbar ---- */
 .card-toolbar {
   display: flex;

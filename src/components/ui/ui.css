@@ -44,6 +44,44 @@
   width: 100%;
 }
 
+/* Toggle buttons (e.g. the preset matching the current profile). */
+.btn--secondary[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Square icon-only button for bars; give it an aria-label. */
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  flex: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+.icon-button:hover {
+  background: var(--color-primary-soft);
+}
+
+/* Inline link-style action that still meets the touch-target size. */
+.text-button {
+  min-height: var(--target-min);
+  padding: 0 var(--space-3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  font-weight: var(--weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* ---- Panel ---- */
 .panel {
   display: flex;

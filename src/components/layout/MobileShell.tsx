@@ -1,0 +1,31 @@
+import type { ReactNode } from 'react'
+import './layout.css'
+
+interface MobileShellProps {
+  /** Top app bar. */
+  header: ReactNode
+  /** Optional bar pinned to the bottom (tab bar or main action). */
+  footer?: ReactNode
+  /** The body scrolls by default; pass false when a child handles its own scrolling. */
+  scroll?: boolean
+  children: ReactNode
+}
+
+/**
+ * Phone-screen frame: fixed top bar, body, optional bottom bar. Full screen
+ * on a phone; a centred phone-sized frame on wider screens.
+ */
+export function MobileShell({ header, footer, scroll = true, children }: MobileShellProps) {
+  return (
+    <div className="phone">
+      <a className="skip-link" href="#main">
+        Μετάβαση στο περιεχόμενο
+      </a>
+      {header}
+      <main id="main" className={`phone__body${scroll ? ' phone__body--scroll' : ''}`}>
+        {children}
+      </main>
+      {footer}
+    </div>
+  )
+}

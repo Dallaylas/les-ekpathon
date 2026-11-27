@@ -11,12 +11,11 @@ interface ChoiceChipsProps {
   options: readonly Option[]
   onChange: (optionId: string) => void
   size?: 'md' | 'sm'
+  /** Checked option ids. Give it to control the group; leave it out to let inputs keep their own state. */
+  selected?: readonly string[]
 }
 
-/**
- * A group of native checkboxes or radios styled as large tappable chips.
- * Native inputs keep their own checked state, so no React state is needed.
- */
+/** A group of native checkboxes or radios styled as large tappable chips. */
 export function ChoiceChips({
   legend,
   hideLegend = false,
@@ -25,6 +24,7 @@ export function ChoiceChips({
   options,
   onChange,
   size = 'md',
+  selected,
 }: ChoiceChipsProps) {
   return (
     <fieldset className="choice-group">
@@ -37,6 +37,7 @@ export function ChoiceChips({
               type={type}
               name={name}
               value={option.id}
+              checked={selected ? selected.includes(option.id) : undefined}
               onChange={() => onChange(option.id)}
             />
             <span className="chip__label">{option.label}</span>

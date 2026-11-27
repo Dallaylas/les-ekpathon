@@ -25,6 +25,9 @@
   --color-primary-soft: #e3eefa;
   --color-on-primary: #ffffff;
   --color-focus: #f2b300;
+  --color-desk: #d9dcd6; /* page behind the phone frame on wide screens */
+  --color-camera: #0d0d0d;
+  --color-on-camera: #ffffff;
 
   /* Red Safety Zone */
   --color-danger: #b3001b;
@@ -46,6 +49,16 @@
   --radius-lg: 16px;
   --border-width: 2px;
   --target-min: 48px; /* minimum touch target */
-  --content-width: 46rem;
+  --phone-width: 30rem; /* widest the app grows; wider screens show a phone frame */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.06);
+}
+
+/* Text scale from the saved profile's vision level (set on <html> by useApplyProfile). */
+:root[data-text-scale='2'] {
+  font-size: 112.5%;
+}
+:root[data-text-scale='3'] {
+  font-size: 125%;
 }

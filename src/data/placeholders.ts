@@ -1,8 +1,8 @@
-// Static placeholder content for the skeleton. Nothing here is medical
-// information: replace it with real data sources when features are built.
-import type { NeedOption, Option, SampleMedication, ScanOption } from '../types'
+// Static placeholder content. Nothing here is medical information: replace
+// it with real data sources when features are built.
+import type { NeedOption, Option, Preset, SampleMedication } from '../types'
 
-// --- Profile step -----------------------------------------------------------
+// --- Profile ----------------------------------------------------------------
 
 export const NEED_OPTIONS: readonly NeedOption[] = [
   { id: 'vision', label: 'Όραση', description: 'Δυσκολία στην ανάγνωση μικρών γραμμάτων' },
@@ -21,25 +21,28 @@ export const INTENSITY_LEVELS: readonly Option[] = [
 
 export const INTENSITY_LEGEND = '1 = ήπια · 2 = μέτρια · 3 = έντονη'
 
-export const PRESETS: readonly Option[] = [
-  { id: 'low-vision', label: 'Χαμηλή όραση' },
-  { id: 'older-adult', label: 'Ηλικιωμένος χρήστης' },
-  { id: 'cognitive', label: 'Γνωστικές δυσκολίες' },
-  { id: 'none', label: 'Χωρίς ειδικές ανάγκες' },
+/** Starting points only: the user adjusts each need afterwards. Placeholder values. */
+export const PRESETS: readonly Preset[] = [
+  { id: 'low-vision', label: 'Χαμηλή όραση', profile: { needs: { vision: 3 } } },
+  {
+    id: 'older-adult',
+    label: 'Ηλικιωμένος χρήστης',
+    profile: { needs: { vision: 2, hearing: 2, memory: 2, dexterity: 2 } },
+  },
+  {
+    id: 'cognitive',
+    label: 'Γνωστικές δυσκολίες',
+    profile: { needs: { comprehension: 3, memory: 2, attention: 2 } },
+  },
+  { id: 'none', label: 'Χωρίς ειδικές ανάγκες', profile: { needs: {} } },
 ]
 
-// --- Medication step --------------------------------------------------------
+// --- Medication -------------------------------------------------------------
 
 export const SAMPLE_MEDICATIONS: readonly SampleMedication[] = [
   { id: 'demo-a', name: 'Φάρμακο επίδειξης Α', strength: '500 mg', form: 'Δισκία' },
   { id: 'demo-b', name: 'Φάρμακο επίδειξης Β', strength: '20 mg', form: 'Καψάκια' },
   { id: 'demo-c', name: 'Φάρμακο επίδειξης Γ', strength: '5 ml', form: 'Σιρόπι' },
-]
-
-export const SCAN_OPTIONS: readonly ScanOption[] = [
-  { id: 'camera', label: 'Κάμερα', description: 'Φωτογραφίστε το φύλλο οδηγιών' },
-  { id: 'upload', label: 'Ανέβασμα', description: 'Επιλέξτε φωτογραφία ή PDF' },
-  { id: 'demo', label: 'Επίδειξη', description: 'Χρήση δείγματος φύλλου οδηγιών' },
 ]
 
 export const TIME_SLOTS: readonly Option[] = [
@@ -62,7 +65,7 @@ export const DURATION_UNITS: readonly Option[] = [
   { id: 'months', label: 'Μήνες' },
 ]
 
-// --- Guidance card step -----------------------------------------------------
+// --- Guidance card ----------------------------------------------------------
 
 export const CARD_MODES: readonly Option[] = [
   { id: 'simple', label: 'Απλή' },
