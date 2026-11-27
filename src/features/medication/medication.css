@@ -1,0 +1,96 @@
+/* ---- Sample medication list ---- */
+.med-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.med-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-3);
+  align-items: center;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.med-option:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.med-option input {
+  grid-row: span 2;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.med-option__name {
+  font-weight: var(--weight-bold);
+}
+
+.med-option__meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- Scan options ---- */
+.scan-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+
+.scan-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  text-align: center;
+  cursor: pointer;
+}
+
+.scan-option:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.scan-option__icon {
+  width: 36px;
+  height: 36px;
+  color: var(--color-primary);
+}
+
+.scan-option__label {
+  font-weight: var(--weight-bold);
+}
+
+.scan-option__description {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+}
+
+/* ---- Regimen form ---- */
+.regimen-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.duration-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: var(--space-3);
+}

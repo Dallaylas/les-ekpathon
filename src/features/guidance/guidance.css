@@ -1,0 +1,140 @@
+/* ---- Toolbar ---- */
+.card-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* ---- Card ---- */
+.guidance-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.guidance-card__header {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.guidance-card__eyebrow {
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.guidance-card__title {
+  font-size: var(--text-xl);
+}
+
+.guidance-card__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.guidance-card__heading {
+  font-size: var(--text-lg);
+}
+
+.guidance-card__duration {
+  font-size: var(--text-lg);
+}
+
+/* ---- Schedule ---- */
+.schedule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.schedule__row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, auto) 1fr;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.schedule__slot {
+  grid-row: span 2;
+  align-self: center;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--color-primary);
+}
+
+.schedule__dose {
+  font-weight: var(--weight-bold);
+}
+
+.schedule__meal {
+  color: var(--color-text-muted);
+}
+
+/* ---- Instructions ---- */
+.instructions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+  font-size: var(--text-lg);
+}
+
+/* ---- Red Safety Zone ---- */
+.safety-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-danger-soft);
+  border: 3px solid var(--color-danger);
+  border-left-width: 10px;
+  border-radius: var(--radius-md);
+}
+
+.safety-zone__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-danger);
+}
+
+.safety-zone__icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.safety-zone__title {
+  font-size: var(--text-xl);
+}
+
+.safety-zone__subtitle {
+  font-weight: var(--weight-bold);
+}
+
+.safety-zone__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.safety-zone__list li::marker {
+  color: var(--color-danger);
+}

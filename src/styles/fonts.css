@@ -1,0 +1,7 @@
+/*
+ * Atkinson Hyperlegible has no Greek glyphs (Google Fonts serves only its
+ * latin and latin-ext subsets). It still sets Latin letters and digits;
+ * Noto Sans supplies the Greek, picked per character by the font stack in
+ * tokens.css (--font-body). Swap Noto Sans if you prefer another Greek face.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Noto+Sans:wght@400;700&display=swap');
