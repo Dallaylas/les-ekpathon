@@ -3,8 +3,8 @@ interface RedSafetyZoneProps {
 }
 
 /**
- * Red Safety Zone: visual container only. Which warnings appear here (and
- * how they are chosen from the leaflet) is not built yet.
+ * Red Safety Zone: warnings picked from the leaflet by keyword ("Μην πάρετε…",
+ * "…ενημερώστε αμέσως…"). Not a complete list, and it says so.
  */
 export function RedSafetyZone({ items }: RedSafetyZoneProps) {
   return (
@@ -29,11 +29,22 @@ export function RedSafetyZone({ items }: RedSafetyZoneProps) {
           <p className="safety-zone__subtitle">Διαβάστε το οπωσδήποτε</p>
         </div>
       </header>
-      <ul className="safety-zone__list">
-        {items.map((text) => (
-          <li key={text}>{text}</li>
-        ))}
-      </ul>
+      {items.length > 0 ? (
+        <ul className="safety-zone__list">
+          {items.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="safety-zone__empty">
+          Δεν εντοπίστηκαν αυτόματα προειδοποιήσεις. Διαβάστε την ενότητα 2 «Τι πρέπει να
+          γνωρίζετε» στο πλήρες φύλλο οδηγιών παρακάτω.
+        </p>
+      )}
+      <p className="safety-zone__note">
+        Επιλογή από το επίσημο φύλλο οδηγιών, όχι πλήρης λίστα. Ρωτήστε τον γιατρό ή τον
+        φαρμακοποιό σας.
+      </p>
     </section>
   )
 }

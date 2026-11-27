@@ -29,6 +29,9 @@
   --color-camera: #0d0d0d;
   --color-on-camera: #ffffff;
 
+  --color-success: #1e7a3c;
+  --color-success-soft: #e5f4ea;
+
   /* Red Safety Zone */
   --color-danger: #b3001b;
   --color-danger-soft: #fdecee;

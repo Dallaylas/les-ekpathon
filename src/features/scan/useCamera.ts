@@ -48,7 +48,8 @@ export function useCamera(active: boolean) {
 
     navigator.mediaDevices
       .getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } },
+        // 1280 wide is enough detail for a barcode and keeps decoding fast.
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
         audio: false,
       })
       .then((s) => {
@@ -80,16 +81,5 @@ export function useCamera(active: boolean) {
     }
   }, [on, supported, session])
 
-  /** Grabs the current frame as a JPEG, or null if the camera is not live. */
-  function capture(): Promise<Blob | null> {
-    const video = videoRef.current
-    if (state !== 'live' || !video || !video.videoWidth) return Promise.resolve(null)
-    const canvas = document.createElement('canvas')
-    canvas.width = video.videoWidth
-    canvas.height = video.videoHeight
-    canvas.getContext('2d')?.drawImage(video, 0, 0)
-    return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9))
-  }
-
-  return { videoRef, state, capture, retry: () => setAttempt((n) => n + 1) }
+  return { videoRef, state, retry: () => setAttempt((n) => n + 1) }
 }

@@ -129,6 +129,11 @@
   font-size: var(--text-sm);
 }
 
+.form-error {
+  color: var(--color-danger);
+  font-weight: var(--weight-bold);
+}
+
 .input,
 .select {
   min-height: var(--target-min);

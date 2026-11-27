@@ -2,28 +2,30 @@ import { useId, type FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import { ChoiceChips } from '../../components/ui/ChoiceChips'
 import { DURATION_UNITS, MEAL_RELATIONS, TIME_SLOTS } from '../../data/placeholders'
-import {
-  handleCreateCard,
-  handleDoseChange,
-  handleDurationChange,
-  handleDurationUnitChange,
-  handleMealRelationSelect,
-  handleTimeSlotToggle,
-} from '../../handlers/stubs'
+import type { Regimen } from './regimen'
 
 interface RegimenFormProps {
-  /** Moves to the card step. Building the card itself is handleCreateCard (stub). */
+  value: Regimen
+  onChange: (regimen: Regimen) => void
   onCreate: () => void
+  /** Shown above the button, e.g. "choose a medicine first". */
+  error?: string
 }
 
-export function RegimenForm({ onCreate }: RegimenFormProps) {
+export function RegimenForm({ value, onChange, onCreate, error }: RegimenFormProps) {
   const doseId = useId()
   const durationId = useId()
   const unitId = useId()
+  const errorId = useId()
+  const set = (patch: Partial<Regimen>) => onChange({ ...value, ...patch })
+
+  function toggleSlot(id: string) {
+    const on = value.slots.includes(id) ? value.slots.filter((s) => s !== id) : [...value.slots, id]
+    set({ slots: TIME_SLOTS.map((slot) => slot.id).filter((slotId) => on.includes(slotId)) })
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    handleCreateCard()
     onCreate()
   }
 
@@ -34,19 +36,21 @@ export function RegimenForm({ onCreate }: RegimenFormProps) {
         name="time-slots"
         type="checkbox"
         options={TIME_SLOTS}
-        onChange={handleTimeSlotToggle}
+        selected={value.slots}
+        onChange={toggleSlot}
       />
 
       <div className="field">
         <label className="field-label" htmlFor={doseId}>
-          Δόση
+          Δόση κάθε φορά
         </label>
         <input
           id={doseId}
           className="input"
           type="text"
           placeholder="π.χ. 1 δισκίο"
-          onChange={(e) => handleDoseChange(e.target.value)}
+          value={value.dose}
+          onChange={(e) => set({ dose: e.target.value })}
         />
       </div>
 
@@ -55,7 +59,8 @@ export function RegimenForm({ onCreate }: RegimenFormProps) {
         name="meal-relation"
         type="radio"
         options={MEAL_RELATIONS}
-        onChange={handleMealRelationSelect}
+        selected={value.meal ? [value.meal] : []}
+        onChange={(id) => set({ meal: id })}
       />
 
       <fieldset className="choice-group">
@@ -72,7 +77,8 @@ export function RegimenForm({ onCreate }: RegimenFormProps) {
               inputMode="numeric"
               min={1}
               placeholder="π.χ. 7"
-              onChange={(e) => handleDurationChange(e.target.value)}
+              value={value.duration}
+              onChange={(e) => set({ duration: e.target.value })}
             />
           </div>
           <div className="field">
@@ -82,8 +88,8 @@ export function RegimenForm({ onCreate }: RegimenFormProps) {
             <select
               id={unitId}
               className="select"
-              defaultValue={DURATION_UNITS[0].id}
-              onChange={(e) => handleDurationUnitChange(e.target.value)}
+              value={value.unit}
+              onChange={(e) => set({ unit: e.target.value })}
             >
               {DURATION_UNITS.map((unit) => (
                 <option key={unit.id} value={unit.id}>
@@ -95,7 +101,17 @@ export function RegimenForm({ onCreate }: RegimenFormProps) {
         </div>
       </fieldset>
 
-      <Button type="submit" variant="primary" block>
+      {error && (
+        <p id={errorId} className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <Button
+        type="submit"
+        variant="primary"
+        block
+        aria-describedby={error ? errorId : undefined}
+      >
         Δημιουργία κάρτας
       </Button>
     </form>

@@ -27,7 +27,7 @@
 }
 
 .pager__page--scan {
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* ---- Bottom tab bar ---- */

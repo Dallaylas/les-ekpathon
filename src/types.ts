@@ -27,10 +27,3 @@ export interface Profile {
 export interface Preset extends Option {
   profile: Profile
 }
-
-export interface SampleMedication {
-  id: string
-  name: string
-  strength: string
-  form: string
-}

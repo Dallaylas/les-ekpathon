@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
 import { Icon, type IconName } from '../../components/ui/Icon'
 import { navigate } from '../../routing/useRoute'
 import type { HomePageId, Profile } from '../../types'
+import type { Selection } from '../medicines/types'
 import { ScanPage } from '../scan/ScanPage'
 import { MainPage } from './MainPage'
 import './home.css'
@@ -29,7 +30,16 @@ export function HomeScreen({ profile, page }: HomeScreenProps) {
   const indexRef = useRef(index)
   const firstRun = useRef(true)
 
+  // The medicine being worked on, shared by both pages: the scanner sets it,
+  // the main page shows it.
+  const [selection, setSelection] = useState<Selection | null>(null)
+
   const goTo = (id: HomePageId) => navigate(id, { replace: true })
+
+  function onBarcodeFound(found: Selection) {
+    setSelection(found)
+    goTo('home')
+  }
 
   // Route changed (tab tap, back button, deep link): scroll the pager to it.
   useLayoutEffect(() => {
@@ -134,9 +144,16 @@ export function HomeScreen({ profile, page }: HomeScreenProps) {
             inert={p.id !== page}
           >
             {p.id === 'scan' ? (
-              <ScanPage active={page === 'scan'} onDone={() => goTo('home')} />
+              <ScanPage active={page === 'scan'} onFound={onBarcodeFound} />
             ) : (
-              <MainPage profile={profile} onOpenScan={() => goTo('scan')} />
+              <MainPage
+                // A different medicine starts a fresh dosage and card.
+                key={selection?.medicine.id ?? 'none'}
+                profile={profile}
+                selection={selection}
+                onSelect={setSelection}
+                onOpenScan={() => goTo('scan')}
+              />
             )}
           </section>
         ))}

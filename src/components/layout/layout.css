@@ -7,7 +7,8 @@
   max-width: var(--phone-width);
   height: 100dvh;
   margin: 0 auto;
-  overflow: hidden;
+  /* clip, not hidden: scrollIntoView can scroll a hidden box and push the bars off screen. */
+  overflow: clip;
   background: var(--color-bg);
 }
 

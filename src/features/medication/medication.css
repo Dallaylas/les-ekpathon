@@ -7,29 +7,21 @@
 }
 
 .med-option {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: var(--space-3);
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
   min-height: 64px;
   padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
+  text-align: left;
   cursor: pointer;
 }
-
-.med-option:has(input:checked) {
+.med-option:hover {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
-}
-
-.med-option input {
-  grid-row: span 2;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--color-primary);
-  cursor: pointer;
 }
 
 .med-option__name {
@@ -39,6 +31,47 @@
 .med-option__meta {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+/* ---- Selected medicine ---- */
+.selected-med {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.selected-med > .field {
+  align-self: stretch;
+}
+
+.selected-med__found {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-success-soft);
+  border-left: 6px solid var(--color-success);
+  border-radius: var(--radius-sm);
+  font-weight: var(--weight-bold);
+}
+
+.selected-med__name {
+  font-size: var(--text-xl);
+  scroll-margin: var(--space-6);
+}
+.selected-med__name:focus {
+  outline: none;
+}
+
+.selected-med__substance {
+  margin-top: calc(-1 * var(--space-3));
+  color: var(--color-text-muted);
+}
+
+.selected-med__package {
+  font-weight: var(--weight-bold);
+}
+
+.selected-med__warning {
+  color: var(--color-danger);
+  font-weight: var(--weight-bold);
 }
 
 /* ---- Link to the scan page ---- */

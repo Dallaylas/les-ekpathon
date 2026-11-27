@@ -10,14 +10,14 @@
 .scan__viewfinder {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-height: 12rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-4);
-  overflow: hidden;
+  padding: var(--space-4);
+  overflow: clip;
 }
 
 .scan__video {
@@ -28,34 +28,34 @@
   object-fit: cover;
 }
 
-/* Portrait page-shaped guide with corner marks. */
+/* Wide, short guide shaped like a barcode, with corner marks. */
 .scan__frame {
+  --mark: var(--color-on-camera);
   position: absolute;
-  top: 8%;
+  top: 38%;
   left: 50%;
-  width: min(78%, 22rem);
-  aspect-ratio: 1 / 1.35;
-  max-height: 70%;
-  transform: translateX(-50%);
+  width: min(80%, 22rem);
+  aspect-ratio: 2.2 / 1;
+  transform: translate(-50%, -50%);
   border-radius: var(--radius-md);
-  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.4);
   background:
-    linear-gradient(var(--color-on-camera), var(--color-on-camera)) top left / 32px 4px,
-    linear-gradient(var(--color-on-camera), var(--color-on-camera)) top left / 4px 32px,
-    linear-gradient(var(--color-on-camera), var(--color-on-camera)) top right / 32px 4px,
-    linear-gradient(var(--color-on-camera), var(--color-on-camera)) top right / 4px 32px,
-    linear-gradient(var(--color-on-camera), var(--color-on-camera)) bottom left / 32px 4px,
-    linear-gradient(var(--color-on-camera), var(--color-on-camera)) bottom left / 4px 32px,
-    linear-gradient(var(--color-on-camera), var(--color-on-camera)) bottom right / 32px 4px,
-    linear-gradient(var(--color-on-camera), var(--color-on-camera)) bottom right / 4px 32px;
+    linear-gradient(var(--mark), var(--mark)) top left / 28px 4px,
+    linear-gradient(var(--mark), var(--mark)) top left / 4px 28px,
+    linear-gradient(var(--mark), var(--mark)) top right / 28px 4px,
+    linear-gradient(var(--mark), var(--mark)) top right / 4px 28px,
+    linear-gradient(var(--mark), var(--mark)) bottom left / 28px 4px,
+    linear-gradient(var(--mark), var(--mark)) bottom left / 4px 28px,
+    linear-gradient(var(--mark), var(--mark)) bottom right / 28px 4px,
+    linear-gradient(var(--mark), var(--mark)) bottom right / 4px 28px;
   background-repeat: no-repeat;
 }
 
 .scan__message {
   position: relative;
-  max-width: 22rem;
+  max-width: 24rem;
   padding: var(--space-2) var(--space-4);
-  background: rgb(0 0 0 / 0.7);
+  background: rgb(0 0 0 / 0.75);
   border-radius: var(--radius-md);
   font-weight: var(--weight-bold);
   text-align: center;
@@ -76,49 +76,67 @@
   cursor: pointer;
 }
 
-/* ---- Controls ---- */
-.scan__controls {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
+/* ---- Panel under the viewfinder ---- */
+.scan__panel {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
   flex: none;
-  padding: var(--space-4) var(--space-4) var(--space-5);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.scan__manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.scan__manual-label {
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.scan__manual-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.scan__manual-input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.04em;
+}
+
+.scan__alts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
 }
 
 .scan__alt {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
+  justify-content: center;
+  gap: var(--space-2);
   min-height: var(--target-min);
   padding: var(--space-2);
-  background: transparent;
-  color: var(--color-on-camera);
-  border: 0;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: var(--border-width) solid var(--color-primary);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
   cursor: pointer;
 }
 .scan__alt:hover {
-  background: rgb(255 255 255 / 0.12);
+  background: var(--color-primary-soft);
 }
-
-.scan__shutter {
-  width: 76px;
-  height: 76px;
-  padding: 0;
-  background: var(--color-on-camera);
-  border: 6px solid var(--color-camera);
-  border-radius: 50%;
-  box-shadow: 0 0 0 4px var(--color-on-camera);
-  cursor: pointer;
-}
-.scan__shutter:active {
-  transform: scale(0.94);
-}
-.scan__shutter:disabled {
-  opacity: 0.4;
+.scan__alt:disabled,
+.scan__manual .btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
