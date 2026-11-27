@@ -67,19 +67,8 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.top-bar__logo {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-left: var(--space-1);
-  flex: none;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border-radius: var(--radius-md);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  line-height: 1;
+.top-bar--plain {
+  padding-left: var(--space-4);
 }
 
 .top-bar__title {
@@ -103,6 +92,12 @@
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + var(--safe-bottom));
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
+}
+
+.bottom-bar--stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 /* ---- Screen content ---- */

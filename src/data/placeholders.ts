@@ -59,6 +59,42 @@ export const DURATION_UNITS: readonly Option[] = [
   { id: 'months', label: 'Μήνες' },
 ]
 
+// --- Questions after adding a medicine (PLACEHOLDERS) ------------------------
+// Asked after the dosage, saved with the medicine, shown on its card. Replace
+// them with the real questions; nothing else in the app depends on their ids.
+
+export interface MedicineQuestion {
+  id: string
+  label: string
+  type: 'text' | 'choice'
+  placeholder?: string
+  options?: readonly Option[]
+}
+
+export const MEDICINE_QUESTIONS: readonly MedicineQuestion[] = [
+  {
+    id: 'reason',
+    label: 'Για ποιο λόγο το παίρνετε;',
+    type: 'text',
+    placeholder: 'π.χ. για την πίεση',
+  },
+  {
+    id: 'prescriber',
+    label: 'Ποιος γιατρός σας το έδωσε;',
+    type: 'text',
+    placeholder: 'π.χ. καρδιολόγος',
+  },
+  {
+    id: 'reminders',
+    label: 'Θέλετε υπενθυμίσεις για αυτό το φάρμακο;',
+    type: 'choice',
+    options: [
+      { id: 'yes', label: 'Ναι' },
+      { id: 'no', label: 'Όχι' },
+    ],
+  },
+]
+
 // --- Guidance card ----------------------------------------------------------
 
 export const CARD_MODES: readonly Option[] = [

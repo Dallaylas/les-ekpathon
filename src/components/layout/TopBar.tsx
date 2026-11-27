@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react'
 import { Icon } from '../ui/Icon'
 
 interface TopBarProps {
-  /** Screen title. Without onBack, the app name and logo show instead. */
+  /** Screen title; the app name when left out. */
   title?: string
   onBack?: () => void
   /** Controls at the right end, e.g. the settings button. */
@@ -13,15 +13,12 @@ interface TopBarProps {
 
 export function TopBar({ title, onBack, actions, headingRef }: TopBarProps) {
   return (
-    <header className="top-bar">
-      {onBack ? (
+    // No logo: a "+" mark here would look like a second Add button.
+    <header className={`top-bar${onBack ? '' : ' top-bar--plain'}`}>
+      {onBack && (
         <button type="button" className="icon-button" onClick={onBack} aria-label="Πίσω">
           <Icon name="back" size={28} />
         </button>
-      ) : (
-        <span className="top-bar__logo" aria-hidden="true">
-          +
-        </span>
       )}
       <h1 ref={headingRef} tabIndex={-1} className="top-bar__title">
         {title ?? 'ClearMed ICF'}

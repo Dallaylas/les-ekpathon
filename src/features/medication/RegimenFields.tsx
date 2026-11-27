@@ -1,22 +1,18 @@
-import { useId, type FormEvent } from 'react'
-import { Button } from '../../components/ui/Button'
+import { useId } from 'react'
 import { ChoiceChips } from '../../components/ui/ChoiceChips'
 import { DURATION_UNITS, MEAL_RELATIONS, TIME_SLOTS } from '../../data/placeholders'
 import type { Regimen } from './regimen'
 
-interface RegimenFormProps {
+interface RegimenFieldsProps {
   value: Regimen
   onChange: (regimen: Regimen) => void
-  onCreate: () => void
-  /** Shown above the button, e.g. "choose a medicine first". */
-  error?: string
 }
 
-export function RegimenForm({ value, onChange, onCreate, error }: RegimenFormProps) {
+/** The prescribed dosage: times, dose, food, duration. The card's schedule comes from it. */
+export function RegimenFields({ value, onChange }: RegimenFieldsProps) {
   const doseId = useId()
   const durationId = useId()
   const unitId = useId()
-  const errorId = useId()
   const set = (patch: Partial<Regimen>) => onChange({ ...value, ...patch })
 
   function toggleSlot(id: string) {
@@ -24,13 +20,8 @@ export function RegimenForm({ value, onChange, onCreate, error }: RegimenFormPro
     set({ slots: TIME_SLOTS.map((slot) => slot.id).filter((slotId) => on.includes(slotId)) })
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    onCreate()
-  }
-
   return (
-    <form className="regimen-form" onSubmit={submit}>
+    <div className="regimen-form">
       <ChoiceChips
         legend="Ώρες λήψης"
         name="time-slots"
@@ -100,20 +91,6 @@ export function RegimenForm({ value, onChange, onCreate, error }: RegimenFormPro
           </div>
         </div>
       </fieldset>
-
-      {error && (
-        <p id={errorId} className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      <Button
-        type="submit"
-        variant="primary"
-        block
-        aria-describedby={error ? errorId : undefined}
-      >
-        Δημιουργία κάρτας
-      </Button>
-    </form>
+    </div>
   )
 }

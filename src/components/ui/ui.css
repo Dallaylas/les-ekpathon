@@ -40,6 +40,11 @@
   background: var(--color-primary-soft);
 }
 
+.btn--danger {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
 .btn--block {
   width: 100%;
 }

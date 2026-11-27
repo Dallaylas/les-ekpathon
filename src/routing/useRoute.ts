@@ -1,20 +1,27 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import type { RouteId } from '../types'
 
-// Hash routing (#home, #scan, #settings) with no router dependency.
-// Swiping between the two home pages replaces the history entry, so the back
-// button does not step through swipes; opening settings pushes one.
+// Hash routing with no router dependency:
+//   #medicines        my medicines (default)    ┐ the two tab pages; swiping
+//   #profile          profile and settings      ┘ between them replaces history
+//   #add              add a medicine (pushed)
+//   #medicine/<id>    one saved medicine's card (pushed)
 
-const ROUTES: readonly RouteId[] = ['scan', 'home', 'settings']
-export const DEFAULT_ROUTE: RouteId = 'home'
-
-function isRouteId(value: string): value is RouteId {
-  return (ROUTES as readonly string[]).includes(value)
+export interface Route {
+  id: RouteId
+  /** The part after "/", e.g. a saved medicine's id. */
+  param: string | null
 }
 
-function readRoute(): RouteId {
-  const hash = window.location.hash.slice(1)
-  return isRouteId(hash) ? hash : DEFAULT_ROUTE
+const ROUTES: readonly RouteId[] = ['medicines', 'profile', 'add', 'medicine']
+export const DEFAULT_ROUTE: RouteId = 'medicines'
+
+function parse(hash: string): Route {
+  const [id, ...rest] = hash.replace(/^#/, '').split('/')
+  const param = rest.length ? decodeURIComponent(rest.join('/')) : null
+  if (!(ROUTES as readonly string[]).includes(id)) return { id: DEFAULT_ROUTE, param: null }
+  if (id === 'medicine' && !param) return { id: DEFAULT_ROUTE, param: null }
+  return { id: id as RouteId, param }
 }
 
 const listeners = new Set<() => void>()
@@ -30,20 +37,22 @@ function subscribe(onChange: () => void) {
   }
 }
 
-export function navigate(route: RouteId, { replace = false } = {}) {
-  if (route === readRoute() && window.location.hash) return
-  const url = `#${route}`
+/** Path without "#", e.g. "add" or `medicine/${id}`. */
+export function navigate(path: string, { replace = false } = {}) {
+  const url = `#${path}`
+  if (url === window.location.hash) return
   if (replace) window.history.replaceState(window.history.state, '', url)
   else window.history.pushState({ inApp: true }, '', url)
   listeners.forEach((listener) => listener())
 }
 
-/** Leave a pushed screen: go back if the app pushed it, else replace with home. */
+/** Leave a pushed screen: go back if the app pushed it, else replace with the default. */
 export function navigateBack() {
   if ((window.history.state as { inApp?: boolean } | null)?.inApp) window.history.back()
   else navigate(DEFAULT_ROUTE, { replace: true })
 }
 
-export function useRoute(): RouteId {
-  return useSyncExternalStore(subscribe, readRoute, () => DEFAULT_ROUTE)
+export function useRoute(): Route {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => '')
+  return useMemo(() => parse(hash), [hash])
 }

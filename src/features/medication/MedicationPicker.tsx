@@ -11,19 +11,14 @@ import {
 } from '../medicines/format'
 import type { Medicine, Selection } from '../medicines/types'
 
-interface MedicationPickerProps {
-  selection: Selection | null
-  onSelect: (selection: Selection | null) => void
-  onOpenScan: () => void
+interface MedicationSearchProps {
+  onSelect: (selection: Selection) => void
+  /** Shows a "scan instead" button when given. */
+  onScanInstead?: () => void
 }
 
-/** Choose the medicine: search the database, or go to the barcode scanner. */
-export function MedicationPicker({ selection, onSelect, onOpenScan }: MedicationPickerProps) {
-  if (selection) return <SelectedMedicine selection={selection} onSelect={onSelect} />
-  return <MedicationSearch onSelect={onSelect} onOpenScan={onOpenScan} />
-}
-
-function MedicationSearch({ onSelect, onOpenScan }: Omit<MedicationPickerProps, 'selection'>) {
+/** Find a medicine by name or active substance (Greek or Latin letters). */
+export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchProps) {
   const medicines = useMedicines()
   const inputId = useId()
   const [query, setQuery] = useState('')
@@ -37,28 +32,30 @@ function MedicationSearch({ onSelect, onOpenScan }: Omit<MedicationPickerProps, 
 
   return (
     <>
-      <button type="button" className="scan-link" onClick={onOpenScan}>
-        <Icon name="camera" size={28} />
-        <span>
-          <span className="scan-link__label">Σάρωση barcode συσκευασίας</span>
-          <span className="scan-link__hint">ή σύρετε προς τα δεξιά</span>
-        </span>
-      </button>
-
       <div className="field" role="search">
         <label className="field-label" htmlFor={inputId}>
-          Αναζήτηση φαρμάκου
+          Όνομα φαρμάκου ή δραστική ουσία
         </label>
         <input
           id={inputId}
           className="input"
           type="search"
-          placeholder="Όνομα φαρμάκου ή δραστική ουσία"
+          placeholder="π.χ. Depon ή παρακεταμόλη"
           autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
+
+      {onScanInstead && (
+        <button type="button" className="scan-link" onClick={onScanInstead}>
+          <Icon name="camera" size={28} />
+          <span>
+            <span className="scan-link__label">Σάρωση barcode αντί για αναζήτηση</span>
+            <span className="scan-link__hint">Με την κάμερα, από τη συσκευασία</span>
+          </span>
+        </button>
+      )}
 
       {medicines.status === 'loading' && <p className="field-hint">Φόρτωση βάσης φαρμάκων…</p>}
       {medicines.status === 'error' && (
@@ -95,25 +92,24 @@ function MedicationSearch({ onSelect, onOpenScan }: Omit<MedicationPickerProps, 
   )
 }
 
-function SelectedMedicine({
-  selection,
-  onSelect,
-}: {
+interface SelectedMedicineProps {
   selection: Selection
-  onSelect: MedicationPickerProps['onSelect']
-}) {
+  /** Change form/strength. */
+  onChange: (selection: Selection) => void
+}
+
+/** The identified medicine, with its form and strength to confirm. */
+export function SelectedMedicine({ selection, onChange }: SelectedMedicineProps) {
   const { medicine, pkg, via } = selection
   const options = packageOptions(medicine)
   const current = options.find((option) => sameOption(option, pkg)) ?? options[0]
   const selectId = useId()
 
-  // Arriving from the scanner: land focus on the medicine that was found.
+  // Land screen-reader and keyboard focus on the medicine that was found.
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    if (via !== 'barcode') return
     headingRef.current?.focus({ preventScroll: true })
-    headingRef.current?.scrollIntoView({ block: 'center' })
-  }, [via, medicine.id])
+  }, [medicine.id])
 
   return (
     <div className="selected-med">
@@ -122,9 +118,9 @@ function SelectedMedicine({
           Βρέθηκε από το barcode. Ελέγξτε ότι ταιριάζει με τη συσκευασία σας.
         </p>
       )}
-      <h3 ref={headingRef} tabIndex={-1} className="selected-med__name">
+      <h2 ref={headingRef} tabIndex={-1} className="selected-med__name">
         {medicine.brand}
-      </h3>
+      </h2>
       <p className="selected-med__substance">{substanceLabel(medicine)}</p>
 
       {options.length > 1 ? (
@@ -138,7 +134,7 @@ function SelectedMedicine({
             value={current.drug_id}
             onChange={(e) => {
               const next = options.find((o) => o.drug_id === e.target.value)
-              if (next) onSelect({ medicine, pkg: next, via })
+              if (next) onChange({ medicine, pkg: next, via })
             }}
           >
             {options.map((option) => (
@@ -160,10 +156,6 @@ function SelectedMedicine({
       {pkg.market_status.is_discontinued && (
         <p className="selected-med__warning">Αυτή η συσκευασία έχει αποσυρθεί από την αγορά.</p>
       )}
-
-      <button type="button" className="btn btn--secondary" onClick={() => onSelect(null)}>
-        Άλλο φάρμακο
-      </button>
     </div>
   )
 }

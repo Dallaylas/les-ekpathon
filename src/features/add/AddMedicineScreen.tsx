@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from 'react'
+import { MobileShell } from '../../components/layout/MobileShell'
+import { TopBar } from '../../components/layout/TopBar'
+import { Button } from '../../components/ui/Button'
+import { Panel } from '../../components/ui/Panel'
+import { navigate, navigateBack } from '../../routing/useRoute'
+import { packageLabel } from '../medicines/format'
+import type { Selection } from '../medicines/types'
+import { MedicationSearch, SelectedMedicine } from '../medication/MedicationPicker'
+import { RegimenFields } from '../medication/RegimenFields'
+import { EMPTY_REGIMEN, type Regimen } from '../medication/regimen'
+import { addSavedMedicine } from '../myMedicines/savedMedicinesStore'
+import { ScanPage } from '../scan/ScanPage'
+import { MedicineQuestions } from './MedicineQuestions'
+import '../medication/medication.css'
+import './add.css'
+
+type Step = 'scan' | 'search' | 'confirm' | 'questions'
+
+const TITLES: Record<Step, string> = {
+  scan: 'Σάρωση φαρμάκου',
+  search: 'Αναζήτηση φαρμάκου',
+  confirm: 'Επιβεβαίωση φαρμάκου',
+  questions: 'Ερωτήσεις για το φάρμακο',
+}
+
+/** Step number shown to the user: identify (scan or search), confirm, questions. */
+const STEP_NUMBER: Record<Step, number> = { scan: 1, search: 1, confirm: 2, questions: 3 }
+
+/**
+ * Opened by the + button. 1) identify the medicine: camera barcode scan, or
+ * search by name; 2) confirm it and pick form/strength; 3) answer the dosage
+ * and (placeholder) questions; then save it to My medicines.
+ */
+export function AddMedicineScreen() {
+  const [step, setStep] = useState<Step>('scan')
+  const [identifyStep, setIdentifyStep] = useState<'scan' | 'search'>('scan')
+  const [selection, setSelection] = useState<Selection | null>(null)
+  const [regimen, setRegimen] = useState<Regimen>(EMPTY_REGIMEN)
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+
+  // Each step lands focus on its title, so screen readers announce it.
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (step !== 'confirm') headingRef.current?.focus()
+  }, [step])
+
+  function identified(found: Selection) {
+    setSelection(found)
+    setRegimen(EMPTY_REGIMEN)
+    setAnswers({})
+    setStep('confirm')
+  }
+
+  function goIdentify(how: 'scan' | 'search') {
+    setIdentifyStep(how)
+    setStep(how)
+  }
+
+  function back() {
+    if (step === 'questions') setStep('confirm')
+    else if (step === 'confirm') setStep(identifyStep)
+    else if (step === 'search') goIdentify('scan')
+    else navigateBack()
+  }
+
+  function save() {
+    if (!selection) return
+    const id = addSavedMedicine({
+      medicine: selection.medicine,
+      pkg: selection.pkg,
+      via: selection.via,
+      regimen,
+      answers,
+    })
+    // Replace the add screen, so Back from the card goes to the list.
+    navigate(`medicine/${encodeURIComponent(id)}`, { replace: true })
+  }
+
+  const footer =
+    step === 'confirm' ? (
+      <div className="bottom-bar bottom-bar--stack">
+        <Button variant="primary" block onClick={() => setStep('questions')}>
+          Συνέχεια
+        </Button>
+        <Button variant="ghost" block onClick={() => setStep(identifyStep)}>
+          Δεν είναι αυτό, άλλο φάρμακο
+        </Button>
+      </div>
+    ) : step === 'questions' ? (
+      <div className="bottom-bar">
+        <Button variant="primary" block onClick={save}>
+          Αποθήκευση φαρμάκου
+        </Button>
+      </div>
+    ) : undefined
+
+  return (
+    <MobileShell
+      // A new shell per step starts each step scrolled to the top.
+      key={step}
+      scroll={step !== 'scan'}
+      header={<TopBar title={TITLES[step]} onBack={back} headingRef={headingRef} />}
+      footer={footer}
+    >
+      {step === 'scan' && (
+        <ScanPage active onFound={identified} onSearchInstead={() => goIdentify('search')} />
+      )}
+
+      {step !== 'scan' && (
+        <div className="screen">
+          <p className="add-step">
+            Βήμα {STEP_NUMBER[step]} από 3
+          </p>
+
+          {step === 'search' && (
+            <MedicationSearch onSelect={identified} onScanInstead={() => goIdentify('scan')} />
+          )}
+
+          {step === 'confirm' && selection && (
+            <Panel title="Είναι αυτό το φάρμακό σας;">
+              <SelectedMedicine selection={selection} onChange={setSelection} />
+            </Panel>
+          )}
+
+          {step === 'questions' && selection && (
+            <>
+              <p className="add-summary">
+                <strong>{selection.medicine.brand}</strong> · {packageLabel(selection.pkg)}
+              </p>
+              <Panel title="Δοσολογία" description="Όπως την όρισε ο γιατρός σας. Φτιάχνει το πρόγραμμα στην κάρτα.">
+                <RegimenFields value={regimen} onChange={setRegimen} />
+              </Panel>
+              <Panel title="Λίγες ερωτήσεις" description="Προαιρετικές. Αποθηκεύονται μαζί με το φάρμακο.">
+                <MedicineQuestions answers={answers} onChange={setAnswers} />
+              </Panel>
+            </>
+          )}
+        </div>
+      )}
+    </MobileShell>
+  )
+}

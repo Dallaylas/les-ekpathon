@@ -3,6 +3,9 @@ import type { MedicineDb } from './types'
 
 export const DATA_URL = `${import.meta.env.BASE_URL}data/medicines/`
 
+/** Source of the medicine data, credited on every card (CC BY 4.0). */
+export const SOURCE_URL = 'https://github.com/lighteternal/drugbase-gr'
+
 let loaded: MedicineDb | null = null
 let pending: Promise<MedicineDb> | null = null
 

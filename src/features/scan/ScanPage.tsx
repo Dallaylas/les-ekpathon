@@ -5,6 +5,7 @@ import { useMedicines } from '../medicines/medicineStore'
 import type { MedicineDb, Selection } from '../medicines/types'
 import { detectInFile, getDetector } from './barcodeDetector'
 import { useCamera, type CameraState } from './useCamera'
+import { useSettings } from '../settings/settingsStore'
 import './scan.css'
 
 /** Time between decode attempts on the live camera. */
@@ -24,15 +25,18 @@ interface ScanPageProps {
   active: boolean
   /** A barcode matched a package in the database. */
   onFound: (selection: Selection) => void
+  /** Switch to finding the medicine by name. */
+  onSearchInstead: () => void
 }
 
 /**
- * Left page of home: identifies the medicine from the barcode on its box
+ * First step of adding a medicine: identifies it from the barcode on its box
  * (EAN-13, Greek codes start with 280) and looks it up in the database.
  * It does not read the leaflet: the card's text comes from the database.
  */
-export function ScanPage({ active, onFound }: ScanPageProps) {
+export function ScanPage({ active, onFound, onSearchInstead }: ScanPageProps) {
   const medicines = useMedicines()
+  const { vibrate } = useSettings()
   const db = medicines.status === 'ready' ? medicines.db : null
   const { videoRef, state, retry } = useCamera(active)
   const [notice, setNotice] = useState('')
@@ -45,7 +49,7 @@ export function ScanPage({ active, onFound }: ScanPageProps) {
     if (match) {
       lastUnknown.current = ''
       setNotice('')
-      navigator.vibrate?.(60)
+      if (vibrate) navigator.vibrate?.(60)
       onFound(match)
       return true
     }
@@ -164,9 +168,14 @@ export function ScanPage({ active, onFound }: ScanPageProps) {
       </div>
 
       <div className="scan__panel">
+        <button type="button" className="btn btn--primary btn--block" onClick={onSearchInstead}>
+          <Icon name="search" size={24} />
+          Αναζήτηση με όνομα αντί για σάρωση
+        </button>
+
         <form className="scan__manual" onSubmit={submitTyped}>
           <label className="scan__manual-label" htmlFor={inputId}>
-            Ή πληκτρολογήστε τον κωδικό κάτω από το barcode
+            Ή πληκτρολογήστε τον αριθμό κάτω από το barcode
           </label>
           <div className="scan__manual-row">
             <input
@@ -179,7 +188,7 @@ export function ScanPage({ active, onFound }: ScanPageProps) {
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
             />
-            <button type="submit" className="btn btn--primary" disabled={!db}>
+            <button type="submit" className="btn btn--secondary" disabled={!db}>
               Εύρεση
             </button>
           </div>

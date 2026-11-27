@@ -14,7 +14,7 @@ export function OnboardingScreen() {
 
   function finish() {
     saveProfile(draft)
-    navigate('home', { replace: true })
+    navigate('medicines', { replace: true })
   }
 
   return (
@@ -31,7 +31,7 @@ export function OnboardingScreen() {
       <div className="screen">
         <p className="screen__intro">
           Πείτε μας τι σας δυσκολεύει, μία φορά. Η εφαρμογή θα προσαρμόζεται αυτόματα κάθε φορά
-          που την ανοίγετε. Μπορείτε να το αλλάξετε αργότερα από τις Ρυθμίσεις.
+          που την ανοίγετε. Μπορείτε να το αλλάξετε αργότερα από το Προφίλ.
         </p>
         <ProfileEditor profile={draft} onChange={setDraft} />
         <Disclaimer />

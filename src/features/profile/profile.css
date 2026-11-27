@@ -54,26 +54,3 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
-
-/* ---- Profile summary on the main page ---- */
-.profile-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  background: var(--color-primary-soft);
-  border-radius: var(--radius-md);
-}
-
-.profile-summary__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: var(--leading-tight);
-}
-
-.profile-summary__label {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}

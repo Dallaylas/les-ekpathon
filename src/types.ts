@@ -1,8 +1,8 @@
 /** Screens reachable by URL hash. Onboarding is not a route: it shows until a profile exists. */
-export type RouteId = 'scan' | 'home' | 'settings'
+export type RouteId = 'medicines' | 'profile' | 'add' | 'medicine'
 
-/** The two pages of the home pager, left to right. */
-export type HomePageId = Extract<RouteId, 'scan' | 'home'>
+/** The two tab pages, left to right (the add button sits between them). */
+export type HomePageId = Extract<RouteId, 'medicines' | 'profile'>
 
 export interface Option {
   id: string

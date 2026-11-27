@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState } from 'react'
+import { MobileShell } from '../../components/layout/MobileShell'
+import { TopBar } from '../../components/layout/TopBar'
+import { Disclaimer } from '../../components/layout/Disclaimer'
+import { Button } from '../../components/ui/Button'
+import { Icon } from '../../components/ui/Icon'
+import { Panel } from '../../components/ui/Panel'
+import { navigate, navigateBack } from '../../routing/useRoute'
+import type { Profile } from '../../types'
+import { answeredQuestions } from '../add/questions'
+import { CardToolbar } from '../guidance/CardToolbar'
+import { GuidanceCard } from '../guidance/GuidanceCard'
+import type { CardMode } from '../guidance/cardContent'
+import { useLeaflet } from '../medicines/leaflet'
+import { SOURCE_URL } from '../medicines/medicineStore'
+import { defaultCardMode, useSettings } from '../settings/settingsStore'
+import { removeSavedMedicine, useSavedMedicines } from './savedMedicinesStore'
+import '../guidance/guidance.css'
+import './myMedicines.css'
+
+const dateFormat = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** One saved medicine: its guidance card, the answers, and delete. */
+export function MedicineDetailScreen({ id, profile }: { id: string; profile: Profile }) {
+  const saved = useSavedMedicines().find((item) => item.id === id) ?? null
+  const settings = useSettings()
+  const [mode, setMode] = useState<CardMode>(() => defaultCardMode(settings, profile))
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const leaflet = useLeaflet(saved?.medicine.leaflet ?? null)
+
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => headingRef.current?.focus(), [])
+
+  function remove() {
+    navigate('medicines', { replace: true })
+    removeSavedMedicine(id)
+  }
+
+  if (!saved) {
+    return (
+      <MobileShell header={<TopBar title="Φάρμακο" onBack={navigateBack} headingRef={headingRef} />}>
+        <div className="screen">
+          <p>Αυτό το φάρμακο δεν υπάρχει πια στη λίστα σας.</p>
+          <Button variant="primary" onClick={() => navigate('medicines', { replace: true })}>
+            Τα φάρμακά μου
+          </Button>
+        </div>
+      </MobileShell>
+    )
+  }
+
+  const answers = answeredQuestions(saved.answers)
+
+  return (
+    <MobileShell
+      header={<TopBar title={saved.medicine.brand} onBack={navigateBack} headingRef={headingRef} />}
+    >
+      <div className="screen">
+        <CardToolbar mode={mode} onModeChange={setMode} />
+        <GuidanceCard
+          selection={{ medicine: saved.medicine, pkg: saved.pkg, via: saved.via }}
+          regimen={saved.regimen}
+          mode={mode}
+          leaflet={leaflet}
+          sourceUrl={SOURCE_URL}
+        />
+
+        {answers.length > 0 && (
+          <Panel title="Οι απαντήσεις σας">
+            <dl className="answers">
+              {answers.map((item) => (
+                <div key={item.id} className="answers__row">
+                  <dt>{item.label}</dt>
+                  <dd>{item.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          </Panel>
+        )}
+
+        <p className="field-hint">
+          Προστέθηκε στις {dateFormat.format(new Date(saved.savedAt))}
+          {saved.via === 'barcode' ? ', με σάρωση barcode.' : ', με αναζήτηση.'}
+        </p>
+
+        <div className="delete-zone">
+          {confirmDelete ? (
+            <>
+              <p className="delete-zone__question" role="alert">
+                Να αφαιρεθεί το {saved.medicine.brand} από τα φάρμακά σας;
+              </p>
+              <div className="delete-zone__actions">
+                <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+                  Άκυρο
+                </Button>
+                <button type="button" className="btn btn--danger" onClick={remove}>
+                  Ναι, αφαίρεση
+                </button>
+              </div>
+            </>
+          ) : (
+            <Button variant="ghost" onClick={() => setConfirmDelete(true)}>
+              <Icon name="trash" size={22} />
+              Αφαίρεση από τα φάρμακά μου
+            </Button>
+          )}
+        </div>
+
+        <Disclaimer />
+      </div>
+    </MobileShell>
+  )
+}

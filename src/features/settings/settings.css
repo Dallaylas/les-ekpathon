@@ -1,0 +1,84 @@
+.settings-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+}
+.setting:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.setting__label {
+  display: block;
+  font-weight: var(--weight-bold);
+}
+
+.setting--toggle {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  cursor: pointer;
+}
+
+/* Native checkbox drawn as a switch; still a checkbox to assistive tech. */
+.setting__switch {
+  appearance: none;
+  position: relative;
+  width: 56px;
+  height: 32px;
+  flex: none;
+  margin: 0;
+  background: var(--color-border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.setting__switch::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  background: var(--color-surface);
+  border-radius: 50%;
+  transition: transform 120ms ease;
+}
+.setting__switch:checked {
+  background: var(--color-primary);
+}
+.setting__switch:checked::after {
+  transform: translateX(24px);
+}
+
+.setting__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-self: stretch;
+}
+
+.setting__confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.profile-save {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.profile-save .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

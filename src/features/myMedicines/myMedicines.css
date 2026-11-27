@@ -1,0 +1,119 @@
+/* ---- List ---- */
+.my-meds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.my-med {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 76px;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  cursor: pointer;
+}
+.my-med:hover {
+  border-color: var(--color-primary);
+}
+
+.my-med__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-radius: 50%;
+}
+
+.my-med__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: var(--leading-tight);
+  gap: 2px;
+}
+
+.my-med__name {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.my-med__meta,
+.my-med__schedule {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.my-med__schedule {
+  color: var(--color-primary);
+  font-weight: var(--weight-bold);
+}
+
+.my-med__chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* ---- Empty state ---- */
+.my-meds-empty {
+  align-items: center;
+  padding-top: var(--space-7);
+  text-align: center;
+}
+
+.my-meds-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-radius: 50%;
+}
+
+/* ---- Detail: answers and delete ---- */
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.answers__row dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.answers__row dd {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.delete-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.delete-zone__question {
+  font-weight: var(--weight-bold);
+}
+
+.delete-zone__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
