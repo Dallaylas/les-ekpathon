@@ -164,11 +164,32 @@ test("Gemini's thought signature (extra_content) survives the round trip", async
 })
 
 test('model errors become 502 without echoing the provider body', async () => {
-  globalThis.fetch = async () => new Response('{"error":{"message":"secret details"}}', { status: 429 })
+  globalThis.fetch = async () => new Response('{"error":{"message":"secret details"}}', { status: 500 })
   const res = makeRes()
   await handler(makeReq({ body: { messages: [user('γεια')] } }), res)
   assert.equal(res.statusCode, 502)
-  assert.deepEqual(res.body, { error: 'model_error', status: 429 })
+  assert.deepEqual(res.body, { error: 'model_error', status: 500 })
+})
+
+test('a slow model ends in a clear 504, and the fetch gets an abort signal', async () => {
+  let signal
+  globalThis.fetch = async (url, init) => {
+    signal = init.signal
+    throw new DOMException('The operation was aborted.', 'AbortError')
+  }
+  const res = makeRes()
+  await handler(makeReq({ body: { messages: [user('γεια')] } }), res)
+  assert.ok(signal instanceof AbortSignal)
+  assert.equal(res.statusCode, 504)
+  assert.equal(res.body.error, 'model_timeout')
+})
+
+test("the provider's 429 rate limit is passed on as 429", async () => {
+  globalThis.fetch = async () => new Response('{}', { status: 429 })
+  const res = makeRes()
+  await handler(makeReq({ body: { messages: [user('γεια')] } }), res)
+  assert.equal(res.statusCode, 429)
+  assert.deepEqual(res.body, { error: 'model_rate_limited' })
 })
 
 test('system prompt carries the safety rules', () => {

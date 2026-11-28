@@ -17,6 +17,25 @@ export const STEP_LIMIT_REPLY =
 export const EMPTY_REPLY = 'Δεν έχω απάντηση γι’ αυτό. Ρωτήστε τον φαρμακοποιό ή τον γιατρό σας.'
 export const RELAY_ERROR_REPLY =
   'Ο βοηθός δεν είναι διαθέσιμος αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο ή πατήστε «Κανονική λειτουργία».'
+export const RATE_LIMIT_REPLY =
+  'Έγιναν πολλές ερωτήσεις σε λίγο χρόνο. Περιμένετε ένα λεπτό και ρωτήστε ξανά.'
+export const TIMEOUT_REPLY = 'Ο βοηθός άργησε πολύ να απαντήσει. Δοκιμάστε ξανά σε λίγο.'
+
+/** A failed /api/agent call, with its HTTP status (429 rate limit, 504 model too slow). */
+export class RelayError extends Error {
+  readonly status: number
+  constructor(status: number) {
+    super(`relay ${status}`)
+    this.status = status
+  }
+}
+
+function errorReply(error: unknown): string {
+  const status = (error as { status?: unknown } | null)?.status
+  if (status === 429) return RATE_LIMIT_REPLY
+  if (status === 504) return TIMEOUT_REPLY
+  return RELAY_ERROR_REPLY
+}
 
 export interface ChatMessage {
   role: 'user' | 'assistant'
@@ -127,7 +146,7 @@ export async function runAgentTurn({
         wire.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result ?? null) })
       }
     }
-  } catch {
-    return { reply: RELAY_ERROR_REPLY, kind: 'error', silent: false, toolCalls }
+  } catch (error) {
+    return { reply: errorReply(error), kind: 'error', silent: false, toolCalls }
   }
 }

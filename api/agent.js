@@ -9,6 +9,9 @@
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
 
+/** Give up on the model before Vercel's 30 s function limit, and say so. */
+export const MODEL_TIMEOUT_MS = 25_000
+
 export const MAX_BODY_BYTES = 32 * 1024
 /** User and plain assistant messages (the visible chat). */
 export const MAX_CHAT_MESSAGES = 10
@@ -237,9 +240,12 @@ export default async function handler(req, res) {
   if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY is not set.' })
 
   let response
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS)
   try {
     response = await fetch(ENDPOINT, {
       method: 'POST',
+      signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model,
@@ -248,10 +254,19 @@ export default async function handler(req, res) {
         tool_choice: 'auto',
       }),
     })
-  } catch {
+  } catch (error) {
+    clearTimeout(timer)
+    if (error?.name === 'AbortError') {
+      return res.status(504).json({ error: 'model_timeout', detail: `no answer from ${model} within ${MODEL_TIMEOUT_MS / 1000} s; try a faster model` })
+    }
     return res.status(502).json({ error: 'model_unreachable' })
   }
+  clearTimeout(timer)
 
+  if (response.status === 429) {
+    // Free-tier requests-per-minute limit: the browser asks the user to wait.
+    return res.status(429).json({ error: 'model_rate_limited' })
+  }
   if (!response.ok) {
     // Status only: the provider's error body can echo request details.
     return res.status(502).json({ error: 'model_error', status: response.status })
