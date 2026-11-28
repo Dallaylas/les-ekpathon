@@ -1,23 +1,30 @@
+/* "Σάρωση φαρμάκου": camera area, "ή", search by name or voice. */
 .scan {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  background: var(--color-on-fill);
-  color: var(--color-surface);
+  min-height: 100%;
+  padding: var(--space-4);
+  background: var(--color-bg);
 }
 
-/* ---- Viewfinder ---- */
-.scan__viewfinder {
+/* ---- Camera area: black, ~60% of the screen, rounded ---- */
+.scan__camera {
   position: relative;
-  flex: 1;
-  min-height: 12rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  flex: 0 0 auto;
+  height: max(16rem, 60dvh);
+  max-height: 60vh;
+  display: grid;
+  place-items: center;
   overflow: clip;
+  background: #000;
+  color: #fff;
+  border-radius: 20px;
+}
+@media (min-width: 40rem) and (min-height: 40rem) {
+  /* Inside the phone frame on wide screens. */
+  .scan__camera {
+    height: min(60dvh, 30rem);
+  }
 }
 
 .scan__video {
@@ -28,120 +35,187 @@
   object-fit: cover;
 }
 
-/* Wide, short guide shaped like a barcode, with corner marks. */
-.scan__frame {
-  --mark: var(--color-surface);
+/* Viewfinder brackets: thin white corners, 36 × 36 px, 20 px in. */
+.scan__corner {
   position: absolute;
-  top: 38%;
-  left: 50%;
-  width: min(80%, 22rem);
-  aspect-ratio: 2.2 / 1;
-  transform: translate(-50%, -50%);
-  border-radius: var(--radius-md);
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--color-on-fill) 40%, transparent);
-  background:
-    linear-gradient(var(--mark), var(--mark)) top left / 28px 4px,
-    linear-gradient(var(--mark), var(--mark)) top left / 4px 28px,
-    linear-gradient(var(--mark), var(--mark)) top right / 28px 4px,
-    linear-gradient(var(--mark), var(--mark)) top right / 4px 28px,
-    linear-gradient(var(--mark), var(--mark)) bottom left / 28px 4px,
-    linear-gradient(var(--mark), var(--mark)) bottom left / 4px 28px,
-    linear-gradient(var(--mark), var(--mark)) bottom right / 28px 4px,
-    linear-gradient(var(--mark), var(--mark)) bottom right / 4px 28px;
-  background-repeat: no-repeat;
+  width: 36px;
+  height: 36px;
+  border: 0 solid #fff;
+  pointer-events: none;
+}
+.scan__corner--tl {
+  top: 20px;
+  left: 20px;
+  border-top-width: 2.5px;
+  border-left-width: 2.5px;
+  border-top-left-radius: 6px;
+}
+.scan__corner--tr {
+  top: 20px;
+  right: 20px;
+  border-top-width: 2.5px;
+  border-right-width: 2.5px;
+  border-top-right-radius: 6px;
+}
+.scan__corner--bl {
+  bottom: 20px;
+  left: 20px;
+  border-bottom-width: 2.5px;
+  border-left-width: 2.5px;
+  border-bottom-left-radius: 6px;
+}
+.scan__corner--br {
+  bottom: 20px;
+  right: 20px;
+  border-bottom-width: 2.5px;
+  border-right-width: 2.5px;
+  border-bottom-right-radius: 6px;
 }
 
-.scan__message {
+.scan__center {
   position: relative;
-  max-width: 24rem;
-  padding: var(--space-2) var(--space-4);
-  background: color-mix(in srgb, var(--color-on-fill) 82%, transparent);
-  border-radius: var(--radius-md);
-  font-weight: var(--weight-bold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 80%;
   text-align: center;
 }
-.scan__message:empty {
-  display: none;
+/* Live camera: the hint moves to the bottom so it does not cover the barcode. */
+.scan__camera--live .scan__center {
+  align-self: end;
+  margin-bottom: 64px;
 }
 
-.scan__retry {
+.scan__hint {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgb(0 0 0 / 0.45);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+}
+
+.scan__notice {
+  position: absolute;
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgb(0 0 0 / 0.75);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* No camera access: a single white button in the middle. */
+.scan__enable {
   position: relative;
-  min-height: var(--target-min);
+  min-height: max(48px, var(--target-min));
   padding: var(--space-2) var(--space-5);
-  background: var(--color-fill);
-  color: var(--color-on-fill);
+  background: #fff;
+  color: #1a1a1a;
   border: 0;
   border-radius: var(--radius-md);
+  font-size: var(--text-lg);
   font-weight: var(--weight-bold);
   cursor: pointer;
 }
-
-.scan__retry:focus-visible {
-  outline-color: var(--color-surface);
+.scan__enable--small {
+  position: absolute;
+  bottom: 64px;
+  font-size: var(--text-base);
 }
 
-/* ---- Panel under the viewfinder ---- */
-.scan__panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  flex: none;
-  padding: var(--space-4);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-
-.scan__manual {
-  display: flex;
-  flex-direction: column;
+/* "Ακούω": top right, blurred backdrop, pulsing green dot. */
+.scan__listening {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
-}
-
-.scan__manual-label {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+}
+.scan__listening-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: #4caf50;
+  box-shadow: 0 0 0 0 rgb(76 175 80 / 0.7);
+  animation: scan-pulse 1.4s ease-out infinite;
+}
+@keyframes scan-pulse {
+  70% {
+    box-shadow: 0 0 0 8px rgb(76 175 80 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(76 175 80 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan__listening-dot {
+    animation: none;
+  }
+}
+:root[data-need-attention] .scan__listening-dot {
+  animation: none;
 }
 
-.scan__manual-row {
+/* ---- "ή": thin lines and plain text, no box ---- */
+.scan__or {
   display: flex;
-  gap: var(--tap-gap);
+  align-items: center;
+  gap: var(--space-3);
+  margin: 20px 0;
 }
-
-.scan__manual-input {
+.scan__or-line {
   flex: 1;
-  min-width: 0;
-  letter-spacing: 0.04em;
+  height: 1px;
+  background: #8a9b8e;
+  opacity: 0.5;
+}
+.scan__or-text {
+  color: #8a9b8e;
+  font-size: 0.95em;
 }
 
-.scan__alts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--tap-gap);
-}
-
-.scan__alt {
-  display: flex;
+/* ---- Search by name or voice: secondary outline ---- */
+.scan__search {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--target-min);
-  padding: var(--space-2);
-  background: var(--color-control);
-  box-shadow: var(--shadow-card);
-  color: var(--color-primary);
-  border: var(--border-width) solid var(--color-primary);
+  width: 100%;
+  min-height: max(60px, var(--target-min));
+  padding: var(--space-2) var(--space-4);
+  background: #fff;
+  color: #2e7d32;
+  border: 2.5px solid #2e7d32;
   border-radius: var(--radius-md);
-  font-size: var(--text-sm);
+  font-size: var(--text-lg);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
   cursor: pointer;
 }
-.scan__alt:hover {
-  background: var(--color-primary-soft);
+.scan__search:hover {
+  background: #ebf6e2;
 }
-.scan__alt:disabled,
-.scan__manual .btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+
+/* Green focus outline on this screen. */
+.scan__search:focus-visible,
+.scan__enable:focus-visible {
+  outline: 3px solid #2e7d32;
+  outline-offset: 3px;
+}
+
+/* Inside the assistant bubble's panel, the dark camera fills the space. */
+.assistant-panel__scan .scan {
+  padding: var(--space-3);
 }

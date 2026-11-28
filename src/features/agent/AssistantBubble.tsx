@@ -6,6 +6,7 @@ import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
 import { ScanPage } from '../scan/ScanPage'
 import { AssistantLog, ConfirmButtons, STOP_LABEL } from './AssistantParts'
+import { setMicListening } from './micStatus'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
 import './agent.css'
 import './bubble.css'
@@ -24,6 +25,13 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
   // Short replies that point to the screen; the user can see it.
   const call = useAssistantCall({ enabled: !hidden, style: 'short' })
   const { support, speakerState, phase, caption, status, busy, listening, listenerState, muted } = call
+
+  // Tell other screens (e.g. the scanner's "Ακούω") whether this microphone is really listening.
+  const publishListening = listening && !hidden
+  useEffect(() => {
+    setMicListening(publishListening)
+  }, [publishListening])
+  useEffect(() => () => setMicListening(false), [])
 
   const bubbleRef = useRef<HTMLButtonElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)

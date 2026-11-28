@@ -1,49 +1,44 @@
-import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Icon } from '../../components/ui/Icon'
 import { findLeafletDemo } from '../guidance/leafletDemo'
+import { useMicListening } from '../agent/micStatus'
 import { findByBarcode, normalizeBarcode } from '../medicines/barcode'
 import { useMedicines } from '../medicines/medicineStore'
 import type { MedicineDb, Selection } from '../medicines/types'
-import { detectInFile, getDetector } from './barcodeDetector'
-import { useCamera, type CameraState } from './useCamera'
+import { getDetector } from './barcodeDetector'
+import { ENABLE_CAMERA, SCAN_HINT, SEARCH_LABEL } from './scanText'
+import { useCamera } from './useCamera'
 import { useSettings } from '../settings/settingsStore'
 import './scan.css'
 
 /** Time between decode attempts on the live camera. */
 const SCAN_INTERVAL_MS = 200
 
-const CAMERA_MESSAGES: Record<CameraState, string> = {
-  idle: '',
-  starting: 'Άνοιγμα κάμερας…',
-  live: 'Στρέψτε την κάμερα στο barcode της συσκευασίας',
-  denied: 'Δεν δόθηκε άδεια για την κάμερα. Επιτρέψτε την από τις ρυθμίσεις του προγράμματος περιήγησης, ή πληκτρολογήστε τον κωδικό.',
-  unavailable: 'Δεν βρέθηκε κάμερα. Πληκτρολογήστε τον κωδικό κάτω από το barcode.',
-  error: 'Η κάμερα δεν άνοιξε.',
-}
 
 interface ScanPageProps {
   /** True while this page is on screen: the camera runs only then. */
   active: boolean
   /** A barcode matched a package in the database. */
   onFound: (selection: Selection) => void
-  /** Switch to finding the medicine by name. */
+  /** Switch to finding the medicine by name (typed or spoken). */
   onSearchInstead: () => void
   /** Optional: the camera can't be used (no camera, permission refused, error). */
   onCameraFailed?: () => void
 }
 
 /**
- * First step of adding a medicine: identifies it from the barcode on its box
- * (EAN-13, Greek codes start with 280) and looks it up in the database.
- * It does not read the leaflet: the card's text comes from the database.
+ * Identifies a medicine from the barcode on its box (EAN-13, Greek codes
+ * start with 280) and looks it up in the database. Minimal: the camera
+ * area with its guide, then "ή", then search by name or voice. Without
+ * camera access, only "Ενεργοποίηση κάμερας" is shown in the camera area.
  */
 export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: ScanPageProps) {
   const medicines = useMedicines()
   const { vibrate } = useSettings()
+  const listening = useMicListening()
   const db = medicines.status === 'ready' ? medicines.db : null
   const { videoRef, state, retry } = useCamera(active)
   const [notice, setNotice] = useState('')
-  const [readerFailed, setReaderFailed] = useState(false)
   const lastUnknown = useRef('')
 
   /** Looks a code up; reports unknown codes once. Returns true when found. */
@@ -91,7 +86,7 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
         }
         tick()
       },
-      () => !stopped && setReaderFailed(true),
+      () => !stopped && setNotice('Ο αναγνώστης barcode δεν φορτώθηκε.'),
     )
     return () => {
       stopped = true
@@ -99,136 +94,77 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
     }
   }, [state, db, videoRef])
 
-  // --- Photo of the barcode ---
-  const fileRef = useRef<HTMLInputElement>(null)
-  async function readPhoto(file: File | undefined) {
-    if (!file || !db) return
-    setNotice('Ανάγνωση φωτογραφίας…')
-    try {
-      const codes = await detectInFile(file)
-      if (codes.length === 0) {
-        setNotice('Δεν βρέθηκε barcode στη φωτογραφία. Δοκιμάστε πιο κοντά και με καλό φως.')
-        return
-      }
-      lastUnknown.current = ''
-      if (!codes.some((code) => handleCode(code, db))) return
-    } catch {
-      setNotice('Η φωτογραφία δεν διαβάστηκε.')
-    }
-  }
-
-  // --- Typed code ---
-  const inputId = useId()
-  const [typed, setTyped] = useState('')
-  function submitTyped(event: FormEvent) {
-    event.preventDefault()
-    if (!typed.trim()) return
-    lastUnknown.current = ''
-    if (handleCode(typed, db)) setTyped('')
-  }
-
-  // --- Demo: a real code from the database, for trying the flow without a box ---
-  function tryDemo() {
-    if (!db) return
-    const demo = db.medicines.flatMap((m) => m.packages).find((p) => p.barcode)?.barcode
-    if (demo) handleCode(demo, db)
-  }
-
   const cameraFailed = state === 'denied' || state === 'unavailable' || state === 'error'
   const reportCameraFailed = useEffectEvent(() => onCameraFailed?.())
   useEffect(() => {
     if (cameraFailed) reportCameraFailed()
   }, [cameraFailed])
-  const message =
+
+  const status =
     medicines.status === 'loading'
       ? 'Φόρτωση βάσης φαρμάκων…'
       : medicines.status === 'error'
         ? 'Η βάση φαρμάκων δεν φορτώθηκε.'
-        : notice ||
-          (readerFailed ? 'Ο αναγνώστης barcode δεν φορτώθηκε. Πληκτρολογήστε τον κωδικό.' : '') ||
-          CAMERA_MESSAGES[state]
+        : notice
 
   return (
     <div className="scan">
-      <div className="scan__viewfinder">
-        <video
-          ref={videoRef}
-          className="scan__video"
-          playsInline
-          muted
-          autoPlay
-          aria-hidden="true"
-        />
-        <div className="scan__frame" aria-hidden="true" />
-        <p className="scan__message" role="status">
-          {message}
-        </p>
-        {medicines.status === 'error' && (
-          <button type="button" className="scan__retry" onClick={medicines.retry}>
-            Δοκιμάστε ξανά
-          </button>
+      <section className={`scan__camera scan__camera--${state}`} role="region" aria-label="Περιοχή σάρωσης κάμερας">
+        <video ref={videoRef} className="scan__video" playsInline muted autoPlay aria-hidden="true" />
+
+        {listening && (
+          <span className="scan__listening" role="status">
+            <span className="scan__listening-dot" aria-hidden="true" />
+            Ακούω
+          </span>
         )}
-        {cameraFailed && state !== 'unavailable' && (
-          <button type="button" className="scan__retry" onClick={retry}>
-            Άνοιγμα κάμερας ξανά
+
+        {cameraFailed ? (
+          // No camera access: only this button, nothing else.
+          <button type="button" className="scan__enable" onClick={retry}>
+            {ENABLE_CAMERA}
           </button>
+        ) : (
+          <>
+            <span className="scan__corner scan__corner--tl" aria-hidden="true" />
+            <span className="scan__corner scan__corner--tr" aria-hidden="true" />
+            <span className="scan__corner scan__corner--bl" aria-hidden="true" />
+            <span className="scan__corner scan__corner--br" aria-hidden="true" />
+            <div className="scan__center">
+              {state !== 'live' && <Icon name="camera" size={56} />}
+              <p className="scan__hint">{SCAN_HINT}</p>
+            </div>
+            {status && (
+              <p className="scan__notice" role="status">
+                {status}
+              </p>
+            )}
+            {medicines.status === 'error' && (
+              <button type="button" className="scan__enable scan__enable--small" onClick={medicines.retry}>
+                Δοκιμάστε ξανά
+              </button>
+            )}
+          </>
         )}
+      </section>
+
+      <div className="scan__or" role="separator" aria-label="ή">
+        <span className="scan__or-line" aria-hidden="true" />
+        <span className="scan__or-text" aria-hidden="true">
+          ή
+        </span>
+        <span className="scan__or-line" aria-hidden="true" />
       </div>
 
-      <div className="scan__panel">
-        <button type="button" className="btn btn--primary btn--block" onClick={onSearchInstead}>
-          <Icon name="search" size={24} />
-          Αναζήτηση με όνομα αντί για σάρωση
-        </button>
-
-        <form className="scan__manual" onSubmit={submitTyped}>
-          <label className="scan__manual-label" htmlFor={inputId}>
-            Ή πληκτρολογήστε τον αριθμό κάτω από το barcode
-          </label>
-          <div className="scan__manual-row">
-            <input
-              id={inputId}
-              className="input scan__manual-input"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="π.χ. 2800232801011"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-            />
-            <button type="submit" className="btn btn--secondary" disabled={!typed.trim()}>
-              Εύρεση
-            </button>
-          </div>
-        </form>
-
-        <div className="scan__alts">
-          <button
-            type="button"
-            className="scan__alt"
-            disabled={!db}
-            onClick={() => fileRef.current?.click()}
-          >
-            <Icon name="upload" size={24} />
-            Φωτογραφία barcode
-          </button>
-          <button type="button" className="scan__alt" disabled={!db} onClick={tryDemo}>
-            <Icon name="document" size={24} />
-            Δοκιμή με δείγμα
-          </button>
-        </div>
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            void readPhoto(e.target.files?.[0])
-            e.target.value = '' // allow the same photo again
-          }}
-        />
-      </div>
+      <button
+        type="button"
+        className="scan__search"
+        aria-label="Αναζήτηση φαρμάκου με πληκτρολόγηση ή φωνή"
+        onClick={onSearchInstead}
+      >
+        <Icon name="mic" size={26} />
+        {SEARCH_LABEL}
+      </button>
     </div>
   )
 }

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
+import { WaveHeader } from '../../components/layout/WaveHeader'
+import { speaker } from '../../lib/speech'
+import { SCAN_SPOKEN, voiceEnabled } from '../scan/scanText'
+import { settingsStore } from '../settings/settingsStore'
 import { Button } from '../../components/ui/Button'
 import { Panel } from '../../components/ui/Panel'
 import { navigate, navigateBack } from '../../routing/useRoute'
@@ -44,6 +48,20 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (step !== 'confirm') headingRef.current?.focus()
+  }, [step])
+
+  // The scan screen speaks its instructions when it opens, if voice is on.
+  useEffect(() => {
+    if (step !== 'scan') return
+    let session: Storage | null = null
+    try {
+      session = window.sessionStorage
+    } catch {
+      // storage blocked
+    }
+    if (!voiceEnabled(session, settingsStore.get().assistantMode)) return
+    speaker.speak(SCAN_SPOKEN)
+    return () => speaker.stop()
   }, [step])
 
   function identified(found: Selection) {
@@ -101,8 +119,14 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
     <MobileShell
       // A new shell per step starts each step scrolled to the top.
       key={step}
-      scroll={step !== 'scan'}
-      header={<TopBar title={TITLES[step]} onBack={back} headingRef={headingRef} />}
+      live={step === 'scan'}
+      header={
+        step === 'scan' ? (
+          <WaveHeader title={TITLES.scan} onBack={back} backLabel="Πίσω στην αρχική" headingRef={headingRef} />
+        ) : (
+          <TopBar title={TITLES[step]} onBack={back} headingRef={headingRef} />
+        )
+      }
       footer={footer}
     >
       {step === 'scan' && (
