@@ -169,7 +169,7 @@
   word-spacing: 0.06em;
 }
 
-:root[data-high-contrast='true'] :is(.guidance-card, .panel, .my-med) {
+:root[data-high-contrast='true'] :is(.guidance-card, .panel, .row-button) {
   background: var(--color-surface);
   border-color: var(--color-border);
   border-width: var(--border-width);

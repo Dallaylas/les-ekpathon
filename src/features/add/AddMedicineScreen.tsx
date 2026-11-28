@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { TopBar } from '../../components/layout/TopBar'
 import { WaveHeader } from '../../components/layout/WaveHeader'
 import { speaker } from '../../lib/speech'
 import { SCAN_SPOKEN, voiceEnabled } from '../scan/scanText'
 import { settingsStore } from '../settings/settingsStore'
 import { Button } from '../../components/ui/Button'
+import { Icon } from '../../components/ui/Icon'
 import { Panel } from '../../components/ui/Panel'
+import { RowButton } from '../../components/ui/RowButton'
 import { navigate, navigateBack } from '../../routing/useRoute'
 import { packageLabel } from '../medicines/format'
 import type { Selection } from '../medicines/types'
@@ -98,18 +99,19 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
   const footer =
     step === 'confirm' ? (
       <div className="bottom-bar bottom-bar--stack">
-        <Button variant="primary" block onClick={() => setStep('questions')}>
-          Συνέχεια
-        </Button>
+        <RowButton
+          className="row-button--primary"
+          icon={<Icon name="arrowRight" />}
+          title="Συνέχεια"
+          onClick={() => setStep('questions')}
+        />
         <Button variant="ghost" block onClick={() => setStep(identifyStep)}>
           Δεν είναι αυτό, άλλο φάρμακο
         </Button>
       </div>
     ) : step === 'questions' ? (
       <div className="bottom-bar">
-        <Button variant="primary" block onClick={save}>
-          Αποθήκευση φαρμάκου
-        </Button>
+        <RowButton className="row-button--primary" icon={<Icon name="pill" />} title="Αποθήκευση φαρμάκου" onClick={save} />
       </div>
     ) : undefined
 
@@ -119,11 +121,12 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
       key={step}
       live={step === 'scan'}
       header={
-        step === 'scan' ? (
-          <WaveHeader title={TITLES.scan} onBack={back} backLabel="Πίσω στην αρχική" headingRef={headingRef} />
-        ) : (
-          <TopBar title={TITLES[step]} onBack={back} headingRef={headingRef} />
-        )
+        <WaveHeader
+          title={TITLES[step]}
+          onBack={back}
+          backLabel={step === 'scan' ? 'Πίσω στην αρχική' : undefined}
+          headingRef={headingRef}
+        />
       }
       footer={footer}
     >

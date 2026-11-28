@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { TopBar } from '../../components/layout/TopBar'
+import { WaveHeader } from '../../components/layout/WaveHeader'
 import { Button } from '../../components/ui/Button'
 import { speaker } from '../../lib/speech'
 import { navigate, navigateBack } from '../../routing/useRoute'
@@ -26,6 +26,7 @@ import {
 import type { TextSize } from '../settings/settingsStore'
 import { settingsStore, updateSettings, useSettings } from '../settings/settingsStore'
 import { profileStore } from './profileStore'
+import '../../components/ui/rowButton.css'
 import '../settings/settings.css'
 
 /**
@@ -69,7 +70,7 @@ export function ProfileScreen({ profile, readerView }: { profile: Profile; reade
   }
 
   return (
-    <MobileShell header={<TopBar title="Ρυθμίσεις" onBack={navigateBack} headingRef={headingRef} />}>
+    <MobileShell header={<WaveHeader title="Ρυθμίσεις" onBack={navigateBack} headingRef={headingRef} />}>
       <div className="screen settings-screen">
         <ViewPicker
           view={readerView}
@@ -131,23 +132,25 @@ export function ProfileScreen({ profile, readerView }: { profile: Profile; reade
 function SwitchRow({ item, on, onChange, onFocus }: { item: SwitchDef; on: boolean; onChange: (on: boolean) => void; onFocus: () => void }) {
   const id = useId()
   return (
-    <label className="switch-row" htmlFor={id}>
-      <span className="switch-row__text">
-        <span className="switch-row__label">{item.label}</span>
-        <span className="switch-row__hint" id={`${id}-hint`}>
-          {item.hint}
+    <label className="row-button switch-row" htmlFor={id}>
+      <span className="row-button__content">
+        <span className="switch-row__text">
+          <span className="switch-row__label">{item.label}</span>
+          <span className="switch-row__hint" id={`${id}-hint`}>
+            {item.hint}
+          </span>
         </span>
+        <input
+          id={id}
+          type="checkbox"
+          role="switch"
+          className="setting__switch"
+          checked={on}
+          aria-describedby={`${id}-hint`}
+          onChange={(e) => onChange(e.target.checked)}
+          onFocus={onFocus}
+        />
       </span>
-      <input
-        id={id}
-        type="checkbox"
-        role="switch"
-        className="setting__switch"
-        checked={on}
-        aria-describedby={`${id}-hint`}
-        onChange={(e) => onChange(e.target.checked)}
-        onFocus={onFocus}
-      />
     </label>
   )
 }
@@ -186,15 +189,17 @@ function TextSizeRow({ value, onChange, onFocus }: { value: TextSize; onChange: 
               role="radio"
               aria-checked={checked}
               tabIndex={checked ? 0 : -1}
-              className="size-option"
+              className="row-button size-option"
               onClick={() => onChange(option.id)}
               onFocus={() => onFocus(option.id)}
               onKeyDown={(e) => onKeyDown(e, index)}
             >
-              <span className="size-option__check" aria-hidden="true">
-                {checked ? '✓' : ''}
+              <span className="row-button__content">
+                <span className="size-option__check" aria-hidden="true">
+                  {checked ? '✓' : ''}
+                </span>
+                <span className={`size-option__label size-option__label--${option.id}`}>{option.label}</span>
               </span>
-              <span className={`size-option__label size-option__label--${option.id}`}>{option.label}</span>
             </button>
           )
         })}

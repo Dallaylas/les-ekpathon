@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { TopBar } from '../../components/layout/TopBar'
+import { WaveHeader } from '../../components/layout/WaveHeader'
 import { Button } from '../../components/ui/Button'
+import { Icon } from '../../components/ui/Icon'
+import { RowButton } from '../../components/ui/RowButton'
 import {
   createCallListener,
   onceListener,
@@ -308,12 +310,10 @@ export function OnboardingScreen() {
     return (
       <MobileShell
         key="blocks"
-        header={<TopBar title={BLOCKS_TITLE} onBack={back} headingRef={headingRef} />}
+        header={<WaveHeader title={BLOCKS_TITLE} onBack={back} headingRef={headingRef} />}
         footer={
           <div className="bottom-bar">
-            <Button variant="primary" block className="onboarding-continue" onClick={finish}>
-              {CONTINUE}
-            </Button>
+            <RowButton className="row-button--primary" icon={<Icon name="arrowRight" />} title={CONTINUE} onClick={finish} />
           </div>
         }
       >
@@ -321,21 +321,17 @@ export function OnboardingScreen() {
           {indicator}
           {debugPanel}
           <div className="onboarding-blocks">
-            {visibleBlocks(flow).map((block) => {
-              const on = flow.blocks.includes(block.id)
-              return (
-                <button
-                  key={block.id}
-                  type="button"
-                  className="onboarding-block"
-                  aria-pressed={on}
-                  onClick={() => toggle(block.id)}
-                >
-                  <span className="onboarding-block__name">{block.name}</span>
-                  <span className="onboarding-block__text">{block.text}</span>
-                </button>
-              )
-            })}
+            {visibleBlocks(flow).map((block) => (
+              <RowButton
+                key={block.id}
+                className="onboarding-block"
+                title={block.name}
+                pressed={flow.blocks.includes(block.id)}
+                onClick={() => toggle(block.id)}
+              >
+                <span className="onboarding-block__text">{block.text}</span>
+              </RowButton>
+            ))}
           </div>
           <p className="onboarding-readback" role="status">
             {readBack}
@@ -350,13 +346,7 @@ export function OnboardingScreen() {
     return (
       <MobileShell
         key="voice"
-        header={
-          <header className="top-bar top-bar--plain onboarding-voice__bar">
-            <h1 ref={headingRef} tabIndex={-1} className="onboarding-voice__title">
-              {VOICE_SCREEN.title}
-            </h1>
-          </header>
-        }
+        header={<WaveHeader title={VOICE_SCREEN.title} headingRef={headingRef} />}
       >
         <div className="screen onboarding-question-screen onboarding-voice">
           {indicator}
@@ -373,12 +363,18 @@ export function OnboardingScreen() {
             </p>
           </div>
           <div className="onboarding-voice__buttons" role="group" aria-labelledby="voice-question">
-            <button type="button" className="btn btn--block voice-choice voice-choice--yes" onClick={() => act({ type: 'voice-yes' })}>
-              {YES}
-            </button>
-            <button type="button" className="btn btn--block voice-choice voice-choice--no" onClick={() => act({ type: 'voice-no' })}>
-              {NO}
-            </button>
+            <RowButton
+              className="row-button--primary voice-choice--yes"
+              icon={<Icon name="mic" />}
+              title={YES}
+              onClick={() => act({ type: 'voice-yes' })}
+            />
+            <RowButton
+              className="voice-choice voice-choice--no"
+              icon={<Icon name="micOff" />}
+              title={NO}
+              onClick={() => act({ type: 'voice-no' })}
+            />
           </div>
           <p className="field-hint onboarding-voice__caption">{VOICE_SCREEN.caption}</p>
         </div>
@@ -398,12 +394,24 @@ export function OnboardingScreen() {
             { label: DESCRIBE_NO, hint: DESCRIBE_NO_HINT, onClick: () => act({ type: 'describe', yes: false }) },
           ]
 
+  const describing = flow.step === 'describe'
+  const question = QUESTIONS[flow.step]
+
   return (
-    <MobileShell key={flow.step} header={<TopBar title={QUESTIONS[flow.step]} onBack={back} headingRef={headingRef} />}>
+    <MobileShell
+      key={flow.step}
+      header={<WaveHeader title={describing ? 'Περιγραφή οθόνης' : question} onBack={back} headingRef={headingRef} />}
+    >
       <div className="screen onboarding-question-screen">
         {indicator}
         {debugPanel}
-        <div className="mode-choice" role="group" aria-label={QUESTIONS[flow.step]}>
+        {describing && <p id="onboarding-describe-question">{question}</p>}
+        <div
+          className="mode-choice"
+          role="group"
+          aria-label={describing ? undefined : question}
+          aria-labelledby={describing ? 'onboarding-describe-question' : undefined}
+        >
           {choices.map((choice, i) => {
             const hintId = choice.hint ? `choice-hint-${flow.step}-${i}` : undefined
             return (

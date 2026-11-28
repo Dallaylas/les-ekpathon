@@ -17,7 +17,7 @@ export interface EasyInteractionSection {
 
 interface EasyInteractionProps {
   sections: readonly EasyInteractionSection[]
-  fixedHeader?: ReactNode
+  fixedHeader: ReactNode
   introduction: ReactNode
 }
 

@@ -27,8 +27,8 @@ export function HomeScreen() {
     <MobileShell
       header={
         <WaveHeader
-          title="ClearMed ICF"
-          brandLogo={`${import.meta.env.BASE_URL}favicon.svg`}
+          title="Medor"
+          branded
           actions={
             <button type="button" className="home-profile" aria-label="Προφίλ και ρυθμίσεις" onClick={() => navigate('profile')}>
               <span className="home-profile__content">

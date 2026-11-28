@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { TopBar } from '../../components/layout/TopBar'
+import { WaveHeader } from '../../components/layout/WaveHeader'
 import { Button } from '../../components/ui/Button'
 import { speaker } from '../../lib/speech'
 import { chatStore, deleteAllChats, type Chat } from './chatStore'
@@ -21,7 +21,7 @@ export function ChatHistory({ currentId, onClose }: { currentId: string; onClose
 
   if (open) {
     return (
-      <MobileShell header={<TopBar title="Συνομιλία" onBack={() => setOpenId(null)} />}>
+      <MobileShell header={<WaveHeader title="Συνομιλία" onBack={() => setOpenId(null)} />}>
         <div className="chat-history">
           <p className="chat-history__date">{dateFormat.format(new Date(open.startedAt))}</p>
           <Button
@@ -50,7 +50,7 @@ export function ChatHistory({ currentId, onClose }: { currentId: string; onClose
   return (
     <MobileShell
       header={
-        <TopBar
+        <WaveHeader
           title="Προηγούμενες συνομιλίες"
           onBack={() => {
             speaker.stop()

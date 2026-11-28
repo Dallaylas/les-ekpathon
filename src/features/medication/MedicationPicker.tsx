@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '../../components/ui/Icon'
+import { RowButton } from '../../components/ui/RowButton'
 import { leafletDemoMedicines } from '../guidance/leafletDemo'
 import { useMedicines } from '../medicines/medicineStore'
 import { searchMedicines } from '../medicines/search'
@@ -82,10 +83,9 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
           <ul className="med-list">
             {results.map((medicine) => (
               <li key={medicine.id}>
-                <button type="button" className="med-option" onClick={() => choose(medicine)}>
-                  <span className="med-option__name">{medicine.brand}</span>
+                <RowButton icon={<Icon name="pill" />} title={medicine.brand} onClick={() => choose(medicine)}>
                   <span className="med-option__meta">{substanceLabel(medicine)}</span>
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>

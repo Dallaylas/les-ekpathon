@@ -1,6 +1,6 @@
 import { forwardRef } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { TopBar } from '../../components/layout/TopBar'
+import { WaveHeader } from '../../components/layout/WaveHeader'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { RETRY_LABEL } from './callState.ts'
@@ -47,7 +47,7 @@ export function ConfirmButtons({ onAnswer }: { onAnswer: (answer: string) => voi
 /** The barcode scanner, opened by the add_medicine tool. */
 export function AssistantScan({ onClose }: { onClose: (outcome: ScanOutcome) => void }) {
   return (
-    <MobileShell scroll={false} header={<TopBar title="Σάρωση barcode" onBack={() => onClose({ status: 'cancelled' })} />}>
+    <MobileShell scroll={false} header={<WaveHeader title="Σάρωση barcode" onBack={() => onClose({ status: 'cancelled' })} />}>
       <ScanPage
         active
         onFound={(selection) => onClose({ status: 'found', selection })}
