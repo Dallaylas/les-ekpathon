@@ -10,6 +10,7 @@ import type { Profile } from '../../types'
 import { answeredQuestions } from '../add/questions'
 import { CardToolbar } from '../guidance/CardToolbar'
 import { DosageSheet } from '../medication/DosageSheet'
+import { ReminderSection } from '../medication/ReminderSection'
 import { EasyInteractionView } from '../guidance/EasyInteractionView'
 import { easyInteractionSections } from '../guidance/easyInteractionSections'
 import { GuidanceCard } from '../guidance/GuidanceCard'
@@ -67,6 +68,7 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
 
   const savedDetails = (
     <>
+      <ReminderSection saved={saved} />
       {answers.length > 0 && (
         <Panel title="Οι απαντήσεις σας">
           <dl className="answers">
@@ -135,6 +137,7 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
         introduction={
           <>
             {viewPicker}
+            <ReminderSection saved={saved} />
             <DosageSheet saved={saved} />
           </>
         }

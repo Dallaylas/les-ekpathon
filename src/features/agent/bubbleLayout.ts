@@ -1,0 +1,53 @@
+// Size and position of the low-vision assistant bubble. The bubble is drawn
+// in the screen's overlay layer, which spans only the area between the top
+// bar and the bottom bar, so a box inside that area never covers either bar.
+// Pure module so node:test can run it.
+
+/** The small round button, px. */
+export const BUBBLE_SIZE = 56
+/** Distance from the right and bottom edges of the area, px. */
+export const BUBBLE_INSET = 12
+/** The open panel covers at most this share of the area's height (the lower half). */
+export const PANEL_MAX_FRACTION = 0.5
+/** Holding the small button this long toggles mute instead of opening the panel. */
+export const LONG_PRESS_MS = 600
+
+export interface Area {
+  width: number
+  height: number
+}
+
+export interface Box {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/** The small button's box: bottom-right corner of the area. */
+export function bubbleBox(area: Area): Box {
+  return {
+    left: area.width - BUBBLE_INSET - BUBBLE_SIZE,
+    top: area.height - BUBBLE_INSET - BUBBLE_SIZE,
+    width: BUBBLE_SIZE,
+    height: BUBBLE_SIZE,
+  }
+}
+
+/** The open panel's box: full width, the lower part of the area, at most half its height. */
+export function panelBox(area: Area): Box {
+  const height = Math.floor(area.height * PANEL_MAX_FRACTION)
+  return { left: 0, top: area.height - height, width: area.width, height }
+}
+
+/** Whether a box stays inside the area, i.e. off the top and bottom bars. */
+export function insideArea(box: Box, area: Area): boolean {
+  return box.left >= 0 && box.top >= 0 && box.left + box.width <= area.width && box.top + box.height <= area.height
+}
+
+/** CSS custom properties for the component, from the same numbers. */
+export const BUBBLE_STYLE = {
+  '--bubble-size': `${BUBBLE_SIZE}px`,
+  '--bubble-inset': `${BUBBLE_INSET}px`,
+  '--bubble-panel-max': `${PANEL_MAX_FRACTION * 100}%`,
+} as Record<string, string>

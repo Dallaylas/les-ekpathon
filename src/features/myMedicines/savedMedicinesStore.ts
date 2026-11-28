@@ -1,6 +1,7 @@
 import { createLocalStore } from '../../lib/localStore'
 import type { Medicine, MedicinePackage, Selection } from '../medicines/types'
 import type { Regimen } from '../medication/regimen'
+import type { ReminderSetting } from '../medication/reminders'
 
 /**
  * A medicine the user added. Keeps a copy of its database entry, so the list
@@ -18,6 +19,8 @@ export interface SavedMedicine {
   answers: Record<string, string>
   /** ISO date-time. */
   savedAt: string
+  /** Reminder times (demo: no notification is ever scheduled). */
+  reminder?: ReminderSetting
 }
 
 function isSaved(item: unknown): item is SavedMedicine {

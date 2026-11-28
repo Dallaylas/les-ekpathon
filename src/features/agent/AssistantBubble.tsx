@@ -5,26 +5,27 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
 import { ScanPage } from '../scan/ScanPage'
-import { AssistantLog, ConfirmButtons, STOP_LABEL } from './AssistantParts'
+import { AssistantLog, ConfirmButtons, MUTE_LABEL, STOP_LABEL } from './AssistantParts'
+import { BUBBLE_STYLE, LONG_PRESS_MS } from './bubbleLayout'
 import { setMicListening } from './micStatus'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
 import './agent.css'
 import './bubble.css'
 
 /**
- * Low-vision mode: an always-on assistant bubble over every screen. It is
- * always in call mode (listens, speaks replies, can be talked over), with a
- * mute button that also shows whether it is listening. Tapping "Βοηθός"
- * opens the conversation as text over the current screen. The app stays
- * usable by hand throughout. Hidden (microphone closed) while `hidden`, e.g.
- * on the full-page assistant.
+ * Low-vision mode: the always-on assistant, kept small. A 56px round button
+ * in the bottom-right corner of the screen's content (never over the top or
+ * bottom bar) shows its state: a dot while listening, a speaker while
+ * speaking, a crossed mic when muted. A tap opens the conversation in a
+ * panel over at most the lower half of the screen; a long press toggles
+ * mute. Hidden (microphone closed) while `hidden`, e.g. on the full-page assistant.
  */
 export function AssistantBubble({ hidden }: { hidden: boolean }) {
   const host = useOverlayHost()
   const [open, setOpen] = useState(false)
   // Short replies that point to the screen; the user can see it. No microphone without a screen to draw on.
   const call = useAssistantCall({ enabled: !hidden && host !== null, style: 'short' })
-  const { support, speakerState, phase, caption, status, busy, listening, listenerState, muted } = call
+  const { support, speakerState, phase, status, busy, listening, listenerState, muted } = call
 
   // Tell other screens (e.g. the scanner's "Ακούω") whether this microphone is really listening.
   const publishListening = listening && !hidden
@@ -38,12 +39,13 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
   const logRef = useRef<HTMLOListElement>(null)
   const titleId = useId()
   const inputId = useId()
+  const stateId = useId()
   const [input, setInput] = useState('')
 
   // The add_medicine tool asked for the scanner: show it in the panel.
   const panelOpen = open || call.scan !== null
 
-  // Focus: into the panel when it opens, back to the bubble when it closes.
+  // Focus: into the panel when it opens, back to the small button when it closes.
   const wasOpen = useRef(false)
   useEffect(() => {
     if (panelOpen) headingRef.current?.focus()
@@ -57,7 +59,28 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
     if (log) log.scrollTop = log.scrollHeight
   }, [call.messages, panelOpen])
 
+  // --- Long press on the small button toggles mute; a tap opens the panel ---
+  const pressTimer = useRef<number | undefined>(undefined)
+  const longPressed = useRef(false)
+  function pressStart() {
+    longPressed.current = false
+    window.clearTimeout(pressTimer.current)
+    pressTimer.current = window.setTimeout(() => {
+      longPressed.current = true
+      call.toggleMute()
+      navigator.vibrate?.(30)
+    }, LONG_PRESS_MS)
+  }
+  function pressEnd() {
+    window.clearTimeout(pressTimer.current)
+  }
+  useEffect(() => () => window.clearTimeout(pressTimer.current), [])
+
   function openPanel() {
+    if (longPressed.current) {
+      longPressed.current = false
+      return
+    }
     // A tap also unlocks speech on browsers that block it until then.
     if (speakerState.blocked) speaker.repeat()
     setOpen(true)
@@ -76,66 +99,45 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
 
   if (hidden || !host) return null
 
-  // The pill shows the microphone's real state: listening, starting, blocked, or muted.
   const blocked = !muted && listenerState === 'blocked'
-  const stateLabel = muted
+  const speaking = call.turn === 'speaking'
+  /** For screen readers, with the button's name "Βοηθός". */
+  const stateText = muted
     ? 'Σίγαση'
     : listening
       ? 'Ακούω'
       : blocked
         ? RETRY_LABEL
-        : call.turn === 'speaking'
+        : speaking
           ? 'Μιλάω'
           : call.turn === 'thinking'
             ? PHASE_LABEL.thinking
             : PHASE_LABEL.starting
-  const muteButton = support.recognition && (
-    <button
-      type="button"
-      className={`assistant-mute${listening ? ' assistant-mute--on' : ''}${blocked ? ' assistant-mute--blocked' : ''}`}
-      onClick={call.toggleMute}
-    >
-      <Icon name={listening ? 'mic' : 'micOff'} size={26} />
-      <span>{stateLabel}</span>
-      <span className="visually-hidden">
-        {blocked ? '' : muted ? ', πατήστε για να σας ακούω' : ', πατήστε για σίγαση'}
-      </span>
-    </button>
-  )
-
-  const showCaption = !panelOpen && caption && (phase === 'hearing' || phase === 'speaking')
 
   return createPortal(
-    <>
-      <div className="assistant-bubble">
-        {showCaption && (
-          <p className="assistant-bubble__caption" aria-hidden="true">
-            {caption}
-          </p>
-        )}
-        {busy && !panelOpen && (
-          <p className="assistant-bubble__caption" role="status">
-            {PHASE_LABEL.thinking}
-          </p>
-        )}
-        <div className="assistant-bubble__row">
-          <button type="button" className="assistant-stop" onClick={call.stopSpeaking}>
-            <span className="assistant-stop__mark" aria-hidden="true" />
-            {STOP_LABEL}
-          </button>
-          {muteButton}
-          <button
-            ref={bubbleRef}
-            type="button"
-            className="assistant-bubble__main"
-            aria-expanded={panelOpen}
-            onClick={openPanel}
-          >
-            <Icon name="mic" size={34} />
-            <span>Βοηθός</span>
-          </button>
-        </div>
-      </div>
+    <div className="assistant-layer" style={BUBBLE_STYLE}>
+      {!panelOpen && (
+        <button
+          ref={bubbleRef}
+          type="button"
+          className={`assistant-dot${muted ? ' assistant-dot--muted' : ''}${speaking ? ' assistant-dot--speaking' : ''}`}
+          aria-label="Βοηθός"
+          aria-describedby={stateId}
+          aria-expanded={false}
+          onClick={openPanel}
+          onPointerDown={pressStart}
+          onPointerUp={pressEnd}
+          onPointerLeave={pressEnd}
+          onPointerCancel={pressEnd}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <Icon name={muted ? 'micOff' : speaking ? 'speaker' : 'mic'} size={26} />
+          {listening && <span className="assistant-dot__live" aria-hidden="true" />}
+          <span id={stateId} className="visually-hidden">
+            {stateText}. Πατήστε παρατεταμένα για σίγαση.
+          </span>
+        </button>
+      )}
 
       {panelOpen && (
         <section
@@ -166,6 +168,29 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
             </div>
           ) : (
             <>
+              <div className="assistant-panel__turn">
+                <button type="button" className="assistant-stop" onClick={call.stopSpeaking}>
+                  <span className="assistant-stop__mark" aria-hidden="true" />
+                  {STOP_LABEL}
+                </button>
+                {support.recognition &&
+                  (blocked ? (
+                    <button type="button" className="assistant-mute assistant-mute--blocked" onClick={call.retryMic}>
+                      <Icon name="micOff" size={22} />
+                      {RETRY_LABEL}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`assistant-mute${listening ? ' assistant-mute--on' : ''}`}
+                      aria-pressed={muted}
+                      onClick={call.toggleMute}
+                    >
+                      <Icon name={muted ? 'micOff' : 'mic'} size={22} />
+                      {MUTE_LABEL}
+                    </button>
+                  ))}
+              </div>
               {speakerState.blocked && (
                 <Button variant="primary" block onClick={() => speaker.repeat()}>
                   Ενεργοποίηση φωνής
@@ -195,13 +220,12 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
                     Αποστολή
                   </Button>
                 </form>
-                {muteButton}
               </div>
             </>
           )}
         </section>
       )}
-    </>,
+    </div>,
     host,
   )
 }

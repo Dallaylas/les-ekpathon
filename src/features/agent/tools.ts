@@ -18,6 +18,7 @@ import {
 } from '../myMedicines/savedMedicinesStore'
 import type { ToolHandler } from './agent.ts'
 import type { Confirmations } from './confirmation.ts'
+import { reminderSummary } from '../medication/reminders.ts'
 import { createSettingsTools, type AssistantModeSetting, type SettingsChange, type SettingsPatch } from './settingsTools.ts'
 import { saveProfile, profileStore } from '../profile/profileStore'
 import { settingsStore, updateSettings, type AppSettings } from '../settings/settingsStore'
@@ -70,6 +71,8 @@ function summary(saved: SavedMedicine) {
     brand: saved.medicine.brand,
     strength: strengthLabel(saved.pkg.strength),
     form: formLabel(saved.pkg.form),
+    // Read-only for the assistant (demo: no notification is sent).
+    reminder: reminderSummary(saved.regimen.slots, saved.reminder),
   }
 }
 
