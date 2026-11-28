@@ -11,13 +11,28 @@ type Chapter = { id: string; title: string; units: Unit[] }
 const card = JSON.parse(readFileSync(FILE, 'utf8')) as { chapters: Chapter[] }
 const rowText = (row: Row) => row.text ?? (row.lines ?? []).join(' ')
 
-test('the card parses and keeps its chapters in order', () => {
+test('instructions first: "Πώς το παίρνω" leads, the rest follows in its old order', () => {
   assert.deepEqual(
     card.chapters.map((c) => c.id),
-    ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'],
+    ['ch3', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6'],
   )
-  assert.equal(card.chapters[0].title, '1. Τι είναι το φάρμακο;')
-  assert.equal(card.chapters[2].title, '3. Πώς το παίρνω;')
+  assert.equal(card.chapters[0].title, '3. Πώς το παίρνω;')
+  assert.equal(card.chapters[1].title, '1. Τι είναι το φάρμακο;')
+  // Its units in the order a patient needs them: how to take it, a missed dose, too much, stopping,
+  // no better after a month, misuse, more questions.
+  assert.deepEqual(
+    card.chapters[0].units.map((u) => u.id),
+    ['c3-18', 'c3-24', 'c3-23', 'c3-25', 'c3-21', 'c3-22', 'c3-27'],
+  )
+  // The first unit's rows: when and with what, swallow whole, food; then the doctor's part.
+  assert.deepEqual(
+    card.chapters[0].units[0].blocks[0].rows!.map((r) => r.icon),
+    ['water', 'noTablet', 'meal', 'doctor', 'doctor', 'doctor'],
+  )
+  // The flashcard and the reader both draw the chapters in the file's order, so they open on the instructions.
+  const screen = readFileSync('src/features/guidance/LeafletDemoScreen.tsx', 'utf8')
+  assert.match(screen, /const sections = loaded\.chapters\.map\(/)
+  assert.match(screen, /\{loaded\.chapters\.map\(\(chapter\) => \(/)
 })
 
 test('no row gives a dose number (no "mg")', () => {
@@ -70,7 +85,8 @@ test('the units asked for are removed, and the trimmed ones keep exactly the cho
   assert.equal(unit('c2-12').blocks[0].rows!.length, 1)
   assert.equal(unit('c2-13').blocks[0].rows!.length, 1)
   assert.equal(unit('c3-18').blocks[0].rows!.length, 6)
-  assert.equal(unit('c3-18').blocks[0].rows![0].text, 'Ακολουθείτε πάντα τη δοσολογία και τις οδηγίες λήψης που όρισε ο γιατρός για εσάς ή το παιδί σας.')
+  assert.equal(unit('c3-18').blocks[0].rows![3].text, 'Ακολουθείτε πάντα τη δοσολογία και τις οδηγίες λήψης που όρισε ο γιατρός για εσάς ή το παιδί σας.')
+  assert.equal(unit('c3-18').blocks[0].rows![0].text, 'Εσείς ή το παιδί σας θα πρέπει να παίρνετε το Concerta μια φορά κάθε ημέρα το πρωί με ένα ποτήρι νερό.')
 })
 
 test('the trial notice text appears nowhere in src', () => {
