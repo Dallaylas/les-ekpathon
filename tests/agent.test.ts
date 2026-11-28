@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import {
   MAX_HISTORY,
   MAX_TOOL_STEPS,
+  RATE_LIMIT_REPLY,
+  RELAY_ERROR_REPLY,
+  RelayError,
   STEP_LIMIT_REPLY,
+  TIMEOUT_REPLY,
   createToolRouter,
   runAgentTurn,
   type ModelMessage,
@@ -130,6 +134,21 @@ test('loop: a playback call makes the reply silent; a relay failure gives a fixe
     router: createToolRouter({}),
   })
   assert.equal(failed.kind, 'error')
+})
+
+test('loop: rate limit and timeout errors get their own Greek replies', async () => {
+  const failWith = (status: number) =>
+    runAgentTurn({
+      history: [],
+      userText: 'γεια',
+      relay: async () => {
+        throw new RelayError(status)
+      },
+      router: createToolRouter({}),
+    })
+  assert.equal((await failWith(429)).reply, RATE_LIMIT_REPLY)
+  assert.equal((await failWith(504)).reply, TIMEOUT_REPLY)
+  assert.equal((await failWith(500)).reply, RELAY_ERROR_REPLY)
 })
 
 test('the browser and the relay declare the same tools', () => {

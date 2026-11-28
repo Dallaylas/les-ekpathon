@@ -9,6 +9,9 @@
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
 
+/** Give up on the model before Vercel's 30 s function limit, and say so. */
+export const MODEL_TIMEOUT_MS = 25_000
+
 export const MAX_BODY_BYTES = 32 * 1024
 /** User and plain assistant messages (the visible chat). */
 export const MAX_CHAT_MESSAGES = 10
@@ -18,6 +21,16 @@ export const MAX_CALLS_PER_ROUND = 4
 const MAX_USER_CHARS = 2000
 const MAX_TOOL_CHARS = 4000
 const MAX_ARGUMENT_CHARS = 2000
+/** Gemini's per-call extra_content (thought signature, ~0.5 KB) must be echoed back. */
+const MAX_EXTRA_CONTENT_CHARS = 4000
+
+const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Gemini attaches extra_content.google.thought_signature to tool calls and rejects the next step without it. */
+function validExtraContent(value) {
+  if (value === undefined) return true
+  return isPlainObject(value) && JSON.stringify(value).length <= MAX_EXTRA_CONTENT_CHARS
+}
 
 export const SYSTEM_PROMPT = `Είσαι ο φωνητικός βοηθός της εφαρμογής ClearMed ICF, για τυφλούς και ηλικιωμένους χρήστες στην Ελλάδα. Οι απαντήσεις σου διαβάζονται φωναχτά: απάντα πάντα στα ελληνικά, απλά και σύντομα (έως 3 μικρές προτάσεις), χωρίς markdown, λίστες, σύμβολα ή emoji.
 
@@ -142,7 +155,7 @@ export function validateMessages(messages) {
           if (
             !call || !isString(call.id) || call.type !== 'function' || !call.function ||
             !TOOL_NAMES.has(call.function.name) || !isString(call.function.arguments) ||
-            call.function.arguments.length > MAX_ARGUMENT_CHARS
+            call.function.arguments.length > MAX_ARGUMENT_CHARS || !validExtraContent(call.extra_content)
           ) {
             return { ok: false, error: 'invalid tool call' }
           }
@@ -172,6 +185,8 @@ function cleanMessage(message) {
           id: isString(c.id) && c.id ? c.id : `call_${i}`,
           type: 'function',
           function: { name: c.function.name, arguments: isString(c.function.arguments) ? c.function.arguments : '{}' },
+          // Kept so the browser can send it back with the tool result (Gemini requires it).
+          ...(isPlainObject(c.extra_content) ? { extra_content: c.extra_content } : {}),
         }))
     : []
   return {
@@ -225,9 +240,12 @@ export default async function handler(req, res) {
   if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY is not set.' })
 
   let response
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS)
   try {
     response = await fetch(ENDPOINT, {
       method: 'POST',
+      signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model,
@@ -236,10 +254,19 @@ export default async function handler(req, res) {
         tool_choice: 'auto',
       }),
     })
-  } catch {
+  } catch (error) {
+    clearTimeout(timer)
+    if (error?.name === 'AbortError') {
+      return res.status(504).json({ error: 'model_timeout', detail: `no answer from ${model} within ${MODEL_TIMEOUT_MS / 1000} s; try a faster model` })
+    }
     return res.status(502).json({ error: 'model_unreachable' })
   }
+  clearTimeout(timer)
 
+  if (response.status === 429) {
+    // Free-tier requests-per-minute limit: the browser asks the user to wait.
+    return res.status(429).json({ error: 'model_rate_limited' })
+  }
   if (!response.ok) {
     // Status only: the provider's error body can echo request details.
     return res.status(502).json({ error: 'model_error', status: response.status })

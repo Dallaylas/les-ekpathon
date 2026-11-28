@@ -1,4 +1,4 @@
-import type { ModelMessage, WireMessage } from './agent.ts'
+import { RelayError, type ModelMessage, type WireMessage } from './agent.ts'
 
 /** Calls the /api/agent Vercel function, which forwards to the model. */
 export async function callRelay(messages: WireMessage[]): Promise<ModelMessage> {
@@ -7,8 +7,8 @@ export async function callRelay(messages: WireMessage[]): Promise<ModelMessage> 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messages }),
   })
-  if (!response.ok) throw new Error(`relay ${response.status}`)
+  if (!response.ok) throw new RelayError(response.status)
   const data = (await response.json()) as { message?: ModelMessage }
-  if (!data.message) throw new Error('relay: no message')
+  if (!data.message) throw new RelayError(502)
   return data.message
 }

@@ -131,12 +131,65 @@ test('valid request: system prompt and tools added, key in the header, only the 
   assert.ok(Array.isArray(sent.tools) && sent.tools.length === 6)
 })
 
+test("Gemini's thought signature (extra_content) survives the round trip", async () => {
+  const extra = { google: { thought_signature: 'sig-abc' } }
+  globalThis.fetch = async (url, init) => {
+    fetchCalls.push({ url, init })
+    return new Response(
+      JSON.stringify({
+        choices: [{ message: { content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'list_my_medicines', arguments: '{}' }, extra_content: extra }] } }],
+      }),
+      { status: 200 },
+    )
+  }
+  const res = makeRes()
+  await handler(makeReq({ body: { messages: [user('ποια φάρμακα έχω;')] } }), res)
+  const call = res.body.message.tool_calls[0]
+  assert.deepEqual(call.extra_content, extra)
+
+  // Sent back with the tool result, it passes validation and reaches the model unchanged.
+  const followUp = [
+    user('ποια φάρμακα έχω;'),
+    { role: 'assistant', content: null, tool_calls: [call] },
+    { role: 'tool', tool_call_id: 'c1', content: '{"count":0}' },
+  ]
+  assert.equal(validateMessages(followUp).ok, true)
+  await handler(makeReq({ body: { messages: followUp } }), makeRes())
+  assert.deepEqual(JSON.parse(fetchCalls.at(-1).init.body).messages[2].tool_calls[0].extra_content, extra)
+
+  // Oversized or non-object extra_content is refused.
+  const bad = (extra_content) => [user('x'), { role: 'assistant', content: null, tool_calls: [{ ...call, extra_content }] }]
+  assert.equal(validateMessages(bad('string')).ok, false)
+  assert.equal(validateMessages(bad({ google: { thought_signature: 'x'.repeat(5000) } })).ok, false)
+})
+
 test('model errors become 502 without echoing the provider body', async () => {
-  globalThis.fetch = async () => new Response('{"error":{"message":"secret details"}}', { status: 429 })
+  globalThis.fetch = async () => new Response('{"error":{"message":"secret details"}}', { status: 500 })
   const res = makeRes()
   await handler(makeReq({ body: { messages: [user('γεια')] } }), res)
   assert.equal(res.statusCode, 502)
-  assert.deepEqual(res.body, { error: 'model_error', status: 429 })
+  assert.deepEqual(res.body, { error: 'model_error', status: 500 })
+})
+
+test('a slow model ends in a clear 504, and the fetch gets an abort signal', async () => {
+  let signal
+  globalThis.fetch = async (url, init) => {
+    signal = init.signal
+    throw new DOMException('The operation was aborted.', 'AbortError')
+  }
+  const res = makeRes()
+  await handler(makeReq({ body: { messages: [user('γεια')] } }), res)
+  assert.ok(signal instanceof AbortSignal)
+  assert.equal(res.statusCode, 504)
+  assert.equal(res.body.error, 'model_timeout')
+})
+
+test("the provider's 429 rate limit is passed on as 429", async () => {
+  globalThis.fetch = async () => new Response('{}', { status: 429 })
+  const res = makeRes()
+  await handler(makeReq({ body: { messages: [user('γεια')] } }), res)
+  assert.equal(res.statusCode, 429)
+  assert.deepEqual(res.body, { error: 'model_rate_limited' })
 })
 
 test('system prompt carries the safety rules', () => {
