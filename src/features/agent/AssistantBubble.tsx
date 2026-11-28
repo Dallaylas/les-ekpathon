@@ -6,7 +6,7 @@ import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
 import { ScanPage } from '../scan/ScanPage'
 import { AssistantLog, ConfirmButtons, MUTE_LABEL, STOP_LABEL } from './AssistantParts'
-import { BUBBLE_STYLE, LONG_PRESS_MS } from './bubbleLayout'
+import { BUBBLE_STYLE, LONG_PRESS_MS, panelView } from './bubbleLayout'
 import { setMicListening } from './micStatus'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
 import './agent.css'
@@ -42,8 +42,9 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
   const stateId = useId()
   const [input, setInput] = useState('')
 
-  // The add_medicine tool asked for the scanner: show it in the panel.
-  const panelOpen = open || call.scan !== null
+  // The scanner (asked for by add_medicine) fills the panel; the name search opens it too.
+  const view = panelView({ open, scanning: call.scan !== null, asking: call.namePrompt !== null })
+  const panelOpen = view !== 'button'
 
   // Focus: into the panel when it opens, back to the small button when it closes.
   const wasOpen = useRef(false)
@@ -88,6 +89,7 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
 
   function close() {
     if (call.scan) call.closeScan({ status: 'cancelled' })
+    else if (call.namePrompt) call.cancelNameSearch()
     setOpen(false)
   }
 
@@ -141,7 +143,7 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
 
       {panelOpen && (
         <section
-          className="assistant-panel"
+          className={`assistant-panel${view === 'scan' ? ' assistant-panel--scan' : ''}`}
           role="dialog"
           aria-labelledby={titleId}
           onKeyDown={(e) => {
@@ -163,7 +165,7 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
                 active
                 onFound={(selection) => call.closeScan({ status: 'found', selection })}
                 onSearchInstead={() => call.closeScan({ status: 'search_instead' })}
-                onCameraFailed={() => call.closeScan({ status: 'scan_unavailable' })}
+                onCameraFailed={(reason) => call.closeScan({ status: 'scan_unavailable', reason })}
               />
             </div>
           ) : (
@@ -191,6 +193,11 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
                     </button>
                   ))}
               </div>
+              {call.namePrompt && (
+                <p className="assistant-panel__ask" role="status">
+                  {call.namePrompt}
+                </p>
+              )}
               {speakerState.blocked && (
                 <Button variant="primary" block onClick={() => speaker.repeat()}>
                   Ενεργοποίηση φωνής

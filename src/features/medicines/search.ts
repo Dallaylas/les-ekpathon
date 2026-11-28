@@ -41,9 +41,19 @@ function transliterate(text: string): string {
   return out.replace(/[α-ω]/g, (letter) => LETTERS[letter] ?? letter)
 }
 
-/** Sound-alike spellings: Greek ι/υ/η are all "i", κ covers c/k, φ covers ph. */
+/**
+ * Sound-alike spellings, so a name heard in Greek letters matches the Latin
+ * brand: ι/υ/η are all "i", φ covers ph, a "c" before e/i/y sounds like σ
+ * (CONCERTA ≈ κονσέρτα, ARICEPT ≈ άρισεπτ), other "c" like κ, and ντ/νδ
+ * inside a word like d (CIRCADIN ≈ σιρκαντίν).
+ */
 function loose(text: string): string {
-  return text.replace(/y/g, 'i').replace(/ph/g, 'f').replace(/c/g, 'k')
+  return text
+    .replace(/ph/g, 'f')
+    .replace(/c(?=[eiy])/g, 's')
+    .replace(/c/g, 'k')
+    .replace(/y/g, 'i')
+    .replace(/n[td]/g, 'd')
 }
 
 /** Medicines whose brand or active substance contains the query, brand matches first. */

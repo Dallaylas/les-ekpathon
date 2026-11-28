@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { DEFAULT_TIMES, REMINDER_DEMO, REMINDER_NOTE, reminderSummary, reminderTimes, withOn, withTime } from '../src/features/medication/reminders.ts'
+import { DEFAULT_TIMES, REMINDER_NOTE, reminderSummary, reminderTimes, withOn, withTime } from '../src/features/medication/reminders.ts'
 import { BUBBLE_SIZE, BUBBLE_STYLE, PANEL_MAX_FRACTION, bubbleBox, insideArea, panelBox } from '../src/features/agent/bubbleLayout.ts'
 
 // --- 1. Demo database --------------------------------------------------------------
@@ -63,7 +63,6 @@ test('no notification is scheduled, and no dose is suggested', () => {
   assert.deepEqual(touched, [])
   const source = readFileSync('src/features/medication/reminders.ts', 'utf8') + readFileSync('src/features/medication/ReminderSection.tsx', 'utf8')
   assert.ok(!/Notification|serviceWorker|showNotification/.test(source.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')))
-  assert.equal(REMINDER_DEMO, 'Επίδειξη: δεν θα ηχήσει ειδοποίηση.')
   assert.equal(REMINDER_NOTE, 'Οι ώρες προτείνονται από το πρόγραμμα που έχετε αποθηκεύσει. Δεν υπολογίζεται δοσολογία.')
 })
 

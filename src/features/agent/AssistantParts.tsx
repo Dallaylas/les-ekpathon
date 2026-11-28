@@ -52,7 +52,7 @@ export function AssistantScan({ onClose }: { onClose: (outcome: ScanOutcome) => 
         active
         onFound={(selection) => onClose({ status: 'found', selection })}
         onSearchInstead={() => onClose({ status: 'search_instead' })}
-        onCameraFailed={() => onClose({ status: 'scan_unavailable' })}
+        onCameraFailed={(reason) => onClose({ status: 'scan_unavailable', reason })}
       />
     </MobileShell>
   )

@@ -19,6 +19,7 @@ import {
 import type { ToolHandler } from './agent.ts'
 import type { Confirmations } from './confirmation.ts'
 import { reminderSummary } from '../medication/reminders.ts'
+import { afterScan } from './addByName.ts'
 import { createSettingsTools, type AssistantModeSetting, type SettingsChange, type SettingsPatch } from './settingsTools.ts'
 import { saveProfile, profileStore } from '../profile/profileStore'
 import { settingsStore, updateSettings, type AppSettings } from '../settings/settingsStore'
@@ -33,7 +34,8 @@ export type ScanOutcome =
   | { status: 'found'; selection: Selection }
   | { status: 'cancelled' }
   | { status: 'search_instead' }
-  | { status: 'scan_unavailable' }
+  /** The camera could not be used; `reason` is shown and spoken (Greek). */
+  | { status: 'scan_unavailable'; reason?: string }
 
 /** A change to a saved medicine, waiting for the user's spoken yes. (Adding has its own flow: addFlow.ts.) */
 export type MedicineChange =
@@ -60,6 +62,8 @@ export interface ToolContext {
    * were already said by the user and are not asked again.
    */
   startAdd: (start: { selection: Selection; name: string; regimen: Regimen; given: (keyof Regimen)[]; duplicate: boolean }) => void
+  /** No scanner: the browser asks for the name and searches itself (addByName.ts); `say` is spoken instead of the model's reply. */
+  startNameSearch: (say: string) => void
 }
 
 const SCAN_INSTRUCTIONS =
@@ -193,11 +197,25 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
         if (!pkg) return { error: 'unknown_package' }
         selection = { medicine, pkg, via: 'search' }
       } else {
-        if (!navigator.mediaDevices?.getUserMedia) return { status: 'scan_unavailable' }
-        ctx.announce(SCAN_INSTRUCTIONS)
-        const outcome = await ctx.requestScan()
-        if (outcome.status !== 'found') return { status: outcome.status }
-        selection = outcome.selection
+        let outcome: ScanOutcome = { status: 'scan_unavailable' }
+        if (typeof navigator.mediaDevices?.getUserMedia === 'function') {
+          ctx.announce(SCAN_INSTRUCTIONS)
+          outcome = await ctx.requestScan()
+        }
+        // Why the camera failed, shown and spoken (Greek).
+        if (outcome.status === 'scan_unavailable' && outcome.reason) ctx.announce(outcome.reason)
+        // No camera, or "search instead": the name search, never "cannot add".
+        const next = afterScan(outcome)
+        if (next.kind === 'cancelled') return { status: 'cancelled' }
+        if (next.kind === 'name_search') {
+          ctx.startNameSearch(next.say)
+          return {
+            status: 'name_needed',
+            say: next.say,
+            note: 'The app now asks for the name and searches the database itself. Say exactly the "say" text and nothing else. Never say that a medicine cannot be added.',
+          }
+        }
+        selection = next.selection
       }
 
       // From here the browser owns the flow: questions, read-back and the save on a yes.

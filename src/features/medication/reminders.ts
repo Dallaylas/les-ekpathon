@@ -21,7 +21,7 @@ export const DEFAULT_TIMES: Readonly<Record<string, string>> = {
 }
 
 export const REMINDER_NOTE = 'Οι ώρες προτείνονται από το πρόγραμμα που έχετε αποθηκεύσει. Δεν υπολογίζεται δοσολογία.'
-export const REMINDER_DEMO = 'Επίδειξη: δεν θα ηχήσει ειδοποίηση.'
+export const REMINDER_DEMO = ''
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 

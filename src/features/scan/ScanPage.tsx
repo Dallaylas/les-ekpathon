@@ -8,6 +8,8 @@ import type { MedicineDb, Selection } from '../medicines/types'
 import { getDetector } from './barcodeDetector'
 import { ENABLE_CAMERA, SCAN_HINT, SEARCH_LABEL } from './scanText'
 import { useCamera } from './useCamera'
+import { CAMERA_REASONS } from '../agent/addByName'
+import { trace } from '../../lib/debugTrace'
 import { useSettings } from '../settings/settingsStore'
 import './scan.css'
 
@@ -22,8 +24,8 @@ interface ScanPageProps {
   onFound: (selection: Selection) => void
   /** Switch to finding the medicine by name (typed or spoken). */
   onSearchInstead: () => void
-  /** Optional: the camera can't be used (no camera, permission refused, error). */
-  onCameraFailed?: () => void
+  /** Optional: the camera can't be used (no camera, permission refused, error), with the reason in Greek. */
+  onCameraFailed?: (reason: string) => void
 }
 
 /**
@@ -95,10 +97,14 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
   }, [state, db, videoRef])
 
   const cameraFailed = state === 'denied' || state === 'unavailable' || state === 'error'
-  const reportCameraFailed = useEffectEvent(() => onCameraFailed?.())
+  const reportCameraFailed = useEffectEvent(() => onCameraFailed?.(CAMERA_REASONS[state] ?? CAMERA_REASONS.error))
   useEffect(() => {
     if (cameraFailed) reportCameraFailed()
   }, [cameraFailed])
+  // Debug trace (?debug=1): the camera's start result and errors.
+  useEffect(() => {
+    trace.record('camera: state', state)
+  }, [state])
 
   const status =
     medicines.status === 'loading'

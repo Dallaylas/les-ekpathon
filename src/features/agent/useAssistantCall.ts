@@ -23,6 +23,10 @@ import type { Selection } from '../medicines/types'
 import { answerAddFlow, currentQuestion, startAddFlow, type AddFlowState } from './addFlow.ts'
 import { interpretField } from './fieldClient.ts'
 import { EMERGENCY_REPLY, precheck } from './safety.ts'
+import { START_NAME_SEARCH, chooseOption, nameQuestion, searchByName, type NameSearchState } from './addByName.ts'
+import { loadMedicines } from '../medicines/medicineStore'
+import { strengthLabel } from '../medicines/format'
+import { isAlreadySaved } from './tools'
 
 export interface AssistantMessage extends ChatEntry {
   id: number
@@ -134,6 +138,11 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
           addRef.current = { flow: step.state, selection }
           addFirstSayRef.current = step.say
         },
+        startNameSearch(say) {
+          nameRef.current = START_NAME_SEARCH
+          addFirstSayRef.current = say
+          setNamePrompt(say)
+        },
       }),
     ))
   }
@@ -153,6 +162,61 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
   const addRef = useRef<{ flow: AddFlowState; selection: Selection } | null>(null)
   /** The flow's first question, spoken instead of the model's reply to the add_medicine turn. */
   const addFirstSayRef = useRef<string | null>(null)
+  /** No scanner: the name search in progress (addByName.ts), run by the browser. */
+  const nameRef = useRef<NameSearchState | null>(null)
+  /** What the name search is asking now, shown in the bubble's panel. */
+  const [namePrompt, setNamePrompt] = useState<string | null>(null)
+
+  /** Stops the name search (the bubble's panel was closed). */
+  function cancelNameSearch() {
+    nameRef.current = null
+    setNamePrompt(null)
+  }
+
+  /** Starts the details flow for a chosen package (the same flow as after a scan). */
+  function beginDetails(selection: Selection): string {
+    const name = `${selection.medicine.brand} ${strengthLabel(selection.pkg.strength)}`.trim()
+    const step = startAddFlow({
+      name,
+      regimen: { slots: [], dose: '', meal: null, duration: '', unit: 'days' },
+      given: [],
+      duplicate: isAlreadySaved(selection),
+      questions: MEDICINE_QUESTIONS,
+    })
+    addRef.current = { flow: step.state, selection }
+    return step.say
+  }
+
+  /** One answer in the name search: the name is searched by the browser; a choice is understood and checked. */
+  async function answerName(text: string) {
+    const state = nameRef.current
+    if (!state) return
+    addMessage({ role: 'user', text, local: true })
+    if (precheck(text)?.kind === 'emergency') {
+      addMessage({ role: 'assistant', text: EMERGENCY_REPLY, local: true })
+      speakUnlessSilenced(silencedRef, EMERGENCY_REPLY)
+      return
+    }
+    setBusy(true)
+    let say: string
+    if (state.stage === 'name') {
+      const db = await loadMedicines()
+      const step = searchByName(db.medicines, text)
+      trace.record('add: name search', { text, stage: step.state.stage })
+      say = step.selection ? beginDetails(step.selection) : step.say
+      nameRef.current = step.selection ? null : step.state
+    } else {
+      const question = nameQuestion(state)
+      const value = question ? await interpretField(question, text, { trace: trace.enabled ? trace.record : undefined }) : null
+      const step = chooseOption(state, value)
+      say = step.selection ? beginDetails(step.selection) : step.say
+      nameRef.current = step.selection ? null : step.state
+    }
+    setNamePrompt(nameRef.current ? say : null)
+    addMessage({ role: 'assistant', text: say, local: true })
+    speakUnlessSilenced(silencedRef, say)
+    setBusy(false)
+  }
 
   /** One answer in the add flow: understood (fieldClient.ts), checked and applied (addFlow.ts); never sent to the chat model. */
   async function answerAdd(text: string) {
@@ -190,6 +254,10 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
   async function send(text: string) {
     const question = text.trim()
     if (!question) return
+    if (nameRef.current) {
+      void answerName(question)
+      return
+    }
     if (addRef.current) {
       void answerAdd(question)
       return
@@ -429,6 +497,10 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
     retryMic,
     toggleMute,
     stopSpeaking,
+    /** The name search's current question, while it runs (no scanner). */
+    namePrompt,
+    /** Stops the name search (the panel was closed). */
+    cancelNameSearch,
     endCall,
     confirmQuestion,
     scan,
