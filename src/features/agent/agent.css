@@ -123,32 +123,11 @@
   box-shadow: 0 0 0 6px var(--color-primary-soft), 0 0 0 9px var(--color-primary);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .call--listening .call__orb {
-    animation: call-breathe 3s ease-in-out infinite;
-  }
-  .call--hearing .call__orb,
-  .call--speaking .call__orb {
-    animation: agent-pulse 1.2s ease-in-out infinite;
-  }
-  .call--thinking .call__orb {
-    animation: call-think 1.4s linear infinite;
-  }
-}
-@keyframes call-breathe {
-  50% {
-    transform: scale(1.06);
-  }
-}
-@keyframes call-think {
-  50% {
-    opacity: 0.55;
-  }
-}
-@keyframes agent-pulse {
-  50% {
-    box-shadow: 0 0 0 10px var(--color-primary-soft), 0 0 0 13px var(--color-primary);
-  }
+/* Blind-mode page: calm. The state shows only as a colour change and an icon, never motion. */
+.call--thinking .call__orb {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border-style: dashed;
 }
 
 /* Transcript open: a smaller circle so the status line stays in view. */

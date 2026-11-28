@@ -6,7 +6,7 @@ import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
 import { ScanPage } from '../scan/ScanPage'
 import { AssistantLog, ConfirmButtons, MUTE_LABEL, STOP_LABEL } from './AssistantParts'
-import { BUBBLE_STYLE, LONG_PRESS_MS, panelView } from './bubbleLayout'
+import { BUBBLE_STYLE, LONG_PRESS_MS, STATE_LABELS, bubbleState, createIdlePulse, panelView } from './bubbleLayout'
 import { setMicListening } from './micStatus'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
 import './agent.css'
@@ -59,6 +59,21 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
     const log = logRef.current
     if (log) log.scrollTop = log.scrollHeight
   }, [call.messages, panelOpen])
+
+  // --- Idle breathing pulse: on at every touch, off after 10 s without one (decoration only) ---
+  const [pulsing, setPulsing] = useState(false)
+  useEffect(() => {
+    const pulse = createIdlePulse({ onChange: setPulsing })
+    pulse.touch()
+    const touch = () => pulse.touch()
+    window.addEventListener('pointerdown', touch, { passive: true })
+    window.addEventListener('keydown', touch)
+    return () => {
+      pulse.dispose()
+      window.removeEventListener('pointerdown', touch)
+      window.removeEventListener('keydown', touch)
+    }
+  }, [])
 
   // --- Long press on the small button toggles mute; a tap opens the panel ---
   const pressTimer = useRef<number | undefined>(undefined)
@@ -116,13 +131,38 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
             ? PHASE_LABEL.thinking
             : PHASE_LABEL.starting
 
+  // The visual state: shown by colour, an icon, motion (decoration) and always a text label.
+  const visual = bubbleState({ muted, listening, turn: call.turn })
+  /** Three dots (thinking) or three bars (speaking); hidden from screen readers. */
+  const motion =
+    visual === 'thinking' ? (
+      <span className="assistant-dots" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+    ) : visual === 'speaking' ? (
+      <span className="assistant-wave" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+    ) : null
+
   return createPortal(
     <div className="assistant-layer" style={BUBBLE_STYLE}>
+      {!panelOpen && (
+        // For sighted users only: the state as text beside the button (screen readers hear the button).
+        <span className={`assistant-label assistant-label--${visual}`} aria-hidden="true">
+          {motion}
+          {STATE_LABELS[visual]}
+        </span>
+      )}
       {!panelOpen && (
         <button
           ref={bubbleRef}
           type="button"
-          className={`assistant-dot${muted ? ' assistant-dot--muted' : ''}${speaking ? ' assistant-dot--speaking' : ''}`}
+          className={`assistant-dot assistant-dot--${visual}${pulsing && visual === 'idle' ? ' assistant-dot--pulse' : ''}`}
           aria-label="Βοηθός"
           aria-describedby={stateId}
           aria-expanded={false}
@@ -134,7 +174,7 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
           onContextMenu={(e) => e.preventDefault()}
         >
           <Icon name={muted ? 'micOff' : speaking ? 'speaker' : 'mic'} size={26} />
-          {listening && <span className="assistant-dot__live" aria-hidden="true" />}
+          {visual === 'listening' && <span className="assistant-ring" aria-hidden="true" />}
           <span id={stateId} className="visually-hidden">
             {stateText}. Πατήστε παρατεταμένα για σίγαση.
           </span>
@@ -171,7 +211,7 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
           ) : (
             <>
               <div className="assistant-panel__turn">
-                <button type="button" className="assistant-stop" onClick={call.stopSpeaking}>
+                <button type="button" className={`assistant-stop${speaking ? ' assistant-stop--active' : ''}`} onClick={call.stopSpeaking}>
                   <span className="assistant-stop__mark" aria-hidden="true" />
                   {STOP_LABEL}
                 </button>
@@ -190,6 +230,14 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
                     >
                       <Icon name={muted ? 'micOff' : 'mic'} size={22} />
                       {MUTE_LABEL}
+                      {listening && (
+                        <>
+                          <span className="assistant-ring assistant-ring--button" aria-hidden="true" />
+                          <span className="assistant-tag" aria-hidden="true">
+                            Ακούω
+                          </span>
+                        </>
+                      )}
                     </button>
                   ))}
               </div>
@@ -203,8 +251,9 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
                   Ενεργοποίηση φωνής
                 </Button>
               )}
-              <p className="assistant-panel__status" role="status">
-                {status || PHASE_LABEL[phase]}
+              <p className={`assistant-panel__status assistant-panel__status--${visual}`}>
+                {!status && motion}
+                <span role="status">{status || PHASE_LABEL[phase]}</span>
               </p>
               {phase === 'blocked' && call.blockedReason && <p className="agent-note">{call.blockedReason}</p>}
               <AssistantLog ref={logRef} messages={call.messages} />

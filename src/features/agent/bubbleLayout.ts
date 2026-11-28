@@ -61,3 +61,70 @@ export function panelView({ open, scanning, asking }: { open: boolean; scanning:
   if (scanning) return 'scan'
   return open || asking ? 'chat' : 'button'
 }
+
+// ---- Visual states (decoration only; behaviour and screen-reader text are unchanged) ----
+
+export type BubbleState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'muted'
+
+/** Every state is also shown as text, so colour and motion are never the only signal. */
+export const STATE_LABELS: Record<BubbleState, string> = {
+  idle: 'Βοηθός',
+  listening: 'Ακούω',
+  thinking: 'Σκέφτομαι…',
+  speaking: 'Μιλάω',
+  muted: 'Σίγαση',
+}
+
+export function bubbleState({ muted, listening, turn }: { muted: boolean; listening: boolean; turn: string }): BubbleState {
+  if (muted) return 'muted'
+  if (turn === 'thinking') return 'thinking'
+  if (turn === 'speaking') return 'speaking'
+  if (listening) return 'listening'
+  return 'idle'
+}
+
+/** The assistant's own blue (the app's primary colour is green); white on it is 5.75:1. */
+export const ASSISTANT_BLUE = '#1565c0'
+
+/** The idle breathing pulse stops after this long without interaction. */
+export const IDLE_PULSE_MS = 10_000
+
+export interface IdleTimers {
+  setTimeout: (fn: () => void, ms: number) => unknown
+  clearTimeout: (id: unknown) => void
+}
+
+/** The breathing pulse: on at every touch, off after IDLE_PULSE_MS without one. */
+export function createIdlePulse({
+  onChange,
+  timers = globalThis as unknown as IdleTimers,
+  idleMs = IDLE_PULSE_MS,
+}: {
+  onChange: (on: boolean) => void
+  timers?: IdleTimers
+  idleMs?: number
+}) {
+  let on = false
+  let timer: unknown = null
+  return {
+    touch() {
+      if (!on) {
+        on = true
+        onChange(true)
+      }
+      if (timer !== null) timers.clearTimeout(timer)
+      timer = timers.setTimeout(() => {
+        timer = null
+        on = false
+        onChange(false)
+      }, idleMs)
+    },
+    dispose() {
+      if (timer !== null) timers.clearTimeout(timer)
+      timer = null
+    },
+    get on() {
+      return on
+    },
+  }
+}
