@@ -275,16 +275,6 @@
   color: var(--color-surface);
   border-color: var(--color-primary);
 }
-.call-button--end .call-button__circle {
-  background: var(--color-danger);
-  color: var(--color-on-danger);
-  border-color: var(--color-danger);
-}
-.call-button--start .call-button__circle {
-  background: var(--color-fill);
-  color: var(--color-on-fill);
-  border-color: var(--color-primary);
-}
 .call-button:focus-visible {
   outline: none;
 }
