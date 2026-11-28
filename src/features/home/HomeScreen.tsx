@@ -27,12 +27,14 @@ export function HomeScreen() {
     <MobileShell
       header={
         <WaveHeader
-          title="Τα φάρμακά μου"
-          large
+          title="ClearMed ICF"
+          brandLogo={`${import.meta.env.BASE_URL}favicon.svg`}
           actions={
             <button type="button" className="home-profile" aria-label="Προφίλ και ρυθμίσεις" onClick={() => navigate('profile')}>
-              <LineIcon d={USER} size={28} stroke={2.2} />
-              <span>Προφίλ</span>
+              <span className="home-profile__content">
+                <LineIcon d={USER} size={28} stroke={2.2} />
+                <span>Προφίλ</span>
+              </span>
             </button>
           }
         />
@@ -65,6 +67,7 @@ export function HomeScreen() {
         </nav>
       }
     >
+      <h1 className="home-medicines-title">Τα φάρμακά μου</h1>
       <MyMedicinesPage />
     </MobileShell>
   )

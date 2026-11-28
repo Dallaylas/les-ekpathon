@@ -151,7 +151,7 @@
   gap: var(--space-2);
   flex: none;
   min-height: 4.5rem;
-  padding: calc(var(--space-2) + var(--safe-top)) var(--space-3) var(--space-4);
+  padding: calc(var(--space-2) + var(--safe-top)) var(--space-3) var(--space-5);
   background: #f7fbf4;
   overflow: hidden;
 }
@@ -160,6 +160,9 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.wave-header__outline {
+  filter: drop-shadow(0 1px 5px rgb(27 94 32 / 0.75));
 }
 .wave-header__back {
   position: relative;
@@ -190,10 +193,19 @@
 .wave-header__title:focus {
   outline: none;
 }
-.wave-header--large .wave-header__title {
+.wave-header__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   flex: 1 1 10rem;
   min-width: 0;
   font-size: 1.35em;
+  line-height: var(--leading-tight);
+}
+.wave-header__brand img {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 .wave-header__actions {
   position: relative;

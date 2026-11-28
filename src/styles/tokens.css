@@ -37,6 +37,12 @@
   --color-control: color-mix(in srgb, var(--color-fill) 8%, var(--color-surface));
   --color-primary-soft: color-mix(in srgb, var(--color-fill) 18%, var(--color-surface));
   --color-fill-soft: color-mix(in srgb, var(--color-fill) 28%, var(--color-surface));
+  --hover-highlight: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--color-fill) 32%, transparent) 32%,
+    transparent 100%
+  );
+  --hover-transition: 700ms cubic-bezier(0.28, 0.12, 0.72, 0.88);
   --color-focus: #1b5e20;
 
   --color-success: #1b5e20;
