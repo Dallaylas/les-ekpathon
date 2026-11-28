@@ -16,7 +16,7 @@ export function WaveHeader({ onBack, backLabel = 'Πίσω', backRef, actions }:
 
   return (
     <header className="wave-header">
-      <svg className="wave-header__bg" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+      <svg className="wave-header__bg" viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="var(--wave-upper-start, #C9E6B8)" />

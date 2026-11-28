@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
@@ -21,6 +21,7 @@ export default function App() {
   const route = useRoute()
   const settings = useSettings()
   const { assistantMode } = settings
+  const [onboardingContrast, setOnboardingContrast] = useState(false)
 
   // The saved profile applies to every screen, on every launch. Text size follows "Μέγεθος γραμμάτων"
   // (or the profile's suggestion); contrast follows the saved viewing preference.
@@ -59,14 +60,14 @@ export default function App() {
 
   // High contrast: one value, one writer (applyHighContrastToDocument), for the screen on view.
   // An explicit preference takes precedence over the automatic view.
-  const highContrast = profile ? contrastValue(settings, profile, screenView) : false
+  const highContrast = profile ? contrastValue(settings, profile, screenView) : onboardingContrast
   useLayoutEffect(() => {
     applyHighContrastToDocument(highContrast)
   }, [highContrast])
   useLayoutEffect(() => () => applyHighContrastToDocument(false), [])
 
   // First launch: build the profile once.
-  if (!profile || !readerView) return <OnboardingScreen />
+  if (!profile || !readerView) return <OnboardingScreen onHighContrastChange={setOnboardingContrast} />
 
   return (
     <>

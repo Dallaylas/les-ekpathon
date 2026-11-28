@@ -10,6 +10,7 @@ import {
   contextFor,
   micWanted,
   optionsFor,
+  onboardingHighContrast,
   visibleBlocks,
   next,
   profileFrom,
@@ -179,6 +180,13 @@ test('"Κανονικά" (and "Λίγο", and no voice help): all four blocks, a
   }
 })
 
+test('high contrast follows the visible first-launch selection as it is toggled', () => {
+  const selected = run({ type: 'voice-no' }, { type: 'toggle', block: 'visibility' }).state
+  assert.equal(onboardingHighContrast(INITIAL), false)
+  assert.equal(onboardingHighContrast(selected), true)
+  assert.equal(onboardingHighContrast(next(selected, { type: 'toggle', block: 'visibility' }).state), false)
+})
+
 test('a contrast block chosen before switching to "Καθόλου" does not count', () => {
   const state = run(
     { type: 'voice-yes' },
@@ -189,6 +197,7 @@ test('a contrast block chosen before switching to "Καθόλου" does not coun
     { type: 'describe', yes: false },
   ).state
   assert.deepEqual(profileFrom(state).needs, { vision: 3 })
+  assert.equal(onboardingHighContrast(state), false)
 })
 
 test('every screen description fits in 300 characters', () => {

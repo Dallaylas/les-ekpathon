@@ -5,7 +5,6 @@
   margin: 0;
   padding: var(--space-2) var(--space-4) var(--space-6);
   list-style: none;
-  background: light-dark(#f6f8f4, var(--color-bg));
 }
 .my-meds > li + li {
   border-top: 1px solid light-dark(#dcefd0, var(--color-border));
@@ -38,7 +37,6 @@
   flex: 1;
   padding: var(--space-6) var(--space-4) 110px;
   text-align: center;
-  background: light-dark(#f6f8f4, var(--color-bg));
 }
 .my-meds-empty__icon {
   display: grid;

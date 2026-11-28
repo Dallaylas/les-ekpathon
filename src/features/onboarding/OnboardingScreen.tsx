@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
@@ -18,6 +18,7 @@ import { navigate } from '../../routing/useRoute'
 import { DebugPanel } from './DebugPanel'
 import { ECHO_TAIL_MS, isLikelyEcho } from '../agent/echo.ts'
 import { saveProfile } from '../profile/profileStore'
+import { readerViewPatch } from '../settings/settingsList'
 import { updateSettings } from '../settings/settingsStore'
 import { chooseOption } from './chooseClient'
 import { installFirstTouch, isUnlockOff, prepareForMicrophone, type SpeakHandlers } from './firstTouch'
@@ -40,6 +41,7 @@ import {
   micWanted,
   next,
   optionsFor,
+  onboardingHighContrast,
   profileFrom,
   questionFor,
   replyThenQuestion,
@@ -92,9 +94,13 @@ function speakWithEvents(text: string, handlers: SpeakHandlers) {
  * the model (/api/choose), and the browser applies only an option from the
  * screen's own list. Spoken text is exactly the visible text.
  */
-export function OnboardingScreen() {
+export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChange: (enabled: boolean) => void }) {
   const [flow, setFlow] = useState<FlowState>(INITIAL)
   const flowRef = useRef(flow)
+  const highContrast = onboardingHighContrast(flow)
+  useLayoutEffect(() => {
+    onHighContrastChange(highContrast)
+  }, [highContrast, onHighContrastChange])
   const [readBack, setReadBack] = useState('')
   const [tapAgain, setTapAgain] = useState(false)
   const speakerState = useSpeakerState()
@@ -174,6 +180,7 @@ export function OnboardingScreen() {
     updateSettings({
       assistantMode: state.assistantMode,
       describeScreen: state.describeScreen,
+      ...(onboardingHighContrast(state) ? readerViewPatch('enhanced-visibility') : {}),
       // The sight answer, kept for when voice help is switched off and on again in Settings.
       ...(state.assistantMode !== 'off' ? { voiceMode: state.assistantMode } : {}),
     })
