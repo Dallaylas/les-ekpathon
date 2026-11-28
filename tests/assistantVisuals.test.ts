@@ -25,7 +25,7 @@ test('reduced motion removes every animation in the assistant CSS', () => {
   // ...and the reduced-motion rule switches off animation for the whole layer.
   const reduced = bubbleCss.slice(bubbleCss.indexOf('@media (prefers-reduced-motion: reduce)'))
   assert.match(reduced, /\.assistant-layer,\s*\.assistant-layer \*\s*\{\s*animation: none !important;/)
-  // The blind-mode page has no motion at all.
+  // The assistant page has no CSS motion: its only movement is the orb's canvas, which follows reduced motion itself.
   assert.ok(!/animation:|@keyframes/.test(agentCss.replace(/\/\*[\s\S]*?\*\//g, '')))
 })
 

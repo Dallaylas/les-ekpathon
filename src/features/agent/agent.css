@@ -95,50 +95,11 @@
   overflow-y: auto;
 }
 
-.call__orb {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 8rem;
-  height: 8rem;
-  border-radius: 50%;
-  background: var(--color-fill);
-  color: var(--color-on-fill);
-  border: var(--border-width) solid var(--color-primary);
-  box-shadow: var(--shadow-card);
-}
-.call--off .call__orb,
-.call--muted .call__orb,
-.call--starting .call__orb,
-.call--blocked .call__orb {
-  background: var(--color-surface-muted);
-  color: var(--color-text-muted);
-  border-color: var(--color-border-strong);
-}
-.call--speaking .call__orb {
-  background: var(--color-primary);
-  color: var(--color-surface);
-}
-.call--hearing .call__orb {
-  box-shadow: 0 0 0 6px var(--color-primary-soft), 0 0 0 9px var(--color-primary);
-}
-
-/* Blind-mode page: calm. The state shows only as a colour change and an icon, never motion. */
-.call--thinking .call__orb {
-  background: var(--color-surface);
-  color: var(--color-primary);
-  border-style: dashed;
-}
-
-/* Transcript open: a smaller circle so the status line stays in view. */
+/* Transcript open: the status line beside the orb, so it stays in view. */
 .agent:has(.call__transcript[open]) .call {
   flex-direction: row;
   justify-content: flex-start;
   text-align: left;
-}
-.agent:has(.call__transcript[open]) .call__orb {
-  width: 4rem;
-  height: 4rem;
 }
 .agent:has(.call__transcript[open]) .call__caption {
   display: none;

@@ -396,13 +396,14 @@ test('an AudioContext that fails falls back to breathing', () => {
   t.engine.dispose()
 })
 
-test('blind mode renders no canvas; the bubble has none either', () => {
-  assert.equal(showsEssence('blind'), false)
+test('the orb renders in every mode, blind included; the bubble has none', () => {
+  assert.equal(showsEssence('blind'), true)
   assert.equal(showsEssence('low-vision'), true)
   assert.equal(showsEssence('off'), true)
   const page = readFileSync('src/features/agent/AgentScreen.tsx', 'utf8')
   assert.match(page, /const essence = showsEssence\(useSettings\(\)\.assistantMode\)/)
-  assert.match(page, /\{essence \? \(/)
+  assert.match(page, /\{essence && \(/)
+  assert.ok(!/call__orb/.test(page), 'no separate blind-mode circle')
   assert.match(page, /micStream=\{null\}/, 'no second microphone stream beside the call listener')
   assert.ok(!/EssenceOrb|<canvas/.test(readFileSync('src/features/agent/AssistantBubble.tsx', 'utf8')))
   assert.equal(orbModeFor('speaking', true), 'speaking')
@@ -458,4 +459,31 @@ test('a see-through canvas is cleared each frame instead of painted, with no tra
   assert.ok(cleared.length > 0, 'cleared')
   assert.ok(!t.calls.includes('fillRect'), 'no page-colour fill')
   t.engine.dispose()
+})
+
+test('blind mode: the orb is aria-hidden, never a live region, a still frame under reduced motion, calm with attention', () => {
+  assert.equal(showsEssence('blind'), true)
+  const orb = readFileSync('src/components/visual/EssenceOrb.tsx', 'utf8')
+  assert.match(orb, /aria-hidden="true"/)
+  assert.ok(!/aria-live|role=/.test(orb))
+  // The state stays in text on the page.
+  const page = readFileSync('src/features/agent/AgentScreen.tsx', 'utf8')
+  assert.match(page, /<p className="call__phase" role="status">/)
+  // Reduced motion: one still frame, no loop.
+  const still = setup({ reducedMotion: true })
+  still.engine.start()
+  still.engine.setMode('speaking')
+  assert.equal(still.engine.running, false)
+  assert.equal(still.frames.pending.size, 0)
+  assert.ok(still.calls.includes('fill'), 'a frame was drawn')
+  still.engine.dispose()
+  // Attention: breathing only, no particles or wisps.
+  const calm = setup({ attention: true })
+  calm.engine.start()
+  calm.engine.setMode('speaking')
+  calm.run(2)
+  assert.equal(calm.engine.source, 'breathing')
+  assert.equal(calm.engine.particleCount, 0)
+  assert.equal(calm.engine.wispCount, 0)
+  calm.engine.dispose()
 })

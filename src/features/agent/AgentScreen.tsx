@@ -15,7 +15,7 @@ import '../medication/medication.css'
 import './agent.css'
 
 /**
- * Voice assistant for blind users (#agent), working like a phone call: the
+ * Voice assistant (#agent), for blind users first, working like a phone call: the
  * microphone stays open, a question is sent when the user pauses, and the
  * user can talk over a reply to stop it and ask something new. Typing is the
  * alternative; each conversation is saved on the device.
@@ -26,7 +26,7 @@ export function AgentScreen() {
   const call = useAssistantCall({ enabled: !showHistory, style: 'full', onMicDenied: () => setTyping(true) })
   const { support, speakerState, messages, phase, caption, interim, status, busy, callOn, muted } = call
   const showTyping = typing || !support.recognition
-  // The essence orb, for low-vision and sighted users; blind mode keeps the calm page with no canvas.
+  // The essence orb, in every mode (blind included): decoration only, the state stays in text.
   const essence = showsEssence(useSettings().assistantMode)
   const [input, setInput] = useState('')
   const inputId = useId()
@@ -135,18 +135,11 @@ export function AgentScreen() {
         </div>
 
         <div className={`call call--${phase}${essence ? ' call--essence' : ''}`}>
-          {essence ? (
+          {essence && (
             // A layer of its own; the text below sits on its own panel. The microphone belongs to
             // the call listener, so listening uses the breathing fallback (no second stream).
             <div className="call__essence">
               <EssenceOrb mode={orbModeFor(phase, speakerState.speaking)} micStream={null} />
-            </div>
-          ) : (
-            <div className="call__orb" aria-hidden="true">
-              <Icon
-                name={phase === 'speaking' ? 'speaker' : phase === 'listening' || phase === 'hearing' || phase === 'thinking' ? 'mic' : 'micOff'}
-                size={48}
-              />
             </div>
           )}
           <p className="call__phase" role="status">

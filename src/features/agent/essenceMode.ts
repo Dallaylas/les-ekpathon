@@ -4,9 +4,14 @@
 import type { OrbMode } from '../../components/visual/essence.ts'
 import type { CallPhase } from './callState.ts'
 
-/** Blind mode keeps the calm page: no canvas at all. Low-vision and sighted users see the orb. */
-export function showsEssence(assistantMode: string): boolean {
-  return assistantMode !== 'blind'
+/**
+ * The orb is shown in every mode, blind mode included (it replaced the calm
+ * page without a canvas). It stays decoration: aria-hidden, never a live
+ * region, the state in text; one still frame under reduced motion, and only
+ * breathing with an attention need (essence.ts).
+ */
+export function showsEssence(_assistantMode: string): boolean {
+  return true
 }
 
 /** The orb's mode from the call: speaking only while speech is really playing; listening while the microphone is open. */
