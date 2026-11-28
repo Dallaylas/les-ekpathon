@@ -16,6 +16,7 @@ import {
   TEXT_SIZES,
   TEXT_SIZE_ROW,
   deleteAllData,
+  readerViewPatch,
   switchPatch,
   switchStates,
   textSizePatch,
@@ -73,8 +74,8 @@ export function ProfileScreen({ profile, readerView }: { profile: Profile; reade
       <div className="screen settings-screen">
         <ViewPicker
           view={readerView}
-          onSelect={(view) => updateSettings({ readerView: view })}
-          onReset={settings.readerView ? () => updateSettings({ readerView: undefined }) : undefined}
+          onSelect={(view) => updateSettings(readerViewPatch(view))}
+          onReset={settings.readerView || settings.highContrast !== undefined ? () => updateSettings(readerViewPatch()) : undefined}
         />
         <ul className="switch-list">
           {SETTINGS_ORDER.map((id) => {

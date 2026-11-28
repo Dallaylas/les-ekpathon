@@ -23,7 +23,7 @@ export default function App() {
   const { assistantMode } = settings
 
   // The saved profile applies to every screen, on every launch. Text size follows "Μέγεθος γραμμάτων"
-  // (or the profile's suggestion); contrast follows "Υψηλή αντίθεση" once set (none in blind mode).
+  // (or the profile's suggestion); contrast follows the saved viewing preference.
   const attributes = rootAttributes(settings, profile)
   useApplyProfile(profile, {
     blind: assistantMode === 'blind',
@@ -47,8 +47,8 @@ export default function App() {
     else delete root.dataset.assistantBubble
   }, [bubble])
 
-  // The instructions' view: the one chosen in Settings (saved), else "Εύκολη ανάγνωση", then
-  // "Υψηλή αντίθεση", otherwise the profile's suggestion.
+  // The instructions' view: the one chosen in Settings, else "Εύκολη ανάγνωση",
+  // an existing high-contrast preference, or the profile's suggestion.
   const readerView: ReaderViewId | null = profile
     ? (settings.readerView ??
       (settings.easyRead ? 'easy-read' : settings.highContrast ? 'enhanced-visibility' : defaultReaderView(profile)))
@@ -58,7 +58,7 @@ export default function App() {
   const screenView = route.id === 'medicine' ? readerView : null
 
   // High contrast: one value, one writer (applyHighContrastToDocument), for the screen on view.
-  // The switch, once set, always wins over the view (contrastValue).
+  // An explicit preference takes precedence over the automatic view.
   const highContrast = profile ? contrastValue(settings, profile, screenView) : false
   useLayoutEffect(() => {
     applyHighContrastToDocument(highContrast)

@@ -98,8 +98,8 @@
   width: max(48px, 2.25rem);
   height: max(48px, 2.25rem);
   flex: none;
-  background: #ebf6e2;
-  color: #1b5e20;
+  background: light-dark(#ebf6e2, var(--color-fill-soft));
+  color: light-dark(#1b5e20, var(--color-primary));
   border-radius: 50%;
 }
 
@@ -119,7 +119,7 @@
 
 .row-button__chevron {
   flex: none;
-  color: #1b5e20;
+  color: light-dark(#1b5e20, var(--color-primary));
 }
 
 .row-button__indicator {

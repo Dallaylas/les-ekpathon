@@ -5,10 +5,10 @@
   margin: 0;
   padding: var(--space-2) var(--space-4) var(--space-6);
   list-style: none;
-  background: #f6f8f4;
+  background: light-dark(#f6f8f4, var(--color-bg));
 }
 .my-meds > li + li {
-  border-top: 1px solid #dcefd0;
+  border-top: 1px solid light-dark(#dcefd0, var(--color-border));
 }
 
 .my-med__meta {
@@ -38,15 +38,15 @@
   flex: 1;
   padding: var(--space-6) var(--space-4) 110px;
   text-align: center;
-  background: #f6f8f4;
+  background: light-dark(#f6f8f4, var(--color-bg));
 }
 .my-meds-empty__icon {
   display: grid;
   place-items: center;
   width: max(72px, 4.5rem);
   height: max(72px, 4.5rem);
-  background: #ebf6e2;
-  color: #1b5e20;
+  background: light-dark(#ebf6e2, var(--color-fill-soft));
+  color: light-dark(#1b5e20, var(--color-primary));
   border-radius: 50%;
 }
 .my-meds-empty__title {

@@ -204,6 +204,9 @@
 .voice-choice--no .row-button__chevron {
   color: var(--color-danger);
 }
+:root[data-high-contrast='true'] .row-button.voice-choice--no {
+  border-color: var(--color-danger);
+}
 
 @media (hover: hover) and (pointer: fine) {
   .row-button.voice-choice--no:hover::after {

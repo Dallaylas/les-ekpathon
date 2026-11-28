@@ -107,13 +107,13 @@
   text-align: center;
 }
 
-/* No camera access: a single white button in the middle. */
+/* No camera access: a single button in the middle. */
 .scan__enable {
   position: relative;
   min-height: max(48px, var(--target-min));
   padding: var(--space-2) var(--space-5);
-  background: #fff;
-  color: #1a1a1a;
+  background: light-dark(#fff, var(--color-fill));
+  color: light-dark(#1a1a1a, var(--color-on-fill));
   border: 0;
   border-radius: var(--radius-md);
   font-size: var(--text-lg);
@@ -148,7 +148,7 @@
   width: 0.65rem;
   height: 0.65rem;
   border-radius: 50%;
-  background: #4caf50;
+  background: light-dark(#4caf50, var(--color-primary));
   box-shadow: 0 0 0 0 rgb(76 175 80 / 0.7);
   animation: scan-pulse 1.4s ease-out infinite;
 }
@@ -179,11 +179,11 @@
 .scan__or-line {
   flex: 1;
   height: 1px;
-  background: #8a9b8e;
+  background: light-dark(#8a9b8e, var(--color-primary));
   opacity: 0.5;
 }
 .scan__or-text {
-  color: #8a9b8e;
+  color: light-dark(#8a9b8e, var(--color-text-muted));
   font-size: 0.95em;
 }
 
@@ -196,16 +196,16 @@
   width: 100%;
   min-height: max(60px, var(--target-min));
   padding: var(--space-2) var(--space-4);
-  background: #fff;
-  color: #2e7d32;
-  border: 2.5px solid #2e7d32;
+  background: var(--color-surface);
+  color: light-dark(#2e7d32, var(--color-primary));
+  border: 2.5px solid light-dark(#2e7d32, var(--color-primary));
   border-radius: var(--radius-md);
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
   cursor: pointer;
 }
 .scan__search:hover {
-  background: #ebf6e2;
+  background: light-dark(#ebf6e2, var(--color-fill-soft));
 }
 
 /* Green focus outline on this screen. */

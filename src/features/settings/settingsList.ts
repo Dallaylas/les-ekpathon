@@ -1,4 +1,4 @@
-// The settings screen as data: five on/off switches and the three-step text
+// The settings screen as data: four on/off switches and the three-step text
 // size, in a fixed order, what each shows (from the settings and the
 // profile) and what it writes, and how text size and high contrast reach
 // the page. The profile's needs
@@ -6,8 +6,9 @@
 
 import type { AppSettings, TextSize } from './settingsStore'
 import type { Profile } from '../../types'
+import type { ReaderViewId } from '../guidance/readerView'
 
-export type SwitchId = 'voice' | 'highContrast' | 'easyRead' | 'simpleCard' | 'vibrate'
+export type SwitchId = 'voice' | 'easyRead' | 'simpleCard' | 'vibrate'
 
 export interface SwitchDef {
   id: SwitchId
@@ -18,7 +19,6 @@ export interface SwitchDef {
 /** The on/off switches. */
 export const SWITCHES: readonly SwitchDef[] = [
   { id: 'voice', label: 'Φωνητική βοήθεια', hint: 'Η εφαρμογή σας ακούει και σας μιλά.' },
-  { id: 'highContrast', label: 'Υψηλή αντίθεση', hint: 'Πιο έντονα χρώματα και περιγράμματα.' },
   { id: 'easyRead', label: 'Εύκολη ανάγνωση', hint: 'Πιο απλές λέξεις και μικρότερες προτάσεις στις οδηγίες.' },
   { id: 'simpleCard', label: 'Απλή κάρτα οδηγιών', hint: 'Μόνο τα βασικά της κάρτας. Ανενεργό: αναλυτική κάρτα.' },
   { id: 'vibrate', label: 'Δόνηση στη σάρωση', hint: 'Το κινητό δονείται όταν αναγνωριστεί το barcode.' },
@@ -37,7 +37,7 @@ export const TEXT_SIZES: readonly { id: TextSize; label: string }[] = [
 ]
 
 /** The rows of the settings screen, in this order. */
-export const SETTINGS_ORDER = ['voice', 'textSize', 'highContrast', 'easyRead', 'simpleCard', 'vibrate'] as const
+export const SETTINGS_ORDER = ['voice', 'textSize', 'easyRead', 'simpleCard', 'vibrate'] as const
 
 export const DELETE_ALL_LABEL = 'Διαγραφή όλων των δεδομένων'
 
@@ -59,7 +59,6 @@ export function switchStates(settings: AppSettings, profile: Profile | null): Re
   const derived = fromProfile(profile, settings.assistantMode === 'blind')
   return {
     voice: settings.assistantMode !== 'off',
-    highContrast: settings.highContrast ?? derived.highContrast,
     easyRead: settings.readerView ? settings.readerView === 'easy-read' : settings.easyRead ?? false,
     simpleCard: settings.cardMode === 'auto' ? derived.simpleCard : settings.cardMode === 'simple',
     vibrate: settings.vibrate,
@@ -76,16 +75,18 @@ export function textSizePatch(size: TextSize): Partial<AppSettings> {
   return { textSize: size }
 }
 
+export function readerViewPatch(view?: ReaderViewId): Partial<AppSettings> {
+  return { readerView: view, highContrast: view === undefined ? undefined : view === 'enhanced-visibility' }
+}
+
 /** The settings change for turning a switch on or off. Voice help never changes the first-launch sight answer (voiceMode). */
 export function switchPatch(id: SwitchId, on: boolean, settings: AppSettings): Partial<AppSettings> {
   switch (id) {
     case 'voice':
       // On: the mode chosen at first launch; a user who said "no" then gets the floating button.
       return { assistantMode: on ? (settings.voiceMode ?? 'low-vision') : 'off' }
-    case 'highContrast':
-      return { highContrast: on }
     case 'easyRead':
-      return { easyRead: on, readerView: undefined }
+      return { easyRead: on, readerView: undefined, highContrast: on ? false : settings.highContrast }
     case 'simpleCard':
       return { cardMode: on ? 'simple' : 'detailed' }
     case 'vibrate':
@@ -115,7 +116,7 @@ export function rootAttributes(settings: AppSettings, profile: Profile | null): 
   if (settings.textSize === undefined && settings.highContrast === undefined) {
     return { needVision: blind ? 0 : vision, textSize, highContrast: false }
   }
-  return { needVision: 0, textSize, highContrast: switchStates(settings, profile).highContrast }
+  return { needVision: 0, textSize, highContrast: contrastValue(settings, profile, null) }
 }
 
 /** "Διαγραφή όλων": clears every store (after the user has confirmed). */
@@ -125,13 +126,10 @@ export function deleteAllData(stores: readonly { clear(): void }[]) {
 
 /**
  * Whether high contrast is on (data-high-contrast), for the screen on view.
- * - The "Υψηλή αντίθεση" switch, once set, decides: on is on, off is off.
- * - Unset: what the switch shows from the profile (vision 3).
- * - The instructions' "Υψηλή αντίθεση" view (`view`, the medicine screen's
- *   own choice) may turn contrast on, but never while the switch is
- *   explicitly off: the switch must always do what it shows.
+ * An explicit contrast preference takes precedence. Otherwise, the profile
+ * or the medicine screen's automatically chosen view may enable it.
  */
 export function contrastValue(settings: AppSettings, profile: Profile | null, view: string | null): boolean {
   if (settings.highContrast !== undefined) return settings.highContrast
-  return switchStates(settings, profile).highContrast || view === 'enhanced-visibility'
+  return fromProfile(profile, settings.assistantMode === 'blind').highContrast || view === 'enhanced-visibility'
 }

@@ -143,7 +143,7 @@
   height: 100%;
 }
 .wave-header__outline {
-  filter: drop-shadow(0 1px 5px rgb(27 94 32 / 0.75));
+  filter: drop-shadow(0 1px 5px var(--wave-glow, rgb(27 94 32 / 0.75)));
 }
 .wave-header__back {
   position: relative;
@@ -193,7 +193,7 @@
 .wave-header__actions {
   position: relative;
   display: flex;
-  margin-left: auto;
+  justify-self: end;
   grid-area: 1 / 3;
 }
 
@@ -203,6 +203,7 @@
   --wave-lower-start: var(--color-primary-soft);
   --wave-lower-end: var(--color-surface);
   --wave-stroke: var(--color-primary);
+  --wave-glow: color-mix(in srgb, var(--color-primary) 60%, transparent);
   background: var(--color-bg);
 }
 :root[data-high-contrast='true'] .wave-header__back {

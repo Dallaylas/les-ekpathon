@@ -1,6 +1,6 @@
 .leaflet-reader {
   color: var(--color-text);
-  font: 1.25rem/1.7 var(--font-body);
+  font: var(--weight-regular) 1.25rem/1.7 var(--font-body);
   overflow-wrap: anywhere;
   -webkit-font-smoothing: auto;
 }
@@ -270,7 +270,7 @@
   padding: 0.8125rem 1rem;
   cursor: pointer;
   text-align: center;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .reader-source__text {

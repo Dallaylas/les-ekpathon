@@ -1,7 +1,7 @@
 .home-medicines-title {
   flex: none;
   padding: var(--space-3) var(--space-4) var(--space-2);
-  background: #f6f8f4;
+  background: light-dark(#f6f8f4, var(--color-bg));
   font-size: 1.35em;
   text-shadow: 0 1px 3px rgb(27 94 32 / 0.3);
 }
@@ -15,7 +15,7 @@
   align-items: end;
   flex: none;
   padding: 0 var(--space-2) var(--safe-bottom);
-  background: #ffffff;
+  background: var(--color-surface);
   box-shadow: 0 -2px 10px rgb(0 0 0 / 0.06);
 }
 
@@ -65,12 +65,13 @@
   height: 2rem;
 }
 .tab-bar__tab[aria-current='page'] {
-  color: #1b5e20;
+  color: light-dark(#1b5e20, var(--color-primary));
 }
 .tab-bar__tab[aria-current='page'] .tab-bar__pill {
   width: 3.25rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-fill) 78%, white);
+  background: light-dark(color-mix(in srgb, var(--color-fill) 78%, white), var(--color-fill));
+  color: light-dark(#1b5e20, var(--color-on-fill));
   box-shadow: 0 1px 4px var(--shadow-contact);
 }
 .tab-bar__tab:focus-visible {
@@ -103,12 +104,15 @@
   width: max(4.25rem, var(--target-min));
   height: max(4.25rem, var(--target-min));
   margin-top: -1.625rem;
-  background: #8cc665;
-  color: #ffffff;
-  border: 4px solid #ffffff;
+  background: light-dark(#8cc665, var(--color-fill));
+  color: light-dark(#fff, var(--color-on-fill));
+  border: 4px solid var(--color-surface);
   border-radius: 50%;
   box-shadow: 0 4px 14px rgb(46 125 50 / 0.3);
   transition: transform 120ms ease;
+}
+:root[data-high-contrast='true'] .tab-bar__main-circle {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-primary) 45%, transparent);
 }
 .tab-bar__main:active .tab-bar__main-circle {
   transform: scale(0.95);
@@ -151,11 +155,11 @@
   justify-content: center;
   min-width: max(56px, 3.5rem);
   min-height: max(56px, 3.5rem);
-  padding: var(--space-1);
+  padding: var(--space-1) 0;
   background: transparent;
   border: 0;
   border-radius: 12px;
-  color: #1b5e20;
+  color: #103b19;
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
@@ -166,6 +170,7 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  white-space: nowrap;
 }
 :root[data-high-contrast='true'] .home-profile {
   color: var(--color-primary);

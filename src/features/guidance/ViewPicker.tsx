@@ -77,7 +77,7 @@ export function ViewPicker({ view, onSelect, onReset }: {
                   aria-labelledby={optionId}
                   aria-describedby={note ? `${descriptionId} ${noteId}` : descriptionId}
                   onClick={() => {
-                    if (view === option.id && !onReset) onSelect(option.id)
+                    if (view === option.id) onSelect(option.id)
                   }}
                   onChange={() => onSelect(option.id)}
                 />

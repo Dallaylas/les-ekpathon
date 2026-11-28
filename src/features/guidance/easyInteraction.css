@@ -1,7 +1,7 @@
 .phone:has(.ei-layout) {
-  --ei-green: #2e5943;
-  --ei-card-outline: #354f32;
-  --ei-card-fill: color-mix(in srgb, var(--color-fill) 34%, var(--color-surface));
+  --ei-green: light-dark(#2e5943, var(--color-primary));
+  --ei-card-outline: light-dark(#354f32, var(--color-border-strong));
+  --ei-card-fill: light-dark(color-mix(in srgb, var(--color-fill) 34%, var(--color-surface)), var(--color-primary-soft));
 }
 
 .ei-layout {
