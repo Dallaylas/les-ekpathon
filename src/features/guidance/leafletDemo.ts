@@ -7,13 +7,13 @@ export type ReaderRow = { icon: ReaderIconName } & ({ text: string } | { lines: 
 export type ReaderBlock =
   | { type: 'flow'; rows: ReaderRow[] }
   | { type: 'frequency'; title: string; rows: ReaderRow[] }
+  | { type: 'intro'; text: string }
   | { type: 'action'; text: string; urgent?: boolean }
 
 export interface ReaderUnit {
   id: string
   title: string
   icon: ReaderIconName
-  label: string
   blocks: ReaderBlock[]
   source: string
 }

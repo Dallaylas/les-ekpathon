@@ -73,14 +73,6 @@
   font-size: 1rem;
 }
 
-.leaflet-reader__hero .leaflet-reader__status {
-  margin: 0.875rem 0;
-  color: var(--color-primary);
-  font-size: 1.12em;
-  font-weight: 700;
-  line-height: 1.5;
-}
-
 .leaflet-reader svg {
   flex-shrink: 0;
   fill: none;
@@ -229,13 +221,6 @@
   background: var(--color-control);
 }
 
-.reader-unit__label {
-  display: block;
-  margin-bottom: 0.75rem;
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-}
-
 .reader-row {
   display: grid;
   grid-template-columns: 3.75rem minmax(0, 1fr);
@@ -262,6 +247,12 @@
 }
 
 .reader-row__text { max-width: 50ch; }
+
+.reader-intro {
+  padding-block: var(--space-4);
+  text-align: center;
+  line-height: 1.5;
+}
 
 .reader-row__line {
   display: block;

@@ -12,12 +12,15 @@ import { ReaderFold, ViewPicker } from './ViewPicker'
 import './guidance.css'
 import './leafletReader.css'
 
-function SourcePanel({ text }: { text: string }) {
+function SourcePanel({ text, heading }: { text: string; heading?: string }) {
+  const remainder = heading && text.startsWith(heading) ? text.slice(heading.length) : ''
+  const excerpt = /^\s+\p{Lu}/u.test(remainder) ? remainder.trimStart() : text
+
   return (
     <details className="reader-source">
-      <summary>Δείτε το αρχικό κείμενο ΦΟΧ</summary>
+      <summary>Δείτε το αρχικό φύλλο οδηγιών</summary>
       <ReaderFold>
-        <div className="reader-source__text">{text}</div>
+        <div className="reader-source__text">{excerpt}</div>
       </ReaderFold>
     </details>
   )
@@ -59,6 +62,9 @@ function IllustratedRow({ row, as: Tag }: { row: ReaderRow; as: 'p' | 'li' }) {
 }
 
 function LeafletBlock({ block }: { block: ReaderBlock }) {
+  if (block.type === 'intro') {
+    return <p className="reader-intro"><strong>{block.text}</strong></p>
+  }
   if (block.type === 'action') {
     return <p className={`reader-action${block.urgent ? ' reader-action--urgent' : ''}`}>{block.text}</p>
   }
@@ -77,9 +83,8 @@ function LeafletUnit({ unit }: { unit: ReaderUnit }) {
   return (
     <article id={unit.id} className="reader-unit">
       <ReaderAccordion level="unit" title={unit.title} icon={unit.icon}>
-        <small className="reader-unit__label">{unit.label}</small>
         {unit.blocks.map((block, index) => <LeafletBlock key={index} block={block} />)}
-        <SourcePanel text={unit.source} />
+        <SourcePanel text={unit.source} heading={unit.title} />
       </ReaderAccordion>
     </article>
   )
@@ -149,10 +154,8 @@ export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
                 <h1>{loaded.details.brand} {strengthLabel(loaded.details.strength)}</h1>
                 <p>{loaded.details.substance} · {loaded.details.formLabel}</p>
                 <p className="leaflet-reader__notice">
-                  Πρωτότυπο επίδειξης για την ανάγνωση του φύλλου οδηγιών. Το ΦΟΧ και οι απλές
-                  αποδόσεις δεν έχουν επικυρωθεί ανεξάρτητα.
+                  Δοκιμαστικός οδηγός. Οι πληροφορίες του δεν έχουν ελεγχθεί ανεξάρτητα.
                 </p>
-                <p className="leaflet-reader__status" role="status">Επίσημο κείμενο πηγής σε ευανάγνωστες γραμμές.</p>
               </div>
               {loaded.chapters.map((chapter) => (
                 <LeafletChapter key={chapter.id} chapter={chapter}>
