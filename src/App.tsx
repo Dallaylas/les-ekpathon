@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
@@ -21,8 +21,6 @@ export default function App() {
   const route = useRoute()
   const settings = useSettings()
   const { assistantMode } = settings
-  /** The reading view picked on a medicine screen, with the route it belongs to. */
-  const [medicineView, setMedicineView] = useState<{ route: string; view: ReaderViewId } | null>(null)
 
   // The saved profile applies to every screen, on every launch. Text size follows "Μέγεθος γραμμάτων"
   // (or the profile's suggestion); contrast follows "Υψηλή αντίθεση" once set (none in blind mode).
@@ -49,18 +47,15 @@ export default function App() {
     else delete root.dataset.assistantBubble
   }, [bubble])
 
-  // The instructions' view: "Εύκολη ανάγνωση", then "Υψηλή αντίθεση", otherwise the profile's suggestion.
+  // The instructions' view: the one chosen in Settings (saved), else "Εύκολη ανάγνωση", then
+  // "Υψηλή αντίθεση", otherwise the profile's suggestion.
   const readerView: ReaderViewId | null = profile
-    ? settings.easyRead
-      ? 'easy-read'
-      : settings.highContrast
-        ? 'enhanced-visibility'
-        : defaultReaderView(profile)
+    ? (settings.readerView ??
+      (settings.easyRead ? 'easy-read' : settings.highContrast ? 'enhanced-visibility' : defaultReaderView(profile)))
     : null
-  // A medicine screen's own view choice counts only on the route where it was made.
   const routeKey = `${route.id}/${route.param ?? ''}`
-  const chosenView = medicineView?.route === routeKey ? medicineView.view : null
-  const screenView = route.id === 'medicine' ? (chosenView ?? readerView) : null
+  // The reading view only counts for contrast on a medicine screen.
+  const screenView = route.id === 'medicine' ? readerView : null
 
   // High contrast: one value, one writer (applyHighContrastToDocument), for the screen on view.
   // The switch, once set, always wins over the view (contrastValue).
@@ -75,14 +70,7 @@ export default function App() {
 
   return (
     <>
-      <Screen
-        key={routeKey}
-        route={route}
-        profile={profile}
-        view={screenView ?? readerView}
-        hasChosenView={chosenView !== null}
-        onViewChange={(view) => setMedicineView(view ? { route: routeKey, view } : null)}
-      />
+      <Screen key={routeKey} route={route} profile={profile} readerView={readerView} />
       {/* Above the screens, so the conversation carries on across navigation. */}
       {bubble && <AssistantBubble hidden={route.id === 'agent'} />}
     </>
@@ -92,16 +80,12 @@ export default function App() {
 function Screen({
   route,
   profile,
-  view,
-  hasChosenView,
-  onViewChange,
+  readerView,
 }: {
   route: Route
   profile: Profile
-  /** The medicine screen's reading view (its own choice, or the default). */
-  view: ReaderViewId
-  hasChosenView: boolean
-  onViewChange: (view: ReaderViewId | null) => void
+  /** The instructions' reading view (chosen in Settings, or the default). */
+  readerView: ReaderViewId
 }) {
   if (route.id === 'agent') return <AgentScreen />
   if (route.id === 'add') return <AddMedicineScreen />
@@ -109,16 +93,8 @@ function Screen({
     return <AddMedicineScreen key={route.param} initialSelection={findLeafletDemo(route.param)} />
   }
   if (route.id === 'medicine' && route.param) {
-    return (
-      <MedicineDetailScreen
-        id={route.param}
-        profile={profile}
-        view={view}
-        onViewChange={onViewChange}
-        focusPicker={hasChosenView}
-      />
-    )
+    return <MedicineDetailScreen id={route.param} profile={profile} view={readerView} />
   }
-  if (route.id === 'profile') return <ProfileScreen profile={profile} />
+  if (route.id === 'profile') return <ProfileScreen profile={profile} readerView={readerView} />
   return <HomeScreen />
 }

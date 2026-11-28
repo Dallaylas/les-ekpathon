@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { reducedMotion } from '../../lib/motion'
+import { useId, useRef, type ReactNode } from 'react'
+import { Button } from '../../components/ui/Button'
 import { LeafletReaderIcon } from './LeafletReaderIcon'
 import type { ReaderViewId } from './readerView'
 import './readerControls.css'
@@ -36,86 +36,62 @@ const VIEWS = [
   },
 ] as const
 
-export function ViewPicker({ view, onSelect, focusSummary = false }: {
+export function ViewPicker({ view, onSelect, onReset }: {
   view: ReaderViewId
   onSelect: (view: ReaderViewId) => void
-  focusSummary?: boolean
+  onReset?: () => void
 }) {
-  const picker = useRef<HTMLDetailsElement>(null)
-  const summary = useRef<HTMLElement>(null)
-  const selectedLabel = useRef<HTMLSpanElement>(null)
-  const animation = useRef<Animation | undefined>(undefined)
   const labelId = useId()
-  const selectedId = useId()
-
-  const current = VIEWS.find((option) => option.id === view) ?? VIEWS[0]
-
-  useEffect(() => {
-    if (focusSummary) summary.current?.focus({ preventScroll: true })
-  }, [focusSummary])
-
-  function select(option: ReaderViewId) {
-    onSelect(option)
-    if (picker.current) picker.current.open = false
-    summary.current?.focus()
-    animation.current?.cancel()
-    if (!reducedMotion()) {
-      animation.current = selectedLabel.current?.animate?.(
-        [{ filter: 'blur(4px)', opacity: 0.6, transform: 'translateY(4px)' },
-          { filter: 'blur(0)', opacity: 1, transform: 'translateY(0)' }],
-        { duration: 220, easing: 'ease-out' },
-      )
-    }
-  }
+  const heading = useRef<HTMLHeadingElement>(null)
 
   return (
-    <div className="reader-view">
-      <span className="reader-view__label" id={labelId}>Τρόπος προβολής</span>
-      <details ref={picker} className="reader-view__picker">
-        <summary ref={summary} aria-labelledby={`${labelId} ${selectedId}`}>
-          <span ref={selectedLabel} id={selectedId}>{current.label}</span>
-          <span className="reader-view__sign" aria-hidden="true" />
-        </summary>
-        <ReaderFold>
-          <fieldset aria-labelledby={labelId}>
-            {VIEWS.map((option) => {
-              const optionId = `${labelId}-${option.id}`
-              const descriptionId = `${optionId}-description`
-              const noteId = `${optionId}-note`
-              const note = 'note' in option ? option.note : null
+    <section className="reader-view" aria-labelledby={labelId}>
+      <h2 id={labelId} ref={heading} tabIndex={-1}>Τρόπος προβολής</h2>
+      <fieldset aria-labelledby={labelId}>
+        {VIEWS.map((option) => {
+          const optionId = `${labelId}-${option.id}`
+          const descriptionId = `${optionId}-description`
+          const noteId = `${optionId}-note`
+          const note = 'note' in option ? option.note : null
 
-              return (
-                <label key={option.id} className="reader-view__option">
-                  <input
-                    type="radio"
-                    name={labelId}
-                    value={option.id}
-                    checked={view === option.id}
-                    aria-labelledby={optionId}
-                    aria-describedby={note ? `${descriptionId} ${noteId}` : descriptionId}
-                    onClick={() => {
-                      if (view === option.id) select(option.id)
-                    }}
-                    onChange={() => select(option.id)}
-                  />
-                  <LeafletReaderIcon name={option.icon} compact />
-                  <span className="reader-view__option-copy">
-                    <strong id={optionId}>
-                      {option.label}{' '}
-                      <span className="reader-view__translation" lang="en">({option.englishLabel})</span>
-                    </strong>
-                    <span id={descriptionId} className="reader-view__recommendation">
-                      Προτείνεται για {option.recommendedFor}
-                    </span>
-                    {note && <span id={noteId} className="reader-view__recommendation reader-view__note">{note}</span>}
-                  </span>
-                </label>
-              )
-            })}
-          </fieldset>
-        </ReaderFold>
-      </details>
-    </div>
+          return (
+            <label key={option.id} className="reader-view__option">
+              <input
+                type="radio"
+                name={labelId}
+                value={option.id}
+                checked={view === option.id}
+                aria-labelledby={optionId}
+                aria-describedby={note ? `${descriptionId} ${noteId}` : descriptionId}
+                onClick={() => {
+                  if (view === option.id && !onReset) onSelect(option.id)
+                }}
+                onChange={() => onSelect(option.id)}
+              />
+              <LeafletReaderIcon name={option.icon} compact />
+              <span className="reader-view__option-copy">
+                <strong id={optionId}>
+                  {option.label}{' '}
+                  <span className="reader-view__translation" lang="en">({option.englishLabel})</span>
+                </strong>
+                <span id={descriptionId} className="reader-view__recommendation">
+                  Προτείνεται για {option.recommendedFor}
+                </span>
+                {note && <span id={noteId} className="reader-view__recommendation">{note}</span>}
+              </span>
+            </label>
+          )
+        })}
+      </fieldset>
+      {onReset && (
+        <Button variant="ghost" className="reader-view__reset" onClick={() => {
+          heading.current?.focus()
+          onReset()
+        }}>
+          Επαναφορά στην αυτόματη επιλογή
+        </Button>
+      )}
+    </section>
   )
 }
 

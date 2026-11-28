@@ -30,6 +30,15 @@
   border-radius: 12px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .my-med:hover,
+  :root[data-high-contrast='true'] .my-med:hover {
+    background: var(--color-fill-soft);
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+    border-radius: 12px;
+  }
+}
+
 .my-med__icon {
   display: grid;
   place-items: center;

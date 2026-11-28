@@ -194,9 +194,7 @@ export function EasyInteractionView({ sections, fixedHeader, introduction }: Eas
             <footer className="ei-card-footer">
               <div className="ei-page-status">
                 {pageCount > 0 && <SegmentedProgress count={pageCount} current={current} />}
-                <p className="ei-status" role="status">
-                  {reading ? `Σελίδα ${current + 1} από ${pageCount}` : pageCount === 1 ? '1 σελίδα' : `${pageCount} σελίδες`}
-                </p>
+                {reading && <p className="visually-hidden" role="status">Σελίδα {current + 1}</p>}
               </div>
               <div className="ei-section-status">
                 <p className="ei-status" role="status">Ενότητα {sectionIndex + 1} από {sections.length}</p>

@@ -13,6 +13,7 @@ export type ReaderBlock =
 export interface ReaderUnit {
   id: string
   title: string
+  question?: string
   icon: ReaderIconName
   blocks: ReaderBlock[]
   source: string

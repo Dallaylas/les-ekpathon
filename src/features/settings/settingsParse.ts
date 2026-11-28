@@ -2,6 +2,7 @@
 // older versions). Pure module (type-only imports) so node:test can run it.
 
 import type { CardMode } from '../guidance/cardContent'
+import { isReaderViewId, type ReaderViewId } from '../guidance/readerView.ts'
 
 /** "Μέγεθος γραμμάτων": Κανονικό, Μεγάλο, Τεράστιο. */
 export type TextSize = 'normal' | 'large' | 'gigantic'
@@ -31,6 +32,8 @@ export interface AppSettings {
   highContrast?: boolean
   /** "Εύκολη ανάγνωση": the easy-read view. */
   easyRead?: boolean
+  /** Explicitly selected leaflet view (Settings). Unset: the settings and profile decide. */
+  readerView?: ReaderViewId
 }
 
 export const DEFAULTS: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off', describeScreen: false }
@@ -42,7 +45,7 @@ const MODES: readonly AssistantMode[] = ['off', 'blind', 'low-vision']
 /** Strict: unknown or wrongly typed fields fall back to their defaults. */
 export function parseSettings(data: unknown): AppSettings | null {
   if (typeof data !== 'object' || data === null) return null
-  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, textSize, largeText, highContrast, easyRead } =
+  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, textSize, largeText, highContrast, easyRead, readerView } =
     data as Partial<Record<keyof AppSettings | 'blindMode' | 'largeText', unknown>>
   const settings: AppSettings = {
     cardMode: cardMode === 'simple' || cardMode === 'detailed' ? cardMode : 'auto',
@@ -63,6 +66,7 @@ export function parseSettings(data: unknown): AppSettings | null {
   else if (largeText === false) settings.textSize = 'normal'
   if (optionalBoolean(highContrast) !== undefined) settings.highContrast = highContrast as boolean
   if (optionalBoolean(easyRead) !== undefined) settings.easyRead = easyRead as boolean
+  if (isReaderViewId(readerView)) settings.readerView = readerView
   return settings
 }
 

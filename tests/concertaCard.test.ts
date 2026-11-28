@@ -6,7 +6,7 @@ import { join } from 'node:path'
 const FILE = 'src/data/leaflet-demos/2802571801028/index.json'
 type Row = { icon: string; text?: string; lines?: string[] }
 type Block = { type: string; rows?: Row[]; text?: string; title?: string }
-type Unit = { id: string; title: string; blocks: Block[]; source: string }
+type Unit = { id: string; title: string; question: string; blocks: Block[]; source: string }
 type Chapter = { id: string; title: string; units: Unit[] }
 const card = JSON.parse(readFileSync(FILE, 'utf8')) as { chapters: Chapter[] }
 const rowText = (row: Row) => row.text ?? (row.lines ?? []).join(' ')
@@ -27,6 +27,19 @@ test('no row gives a dose number (no "mg")', () => {
         for (const row of block.rows ?? []) assert.ok(!/\bmg\b/i.test(rowText(row)), `${unit.id}: ${rowText(row).slice(0, 60)}`)
         if (block.text) assert.ok(!/\bmg\b/i.test(block.text), unit.id)
       }
+})
+
+test('all chapters have distinct questions and storage covers all four topics', () => {
+  for (const chapter of card.chapters) {
+    const questions = chapter.units.map((unit) => unit.question)
+    assert.ok(questions.length >= 2, chapter.id)
+    assert.equal(new Set(questions).size, questions.length, chapter.id)
+    for (const question of questions) assert.match(question, /^\S.+;$/u)
+  }
+
+  const storage = card.chapters.find((chapter) => chapter.id === 'ch5')!
+  assert.deepEqual(storage.units.map((unit) => unit.id), ['c5-33', 'c5-expiry', 'c5-sachets', 'c5-disposal'])
+  assert.deepEqual(storage.units.map((unit) => unit.blocks[0].rows?.length), [3, 2, 2, 3])
 })
 
 test('no unit or block is empty, and every row keeps its icon', () => {

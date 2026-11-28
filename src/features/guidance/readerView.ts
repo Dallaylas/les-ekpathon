@@ -1,6 +1,11 @@
 import type { Profile } from '../../types'
 
-export type ReaderViewId = 'easy-read' | 'audio' | 'enhanced-visibility' | 'easy-interaction'
+const READER_VIEWS = ['easy-read', 'audio', 'enhanced-visibility', 'easy-interaction'] as const
+export type ReaderViewId = typeof READER_VIEWS[number]
+
+export function isReaderViewId(value: unknown): value is ReaderViewId {
+  return READER_VIEWS.some((view) => view === value)
+}
 
 /** Choose the mode that addresses the highest reported intensity. */
 export function defaultReaderView({ needs }: Profile): ReaderViewId {

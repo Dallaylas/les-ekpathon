@@ -60,7 +60,7 @@ export function switchStates(settings: AppSettings, profile: Profile | null): Re
   return {
     voice: settings.assistantMode !== 'off',
     highContrast: settings.highContrast ?? derived.highContrast,
-    easyRead: settings.easyRead ?? false,
+    easyRead: settings.readerView ? settings.readerView === 'easy-read' : settings.easyRead ?? false,
     simpleCard: settings.cardMode === 'auto' ? derived.simpleCard : settings.cardMode === 'simple',
     vibrate: settings.vibrate,
   }
@@ -85,7 +85,7 @@ export function switchPatch(id: SwitchId, on: boolean, settings: AppSettings): P
     case 'highContrast':
       return { highContrast: on }
     case 'easyRead':
-      return { easyRead: on }
+      return { easyRead: on, readerView: undefined }
     case 'simpleCard':
       return { cardMode: on ? 'simple' : 'detailed' }
     case 'vibrate':
