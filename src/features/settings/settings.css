@@ -234,13 +234,9 @@
   width: 100%;
   max-width: 14rem;
   height: auto;
-  min-height: 3rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-  /* While the picture is missing, the browser shows its alt text in this box. */
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  background: #fff;
 }
 .switch-row__caption {
   color: var(--color-text-muted);

@@ -65,12 +65,6 @@ export interface Block {
   off: string
 }
 
-/** Alt text of the high-contrast picture: what the effect looks like. */
-export const HIGH_CONTRAST_IMAGE_ALT =
-  'Παράδειγμα της εφαρμογής με υψηλή αντίθεση: μαύρο φόντο, λευκά γράμματα και έντονα πράσινα κουμπιά με παχύ περίγραμμα.'
-/** The simplified-text picture's description. To be provided; until then a placeholder. */
-export const SIMPLIFIED_TEXT_IMAGE_DESCRIPTION = '[περιγραφή εικόνας]'
-
 /**
  * The switches of "Τι σας βοηθά;", in screen order (after "Μέγεθος γραμμάτων").
  * Each is the same switch as in Ρυθμίσεις (BLOCK_SWITCH), so the two stay in sync.
@@ -80,7 +74,8 @@ export const BLOCKS: readonly Block[] = [
     id: 'visibility',
     name: 'Υψηλή αντίθεση',
     text: 'Πιο έντονα χρώματα και περιγράμματα.',
-    image: { src: '/onboarding/high-contrast.png', alt: HIGH_CONTRAST_IMAGE_ALT },
+    // Pictures without a description: the row's name and hint already say what they show.
+    image: { src: '/anitheshimage.jpg', alt: '' },
     on: 'Η Υψηλή αντίθεση είναι ενεργή.',
     off: 'Η Υψηλή αντίθεση είναι ανενεργή.',
   },
@@ -104,8 +99,7 @@ export const BLOCKS: readonly Block[] = [
     id: 'easy-read',
     name: 'Απλοποιημένο κείμενο',
     text: 'Πιο απλές λέξεις και μικρότερες προτάσεις.',
-    // The description is shown under the picture (and read from there), so the picture itself has empty alt.
-    image: { src: '/onboarding/simplified-text.png', alt: '', caption: SIMPLIFIED_TEXT_IMAGE_DESCRIPTION },
+    image: { src: '/aplopoihshimage.jpg', alt: '' },
     on: 'Το Απλοποιημένο κείμενο είναι ενεργό.',
     off: 'Το Απλοποιημένο κείμενο είναι ανενεργό.',
   },

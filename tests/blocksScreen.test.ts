@@ -1,12 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import {
   BLOCKS,
   BLOCK_SWITCH,
-  HIGH_CONTRAST_IMAGE_ALT,
   INITIAL,
-  SIMPLIFIED_TEXT_IMAGE_DESCRIPTION,
   TEXT_SIZE_LABEL,
   TEXT_SIZE_OPTIONS,
   next,
@@ -56,17 +54,16 @@ test('each text-size option is drawn at its own size', () => {
   assert.match(rowsTsx, /size-option__label size-option__label--\$\{option\.id\}/)
 })
 
-test('pictures: high contrast with alt text describing the effect; simplified text with the placeholder', () => {
+test('pictures: high contrast and simplified text, from public/, with no description', () => {
   const contrast = BLOCKS.find((b) => b.id === 'visibility')!
-  assert.equal(contrast.image?.src, '/onboarding/high-contrast.png')
-  assert.equal(contrast.image?.alt, HIGH_CONTRAST_IMAGE_ALT)
-  assert.match(HIGH_CONTRAST_IMAGE_ALT, /υψηλή αντίθεση/)
-  assert.match(HIGH_CONTRAST_IMAGE_ALT, /μαύρο φόντο/)
   const simple = BLOCKS.find((b) => b.id === 'easy-read')!
-  assert.equal(simple.image?.src, '/onboarding/simplified-text.png')
-  assert.equal(SIMPLIFIED_TEXT_IMAGE_DESCRIPTION, '[περιγραφή εικόνας]')
-  assert.equal(simple.image?.caption, SIMPLIFIED_TEXT_IMAGE_DESCRIPTION)
-  assert.equal(simple.image?.alt, '', 'described by the visible caption, read once')
+  assert.equal(contrast.image?.src, '/anitheshimage.jpg')
+  assert.equal(simple.image?.src, '/aplopoihshimage.jpg')
+  for (const block of [contrast, simple]) {
+    assert.ok(existsSync(`public${block.image!.src}`), block.image!.src)
+    assert.equal(block.image?.alt, '', 'no description')
+    assert.equal(block.image?.caption, undefined, 'no caption')
+  }
   assert.match(rowsTsx, /<img className="switch-row__image" src=\{image\.src\} alt=\{image\.alt\}/)
 })
 
