@@ -1,6 +1,7 @@
 import { createLocalStore } from '../../lib/localStore'
 import type { Profile } from '../../types'
 import type { CardMode } from '../guidance/cardContent'
+import { isReaderViewId, type ReaderViewId } from '../guidance/readerView'
 
 /** Voice help: off; blind (the app opens on the full-page assistant); low-vision (a floating assistant bubble). */
 export type AssistantMode = 'off' | 'blind' | 'low-vision'
@@ -26,6 +27,8 @@ export interface AppSettings {
   highContrast?: boolean
   /** "Εύκολη ανάγνωση": the easy-read view. */
   easyRead?: boolean
+  /** Explicitly selected leaflet view. Unset: the settings and profile decide. */
+  readerView?: ReaderViewId
 }
 
 const DEFAULTS: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off', describeScreen: false }
@@ -37,7 +40,7 @@ const MODES: readonly AssistantMode[] = ['off', 'blind', 'low-vision']
 /** Strict: unknown or wrongly typed fields fall back to their defaults. */
 function parse(data: unknown): AppSettings | null {
   if (typeof data !== 'object' || data === null) return null
-  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, largeText, highContrast, easyRead } =
+  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, largeText, highContrast, easyRead, readerView } =
     data as Partial<Record<keyof AppSettings | 'blindMode', unknown>>
   const settings: AppSettings = {
     cardMode: cardMode === 'simple' || cardMode === 'detailed' ? cardMode : 'auto',
@@ -55,6 +58,7 @@ function parse(data: unknown): AppSettings | null {
   if (optionalBoolean(largeText) !== undefined) settings.largeText = largeText as boolean
   if (optionalBoolean(highContrast) !== undefined) settings.highContrast = highContrast as boolean
   if (optionalBoolean(easyRead) !== undefined) settings.easyRead = easyRead as boolean
+  if (isReaderViewId(readerView)) settings.readerView = readerView
   return settings
 }
 

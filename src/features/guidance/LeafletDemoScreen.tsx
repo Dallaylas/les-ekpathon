@@ -9,7 +9,7 @@ import { EasyInteractionView, type EasyInteractionPage } from './EasyInteraction
 import { LeafletReaderIcon, type ReaderIconName } from './LeafletReaderIcon'
 import { loadLeafletDemo, type ReaderBlock, type ReaderChapter, type ReaderRow, type ReaderUnit } from './leafletDemo'
 import type { ReaderViewId } from './readerView'
-import { ReaderFold, ViewPicker } from './ViewPicker'
+import { ReaderFold } from './ViewPicker'
 import './guidance.css'
 import './leafletReader.css'
 
@@ -83,7 +83,7 @@ function LeafletBlock({ block, illustrated }: { block: ReaderBlock; illustrated:
 function LeafletUnit({ unit }: { unit: ReaderUnit }) {
   return (
     <article id={unit.id} className="reader-unit">
-      <ReaderAccordion level="unit" title={unit.title} icon={unit.icon}>
+      <ReaderAccordion level="unit" title={unit.question ?? unit.title} icon={unit.icon}>
         <LeafletUnitContent unit={unit} />
       </ReaderAccordion>
     </article>
@@ -116,12 +116,10 @@ function LeafletChapter({ chapter, children }: { chapter: ReaderChapter; childre
 
 type LoadedDemo = NonNullable<Awaited<ReturnType<typeof loadLeafletDemo>>>
 
-export function LeafletDemoScreen({ barcode, regimen, view, onViewChange, focusPicker, children }: {
+export function LeafletDemoScreen({ barcode, regimen, view, children }: {
   barcode: string
   regimen: Regimen
   view: ReaderViewId
-  onViewChange: (view: ReaderViewId) => void
-  focusPicker: boolean
   children?: ReactNode
 }) {
   const [result, setResult] = useState<LoadedDemo | 'missing' | 'error' | null>(null)
@@ -151,7 +149,6 @@ export function LeafletDemoScreen({ barcode, regimen, view, onViewChange, focusP
           <Icon name="back" size={22} />
         </button>
       </div>
-      {loaded && <ViewPicker view={view} onSelect={onViewChange} focusSummary={focusPicker} />}
     </header>
   )
   const medicineHeading = loaded && (
@@ -160,13 +157,13 @@ export function LeafletDemoScreen({ barcode, regimen, view, onViewChange, focusP
       <p>{loaded.details.substance} · {loaded.details.formLabel}</p>
     </>
   )
-  const regimenTitle = 'Το πρόγραμμα λήψης σας'
+  const regimenTitle = 'Ποιο είναι το δικό μου πρόγραμμα λήψης;'
 
   if (loaded && view === 'easy-interaction') {
     const sections = loaded.chapters.map((chapter) => {
       const pages: EasyInteractionPage[] = chapter.units.map((unit) => ({
         id: unit.id,
-        title: unit.title,
+        title: unit.question ?? unit.title,
         content: <LeafletUnitContent unit={unit} illustrated={false} includeSource={false} />,
       }))
       if (chapter.id === 'ch3') {

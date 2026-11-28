@@ -18,7 +18,6 @@ import { LeafletDemoScreen } from '../guidance/LeafletDemoScreen'
 import type { CardMode } from '../guidance/cardContent'
 import { leafletDemoForPackage } from '../guidance/leafletDemo'
 import type { ReaderViewId } from '../guidance/readerView'
-import { ViewPicker } from '../guidance/ViewPicker'
 import { pickPatientLeaflet, useLeaflet } from '../medicines/leaflet'
 import { SOURCE_URL } from '../medicines/medicineStore'
 import { defaultCardMode, useSettings } from '../settings/settingsStore'
@@ -29,12 +28,10 @@ import './myMedicines.css'
 const dateFormat = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** One saved medicine: its instructions first; the dosage in a bottom sheet (DosageSheet); the answers and delete. */
-export function MedicineDetailScreen({ id, profile, view, onViewChange, focusPicker }: {
+export function MedicineDetailScreen({ id, profile, view }: {
   id: string
   profile: Profile
   view: ReaderViewId
-  onViewChange: (view: ReaderViewId) => void
-  focusPicker: boolean
 }) {
   const saved = useSavedMedicines().find((item) => item.id === id) ?? null
   const settings = useSettings()
@@ -120,8 +117,6 @@ export function MedicineDetailScreen({ id, profile, view, onViewChange, focusPic
         barcode={demoBarcode}
         regimen={saved.regimen}
         view={view}
-        onViewChange={onViewChange}
-        focusPicker={focusPicker}
       >
         <div className="reader-saved-details has-dosage-handle">{savedDetails}</div>
         <DosageSheet saved={saved} />
@@ -131,10 +126,6 @@ export function MedicineDetailScreen({ id, profile, view, onViewChange, focusPic
 
   const header = <TopBar title={saved.medicine.brand} onBack={navigateBack} headingRef={headingRef} />
   const doc = leaflet.status === 'ready' ? pickPatientLeaflet(leaflet.docs, saved.pkg) : null
-  const viewPicker = doc && (
-    <ViewPicker view={view} onSelect={onViewChange} focusSummary={focusPicker} />
-  )
-
   if (doc && view === 'easy-interaction') {
     return (
       <EasyInteractionView
@@ -142,7 +133,6 @@ export function MedicineDetailScreen({ id, profile, view, onViewChange, focusPic
         fixedHeader={header}
         introduction={
           <>
-            {viewPicker}
             <ReminderSection saved={saved} />
             <DosageSheet saved={saved} />
           </>
@@ -155,7 +145,6 @@ export function MedicineDetailScreen({ id, profile, view, onViewChange, focusPic
   return (
     <MobileShell header={header}>
       <div className="screen has-dosage-handle">
-        {viewPicker}
         <CardToolbar mode={mode} onModeChange={setMode} />
         <GuidanceCard
           selection={{ medicine: saved.medicine, pkg: saved.pkg, via: saved.via }}

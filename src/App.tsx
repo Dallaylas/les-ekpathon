@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
@@ -29,8 +29,6 @@ export default function App() {
     blind: assistantMode === 'blind',
     vision: attributes.needVision,
     largeText: attributes.largeText,
-    // High contrast is applied in one place (Screen, applyHighContrastToDocument), from this setting or the view.
-    highContrast: false,
   })
 
   // On launch: blind mode opens the voice assistant, unless the user chose
@@ -52,12 +50,11 @@ export default function App() {
   // First launch: build the profile once.
   if (!profile) return <OnboardingScreen />
 
-  // The instructions' view: "Εύκολη ανάγνωση", then "Υψηλή αντίθεση", otherwise the profile's suggestion.
-  const readerView: ReaderViewId = settings.easyRead
+  const readerView = settings.readerView ?? (settings.easyRead
     ? 'easy-read'
     : settings.highContrast
       ? 'enhanced-visibility'
-      : defaultReaderView(profile)
+      : defaultReaderView(profile))
 
   return (
     <>
@@ -86,8 +83,7 @@ function Screen({
   /** The "Υψηλή αντίθεση" switch (or the profile, until the switch is set). */
   contrastSetting: boolean
 }) {
-  const [medicineView, setMedicineView] = useState<ReaderViewId | null>(null)
-  const highContrast = contrastSetting || (medicineView ?? readerView) === 'enhanced-visibility'
+  const highContrast = contrastSetting || readerView === 'enhanced-visibility'
 
   useLayoutEffect(() => {
     applyHighContrastToDocument(highContrast)
@@ -100,16 +96,8 @@ function Screen({
     return <AddMedicineScreen key={route.param} initialSelection={findLeafletDemo(route.param)} />
   }
   if (route.id === 'medicine' && route.param) {
-    return (
-      <MedicineDetailScreen
-        id={route.param}
-        profile={profile}
-        view={medicineView ?? readerView}
-        onViewChange={setMedicineView}
-        focusPicker={medicineView !== null}
-      />
-    )
+    return <MedicineDetailScreen id={route.param} profile={profile} view={readerView} />
   }
-  if (route.id === 'profile') return <ProfileScreen profile={profile} />
+  if (route.id === 'profile') return <ProfileScreen profile={profile} readerView={readerView} />
   return <HomeScreen />
 }

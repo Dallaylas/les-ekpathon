@@ -6,6 +6,8 @@ import { speaker } from '../../lib/speech'
 import { navigate, navigateBack } from '../../routing/useRoute'
 import type { Profile } from '../../types'
 import { chatStore } from '../agent/chatStore'
+import { ViewPicker } from '../guidance/ViewPicker'
+import type { ReaderViewId } from '../guidance/readerView'
 import { SOURCE_URL } from '../medicines/medicineStore'
 import { savedMedicinesStore } from '../myMedicines/savedMedicinesStore'
 import { DELETE_ALL_LABEL, SWITCHES, deleteAllData, switchPatch, switchStates, type SwitchDef } from '../settings/settingsList'
@@ -18,7 +20,7 @@ import '../settings/settings.css'
  * "Διαγραφή όλων των δεδομένων". The functioning profile is set at first
  * launch and is not edited here.
  */
-export function ProfileScreen({ profile }: { profile: Profile }) {
+export function ProfileScreen({ profile, readerView }: { profile: Profile; readerView: ReaderViewId }) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => headingRef.current?.focus(), [])
   const settings = useSettings()
@@ -44,6 +46,11 @@ export function ProfileScreen({ profile }: { profile: Profile }) {
   return (
     <MobileShell header={<TopBar title="Ρυθμίσεις" onBack={navigateBack} headingRef={headingRef} />}>
       <div className="screen settings-screen">
+        <ViewPicker
+          view={readerView}
+          onSelect={(view) => updateSettings({ readerView: view })}
+          onReset={settings.readerView ? () => updateSettings({ readerView: undefined }) : undefined}
+        />
         <ul className="switch-list">
           {SWITCHES.map((item) => (
             <li key={item.id}>

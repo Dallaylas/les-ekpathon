@@ -49,14 +49,12 @@ export function useApplyProfile(
     blind = false,
     vision,
     largeText = false,
-    highContrast = false,
   }: {
     blind?: boolean
     /** The vision level to apply, when the settings decide it (settingsList.rootAttributes). */
     vision?: 0 | 1 | 2 | 3
-    /** data-large-text and data-high-contrast, from the settings switches. */
+    /** data-large-text, from the settings switch. */
     largeText?: boolean
-    highContrast?: boolean
   } = {},
 ) {
   // Blind users: the vision need is recorded but does not scale the text (appliedNeeds).
@@ -79,9 +77,7 @@ export function useApplyProfile(
     const root = document.documentElement
     if (largeText) root.dataset.largeText = ''
     else delete root.dataset.largeText
-    if (highContrast) root.dataset.highContrast = ''
-    else delete root.dataset.highContrast
-  }, [largeText, highContrast])
+  }, [largeText])
 }
 
 export function profilesEqual(a: Profile, b: Profile): boolean {
