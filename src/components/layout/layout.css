@@ -27,6 +27,28 @@
   }
 }
 
+.phone__middle {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Floating UI layer: covers the body, lets taps through except on its own controls. */
+.phone__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.phone__overlay > * {
+  pointer-events: auto;
+}
+.phone__overlay:empty {
+  display: none;
+}
+
 .phone__body {
   position: relative;
   flex: 1;

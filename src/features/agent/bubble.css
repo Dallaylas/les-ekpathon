@@ -1,0 +1,163 @@
+/* Low-vision assistant bubble (AssistantBubble.tsx), drawn in the screen's
+   overlay layer, so it floats over the content and clear of both bars.
+   High contrast: near-black on white text (17:1); listening state on green. */
+
+.assistant-bubble {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: calc(100% - 2 * var(--space-3));
+  pointer-events: none;
+}
+.assistant-bubble > * {
+  pointer-events: auto;
+}
+
+.assistant-bubble__row {
+  display: flex;
+  align-items: center;
+  gap: var(--tap-gap, var(--space-2));
+}
+
+.assistant-bubble__main {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: max(4.5rem, var(--target-min));
+  padding: 0 var(--space-5) 0 var(--space-4);
+  background: var(--color-text);
+  color: var(--color-surface);
+  border: 3px solid var(--color-surface);
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--color-text), 0 6px 18px rgb(0 0 0 / 0.35);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.assistant-mute {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+  padding: 0 var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-text);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+/* "Ακούω": the microphone is on. */
+.assistant-mute--on {
+  background: var(--color-primary);
+  color: var(--color-surface);
+  border-color: var(--color-primary);
+}
+.assistant-mute--on::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  animation: assistant-pulse 1.4s ease-in-out infinite;
+}
+@keyframes assistant-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-mute--on::before {
+    animation: none;
+  }
+}
+:root[data-need-attention] .assistant-mute--on::before {
+  animation: none;
+}
+
+.assistant-bubble__main:focus-visible,
+.assistant-mute:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* What is being heard or said, briefly, above the bubble. */
+.assistant-bubble__caption {
+  max-width: 20rem;
+  max-height: 7.5em;
+  overflow: hidden;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-text);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  font-size: var(--text-base);
+  line-height: var(--leading);
+}
+
+/* ---- The conversation, over the current screen ---- */
+.assistant-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border-top: 3px solid var(--color-text);
+  font-size: var(--text-lg);
+}
+
+.assistant-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.assistant-panel__title {
+  font-size: var(--text-lg);
+}
+.assistant-panel__title:focus {
+  outline: none;
+}
+
+.assistant-panel__status {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-bold);
+}
+
+.assistant-panel .agent__log {
+  padding: var(--space-2) 0;
+}
+
+.assistant-panel__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: none;
+}
+.assistant-panel__controls .assistant-mute {
+  align-self: flex-start;
+  box-shadow: none;
+}
+
+.assistant-panel__scan {
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+}
+
+/* Room under the content so the bubble never hides the last item. */
+:root[data-assistant-bubble] .phone__body--scroll {
+  padding-bottom: 7rem;
+}

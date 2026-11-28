@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { registerOverlayHost } from './overlayHost'
 import './layout.css'
 
 interface MobileShellProps {
@@ -22,9 +23,13 @@ export function MobileShell({ header, footer, scroll = true, children }: MobileS
         Μετάβαση στο περιεχόμενο
       </a>
       {header}
-      <main id="main" className={`phone__body${scroll ? ' phone__body--scroll' : ''}`}>
-        {children}
-      </main>
+      <div className="phone__middle">
+        <main id="main" className={`phone__body${scroll ? ' phone__body--scroll' : ''}`}>
+          {children}
+        </main>
+        {/* Floating UI over the body, clear of both bars (see overlayHost.ts). */}
+        <div className="phone__overlay" ref={registerOverlayHost} />
+      </div>
       {footer}
     </div>
   )

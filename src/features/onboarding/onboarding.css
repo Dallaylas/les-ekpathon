@@ -10,3 +10,16 @@
   font-size: var(--text-lg);
   white-space: normal;
 }
+
+.mode-choice__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* The question on the first-launch voice screens. */
+.onboarding-question {
+  font-size: var(--text-xl, var(--text-lg));
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
