@@ -4,4 +4,4 @@
  * Noto Sans supplies the Greek, picked per character by the font stack in
  * tokens.css (--font-body). Swap Noto Sans if you prefer another Greek face.
  */
-@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Noto+Sans:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Noto+Sans:wght@400;600;700&display=swap');

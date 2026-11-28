@@ -130,7 +130,7 @@ function parseRaw(markdown: string): LeafletDoc[] {
 }
 
 /** The patient leaflet that best matches the package's form and strength; else the first one. */
-export function pickPatientLeaflet(docs: LeafletDoc[], pkg: MedicinePackage): LeafletDoc | null {
+export function pickPatientLeaflet(docs: LeafletDoc[], pkg: Pick<MedicinePackage, 'form' | 'strength'>): LeafletDoc | null {
   const leaflets = docs.filter((d) => d.kind === 'pil' && d.sections.length > 0)
   let best: LeafletDoc | null = null
   let bestScore = -1

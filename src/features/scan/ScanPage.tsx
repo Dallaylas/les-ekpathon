@@ -25,6 +25,8 @@ interface ScanPageProps {
   active: boolean
   /** A barcode matched a package in the database. */
   onFound: (selection: Selection) => void
+  /** Allow the caller to handle a manually entered code before catalog lookup. */
+  onTypedCode?: (code: string) => boolean
   /** Switch to finding the medicine by name. */
   onSearchInstead: () => void
   /** Optional: the camera can't be used (no camera, permission refused, error). */
@@ -36,7 +38,7 @@ interface ScanPageProps {
  * (EAN-13, Greek codes start with 280) and looks it up in the database.
  * It does not read the leaflet: the card's text comes from the database.
  */
-export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: ScanPageProps) {
+export function ScanPage({ active, onFound, onTypedCode, onSearchInstead, onCameraFailed }: ScanPageProps) {
   const medicines = useMedicines()
   const { vibrate } = useSettings()
   const db = medicines.status === 'ready' ? medicines.db : null
@@ -120,6 +122,8 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
   const [typed, setTyped] = useState('')
   function submitTyped(event: FormEvent) {
     event.preventDefault()
+    const code = normalizeBarcode(typed)
+    if (code && onTypedCode?.(code)) return
     if (!db || !typed.trim()) return
     lastUnknown.current = ''
     if (handleCode(typed, db)) setTyped('')
@@ -194,7 +198,7 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
             />
-            <button type="submit" className="btn btn--secondary" disabled={!db}>
+            <button type="submit" className="btn btn--secondary" disabled={!db && !onTypedCode}>
               Εύρεση
             </button>
           </div>
