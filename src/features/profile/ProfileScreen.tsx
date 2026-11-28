@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
 import { Button } from '../../components/ui/Button'
@@ -25,6 +25,7 @@ import {
 } from '../settings/settingsList'
 import type { TextSize } from '../settings/settingsStore'
 import { settingsStore, updateSettings, useSettings } from '../settings/settingsStore'
+import { SwitchRow, TextSizeRow } from '../settings/SettingsRows'
 import { profileStore } from './profileStore'
 import '../settings/settings.css'
 
@@ -88,7 +89,15 @@ export function ProfileScreen({ profile, readerView }: { profile: Profile; reade
             const item = SWITCHES.find((s) => s.id === id)!
             return (
               <li key={id}>
-                <SwitchRow item={item} on={states[item.id]} onChange={(on) => toggle(item, on)} onFocus={() => speakState(item, states[item.id])} />
+                <SwitchRow
+                  label={item.label}
+                  hint={item.hint}
+                  emoji={item.emoji}
+                  voiceId={`setting-${item.id}`}
+                  on={states[item.id]}
+                  onChange={(on) => toggle(item, on)}
+                  onFocus={() => speakState(item, states[item.id])}
+                />
               </li>
             )
           })}
@@ -124,81 +133,5 @@ export function ProfileScreen({ profile, readerView }: { profile: Profile; reade
         </p>
       </div>
     </MobileShell>
-  )
-}
-
-/** One switch: the whole row is the tap target (at least 48px), with a one-line hint. */
-function SwitchRow({ item, on, onChange, onFocus }: { item: SwitchDef; on: boolean; onChange: (on: boolean) => void; onFocus: () => void }) {
-  const id = useId()
-  return (
-    <label className="switch-row" htmlFor={id}>
-      <span className="switch-row__text">
-        <span className="switch-row__label">{item.label}</span>
-        <span className="switch-row__hint" id={`${id}-hint`}>
-          {item.hint}
-        </span>
-      </span>
-      <input
-        id={id}
-        type="checkbox"
-        role="switch"
-        className="setting__switch"
-        checked={on}
-        aria-describedby={`${id}-hint`}
-        onChange={(e) => onChange(e.target.checked)}
-        onFocus={onFocus}
-      />
-    </label>
-  )
-}
-
-/**
- * "Μέγεθος γραμμάτων": three options as a radio group. Each is at least 48px
- * and shows its state with a check mark and text, not only colour; the arrow
- * keys move between them, as in any radio group.
- */
-function TextSizeRow({ value, onChange, onFocus }: { value: TextSize; onChange: (size: TextSize) => void; onFocus: (size: TextSize) => void }) {
-  const id = useId()
-  function onKeyDown(event: React.KeyboardEvent, index: number) {
-    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
-    if (!step) return
-    event.preventDefault()
-    const next = TEXT_SIZES[(index + step + TEXT_SIZES.length) % TEXT_SIZES.length]
-    onChange(next.id)
-    document.getElementById(`${id}-${next.id}`)?.focus()
-  }
-  return (
-    <div className="size-row">
-      <span className="switch-row__label" id={`${id}-label`}>
-        {TEXT_SIZE_ROW.label}
-      </span>
-      <span className="switch-row__hint" id={`${id}-hint`}>
-        {TEXT_SIZE_ROW.hint}
-      </span>
-      <div className="size-options" role="radiogroup" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`}>
-        {TEXT_SIZES.map((option, index) => {
-          const checked = option.id === value
-          return (
-            <button
-              key={option.id}
-              id={`${id}-${option.id}`}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              tabIndex={checked ? 0 : -1}
-              className="size-option"
-              onClick={() => onChange(option.id)}
-              onFocus={() => onFocus(option.id)}
-              onKeyDown={(e) => onKeyDown(e, index)}
-            >
-              <span className="size-option__check" aria-hidden="true">
-                {checked ? '✓' : ''}
-              </span>
-              <span className={`size-option__label size-option__label--${option.id}`}>{option.label}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
   )
 }

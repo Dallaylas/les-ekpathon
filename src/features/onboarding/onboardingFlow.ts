@@ -7,10 +7,11 @@
 //   sight    "Πόσο καλά βλέπετε;"           only after "Ναι, θέλω"
 //   describe "Θέλετε να σας περιγράφω…"      only after "Δεν βλέπω καθόλου"
 //            ("Ναι, θέλω περιγραφή" there skips the blocks: straight to the assistant)
-//   blocks   "Τι σας βοηθά;"                 the four blocks, then "Συνέχεια"
+//   blocks   "Τι σας βοηθά;"                 settings rows (text size and four switches), then "Συνέχεια"
 
 import type { ChoiceOption } from './chooseClient.ts'
-import type { AssistantMode } from '../settings/settingsStore'
+import type { AssistantMode, TextSize } from '../settings/settingsStore'
+import { TEXT_SIZES, TEXT_SIZE_ROW, type SwitchId } from '../settings/settingsList.ts'
 import type { Intensity, NeedId, Profile } from '../../types'
 
 export type Step = 'voice' | 'sight' | 'describe' | 'blocks'
@@ -55,41 +56,73 @@ export interface Block {
   id: BlockId
   name: string
   text: string
+  /** Shown before the name; decoration only (aria-hidden). */
+  emoji?: string
+  /** A picture of the effect, beside the row. */
+  image?: { src: string; alt: string; caption?: string }
   /** Read back after a toggle: "Η Ευκολία Χειρισμού είναι ενεργή." */
   on: string
   off: string
 }
 
+/** Alt text of the high-contrast picture: what the effect looks like. */
+export const HIGH_CONTRAST_IMAGE_ALT =
+  'Παράδειγμα της εφαρμογής με υψηλή αντίθεση: μαύρο φόντο, λευκά γράμματα και έντονα πράσινα κουμπιά με παχύ περίγραμμα.'
+/** The simplified-text picture's description. To be provided; until then a placeholder. */
+export const SIMPLIFIED_TEXT_IMAGE_DESCRIPTION = '[περιγραφή εικόνας]'
+
+/**
+ * The switches of "Τι σας βοηθά;", in screen order (after "Μέγεθος γραμμάτων").
+ * Each is the same switch as in Ρυθμίσεις (BLOCK_SWITCH), so the two stay in sync.
+ */
 export const BLOCKS: readonly Block[] = [
   {
-    id: 'easy-read',
-    name: 'Κείμενο σε Απλή Μορφή',
-    text: 'Πιο απλές λέξεις και μικρότερες προτάσεις.',
-    on: 'Το Κείμενο σε Απλή Μορφή είναι ενεργό.',
-    off: 'Το Κείμενο σε Απλή Μορφή είναι ανενεργό.',
+    id: 'visibility',
+    name: 'Υψηλή αντίθεση',
+    text: 'Πιο έντονα χρώματα και περιγράμματα.',
+    image: { src: '/onboarding/high-contrast.png', alt: HIGH_CONTRAST_IMAGE_ALT },
+    on: 'Η Υψηλή αντίθεση είναι ενεργή.',
+    off: 'Η Υψηλή αντίθεση είναι ανενεργή.',
   },
   {
     id: 'audio',
-    name: 'Αναγνώστης Οθόνης',
+    name: 'Αναγνώστης οθόνης',
     text: 'Οι οδηγίες διαβάζονται φωναχτά.',
-    on: 'Ο Αναγνώστης Οθόνης είναι ενεργός.',
-    off: 'Ο Αναγνώστης Οθόνης είναι ανενεργός.',
-  },
-  {
-    id: 'visibility',
-    name: 'Υψηλή Αντίθεση',
-    text: 'Μεγαλύτερα γράμματα και πιο έντονα χρώματα.',
-    on: 'Η Υψηλή Αντίθεση είναι ενεργή.',
-    off: 'Η Υψηλή Αντίθεση είναι ανενεργή.',
+    emoji: '🔊',
+    on: 'Ο Αναγνώστης οθόνης είναι ενεργός.',
+    off: 'Ο Αναγνώστης οθόνης είναι ανενεργός.',
   },
   {
     id: 'interaction',
-    name: 'Ευκολία Χειρισμού',
-    text: 'Μεγαλύτερα κουμπιά και λιγότερα βήματα.',
-    on: 'Η Ευκολία Χειρισμού είναι ενεργή.',
-    off: 'Η Ευκολία Χειρισμού είναι ανενεργή.',
+    name: 'Ευκολία χειρισμού',
+    text: 'Μεγαλύτερα κουμπιά και περισσότερος χώρος ανάμεσά τους.',
+    emoji: '👆',
+    on: 'Η Ευκολία χειρισμού είναι ενεργή.',
+    off: 'Η Ευκολία χειρισμού είναι ανενεργή.',
+  },
+  {
+    id: 'easy-read',
+    name: 'Απλοποιημένο κείμενο',
+    text: 'Πιο απλές λέξεις και μικρότερες προτάσεις.',
+    // The description is shown under the picture (and read from there), so the picture itself has empty alt.
+    image: { src: '/onboarding/simplified-text.png', alt: '', caption: SIMPLIFIED_TEXT_IMAGE_DESCRIPTION },
+    on: 'Το Απλοποιημένο κείμενο είναι ενεργό.',
+    off: 'Το Απλοποιημένο κείμενο είναι ανενεργό.',
   },
 ]
+
+/** The Ρυθμίσεις switch each row writes: one switch, two screens. */
+export const BLOCK_SWITCH: Record<BlockId, SwitchId> = {
+  visibility: 'highContrast',
+  audio: 'screenReader',
+  interaction: 'easyInteraction',
+  'easy-read': 'easyRead',
+}
+
+/** "Μέγεθος γραμμάτων", the first row: three options, each drawn at its own size. */
+export const TEXT_SIZE_LABEL = TEXT_SIZE_ROW.label
+export const TEXT_SIZE_OPTIONS = TEXT_SIZES
+const sizeOptionId = (size: TextSize) => `size-${size}`
 
 export interface FlowState {
   step: Step
@@ -102,6 +135,8 @@ export interface FlowState {
   sightVision: Intensity | null
   describeScreen: boolean
   blocks: BlockId[]
+  /** "Μέγεθος γραμμάτων" chosen on the blocks screen (null: not chosen; the profile suggests one). */
+  textSize: TextSize | null
 }
 
 /** Side effects an answer asks for; the screen performs them. */
@@ -116,6 +151,7 @@ export const INITIAL: FlowState = {
   sightVision: null,
   describeScreen: false,
   blocks: [],
+  textSize: null,
 }
 
 export type Action =
@@ -125,6 +161,7 @@ export type Action =
   | { type: 'sight'; sight: Sight }
   | { type: 'describe'; yes: boolean }
   | { type: 'toggle'; block: BlockId }
+  | { type: 'text-size'; size: TextSize }
   | { type: 'back' }
 
 export function next(state: FlowState, action: Action): { state: FlowState; effects: Effect[] } {
@@ -165,6 +202,8 @@ export function next(state: FlowState, action: Action): { state: FlowState; effe
         effects: [],
       }
     }
+    case 'text-size':
+      return { state: { ...state, textSize: action.size }, effects: [] }
     case 'back': {
       const step: Step =
         state.step === 'blocks'
@@ -205,10 +244,15 @@ export function profileFrom(state: FlowState): Profile {
       raise('memory', 2)
       raise('attention', 2)
     } else if (block === 'audio') raise('vision', blind ? 3 : 2)
-    else if (block === 'visibility') raise('vision', 2)
     else if (block === 'interaction') raise('dexterity', 2)
+    // 'visibility' only turns high contrast on (the settings switch), not a bigger text size.
   }
   return { needs }
+}
+
+/** Whether "Μέγεθος γραμμάτων" is shown: not for users who answered "Δεν βλέπω καθόλου" (text keeps the base size). */
+export function showsTextSize(state: FlowState): boolean {
+  return state.assistantMode !== 'blind'
 }
 
 /** Blocks that help only by sight: left out for users who answered "Δεν βλέπω καθόλου". */
@@ -230,7 +274,8 @@ export function spokenText(step: Step, state: FlowState): string {
   if (step === 'sight') return `${QUESTIONS.sight} ${SIGHT_CHOICES.map((c) => `${c.label}.`).join(' ')}`
   if (step === 'describe') return `${QUESTIONS.describe} ${DESCRIBE_YES}. ${DESCRIBE_NO}. ${DESCRIBE_NO_HINT}`
   const blocks = visibleBlocks(state).map((b) => `${b.name}. ${b.text}${state.blocks.includes(b.id) ? ` ${b.on}` : ''}`)
-  return `${BLOCKS_TITLE} ${blocks.join(' ')} ${CONTINUE}.`
+  const size = showsTextSize(state) ? [`${TEXT_SIZE_LABEL}: ${TEXT_SIZE_OPTIONS.map((o) => o.label).join(', ')}.`] : []
+  return `${BLOCKS_TITLE} ${[...size, ...blocks].join(' ')} ${CONTINUE}.`
 }
 
 /** The microphone is open while it is on and the app is not speaking (so it never hears itself). */
@@ -258,7 +303,10 @@ export function optionsFor(step: Step, state: FlowState = INITIAL): ChoiceOption
     ]
   }
   if (step === 'sight') return SIGHT_CHOICES.map(({ id, label }) => ({ id, label }))
-  return [...visibleBlocks(state).map(({ id, name }) => ({ id, label: name })), { id: 'continue', label: CONTINUE }]
+  const sizes = showsTextSize(state)
+    ? TEXT_SIZE_OPTIONS.map((o) => ({ id: sizeOptionId(o.id), label: `${TEXT_SIZE_LABEL} ${o.label}` }))
+    : []
+  return [...visibleBlocks(state).map(({ id, name }) => ({ id, label: name })), ...sizes, { id: 'continue', label: CONTINUE }]
 }
 
 /** What a chosen option does on this screen. Null for an id that is not one of its options. */
@@ -267,7 +315,10 @@ export function actionFor(step: Step, id: string, state: FlowState = INITIAL): A
   if (step === 'voice') return id === 'yes' ? { type: 'voice-yes' } : { type: 'voice-no' }
   if (step === 'describe') return { type: 'describe', yes: id === 'yes' }
   if (step === 'sight') return { type: 'sight', sight: id as Sight }
-  return id === 'continue' ? 'continue' : { type: 'toggle', block: id as BlockId }
+  if (id === 'continue') return 'continue'
+  const size = TEXT_SIZE_OPTIONS.find((o) => sizeOptionId(o.id) === id)
+  if (size) return { type: 'text-size', size: size.id }
+  return { type: 'toggle', block: id as BlockId }
 }
 
 /** Said when the model could not make out the answer (or could not be reached). */
@@ -284,7 +335,7 @@ export function contextFor(step: Step, state: FlowState): string {
         ? `Ο χρήστης λέει πόσο καλά βλέπει. ${SIGHT_CHOICES[0].label}: ο βοηθός ανοίγει σε όλη την οθόνη. ${SIGHT_CHOICES[1].label} ή ${SIGHT_CHOICES[2].label}: ένα κουμπί «Βοηθός» μένει πάνω από την εφαρμογή.`
         : step === 'describe'
           ? `Ο χρήστης δεν βλέπει. Επιλέγει αν ο βοηθός θα του περιγράφει την οθόνη. ${DESCRIBE_YES}. ${DESCRIBE_NO}: ${DESCRIBE_NO_HINT}`
-          : `Ο χρήστης ενεργοποιεί όσα τον βοηθούν και λέει «${CONTINUE}». ${visibleBlocks(state)
+          : `Ο χρήστης ενεργοποιεί όσα τον βοηθούν και λέει «${CONTINUE}».${showsTextSize(state) ? ` ${TEXT_SIZE_LABEL}: κανονικό, μεγάλο ή τεράστιο.` : ''} ${visibleBlocks(state)
               .map((b) => `${b.name}: ${b.text}`)
               .join(' ')}`
   return text.slice(0, MAX_CONTEXT_CHARS)

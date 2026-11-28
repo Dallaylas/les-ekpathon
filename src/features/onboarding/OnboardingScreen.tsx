@@ -17,13 +17,19 @@ import { navigate } from '../../routing/useRoute'
 import { DebugPanel } from './DebugPanel'
 import { ECHO_TAIL_MS, isLikelyEcho } from '../agent/echo.ts'
 import { saveProfile } from '../profile/profileStore'
-import { updateSettings } from '../settings/settingsStore'
+import { settingsStore, updateSettings, useSettings, type TextSize } from '../settings/settingsStore'
+import { switchPatch, textSizePatch, textSizeState } from '../settings/settingsList'
+import { SwitchRow, TextSizeRow } from '../settings/SettingsRows'
 import { chooseOption } from './chooseClient'
 import { installFirstTouch, isUnlockOff, prepareForMicrophone, type SpeakHandlers } from './firstTouch'
 import { MicIndicator } from './MicIndicator'
 import {
   BLOCKS,
+  BLOCK_SWITCH,
   BLOCKS_TITLE,
+  TEXT_SIZE_LABEL,
+  TEXT_SIZE_OPTIONS,
+  showsTextSize,
   CONTINUE,
   INITIAL,
   NO,
@@ -97,6 +103,9 @@ export function OnboardingScreen() {
   const [readBack, setReadBack] = useState('')
   const [tapAgain, setTapAgain] = useState(false)
   const speakerState = useSpeakerState()
+  const settings = useSettings()
+  /** "Μέγεθος γραμμάτων" as Ρυθμίσεις shows it: the choice, else the answers' suggestion. */
+  const shownTextSize = textSizeState(settings, profileFrom(flow))
 
   // --- Microphone: real state and what it picks up, for the indicator ---
   const listenerRef = useRef<CallListener | null>(null)
@@ -161,7 +170,19 @@ export function OnboardingScreen() {
   function toggle(block: BlockId) {
     act({ type: 'toggle', block })
     const def = BLOCKS.find((b) => b.id === block)!
-    const text = flowRef.current.blocks.includes(block) ? def.on : def.off
+    const on = flowRef.current.blocks.includes(block)
+    // The same switch as in Ρυθμίσεις: written now, so both screens show the same state.
+    updateSettings(switchPatch(BLOCK_SWITCH[block], on, settingsStore.get()))
+    const text = on ? def.on : def.off
+    setReadBack(text)
+    if (flowRef.current.voice) speaker.speak(text)
+  }
+
+  /** "Μέγεθος γραμμάτων": applies at once (the root size follows the settings), and is read back. */
+  function chooseTextSize(size: TextSize) {
+    act({ type: 'text-size', size })
+    updateSettings(textSizePatch(size))
+    const text = `${TEXT_SIZE_LABEL}: ${TEXT_SIZE_OPTIONS.find((o) => o.id === size)!.label}.`
     setReadBack(text)
     if (flowRef.current.voice) speaker.speak(text)
   }
@@ -175,6 +196,8 @@ export function OnboardingScreen() {
       describeScreen: state.describeScreen,
       // The sight answer, kept for when voice help is switched off and on again in Settings.
       ...(state.assistantMode !== 'off' ? { voiceMode: state.assistantMode } : {}),
+      // Blind: the visual rows were not shown, so a choice made before going back does not count.
+      ...(state.assistantMode === 'blind' ? { highContrast: undefined, textSize: undefined } : {}),
     })
     navigate(routeAfter(state.assistantMode), { replace: true })
     saveProfile(profileFrom(state)) // last: the app leaves first launch once a profile exists
@@ -248,6 +271,7 @@ export function OnboardingScreen() {
         const { action } = decision
         if (action === 'continue') finish()
         else if (action.type === 'toggle') toggle(action.block)
+        else if (action.type === 'text-size') chooseTextSize(action.size)
         else act(action)
       }
     } finally {
@@ -320,23 +344,27 @@ export function OnboardingScreen() {
         <div className="screen">
           {indicator}
           {debugPanel}
-          <div className="onboarding-blocks">
-            {visibleBlocks(flow).map((block) => {
-              const on = flow.blocks.includes(block.id)
-              return (
-                <button
-                  key={block.id}
-                  type="button"
-                  className="onboarding-block"
-                  aria-pressed={on}
-                  onClick={() => toggle(block.id)}
-                >
-                  <span className="onboarding-block__name">{block.name}</span>
-                  <span className="onboarding-block__text">{block.text}</span>
-                </button>
-              )
-            })}
-          </div>
+          {/* The same rows as Ρυθμίσεις, writing the same settings (BLOCK_SWITCH). */}
+          <ul className="onboarding-settings">
+            {showsTextSize(flow) && (
+              <li>
+                <TextSizeRow value={shownTextSize} onChange={chooseTextSize} />
+              </li>
+            )}
+            {visibleBlocks(flow).map((block) => (
+              <li key={block.id}>
+                <SwitchRow
+                  label={block.name}
+                  hint={block.text}
+                  emoji={block.emoji}
+                  image={block.image}
+                  voiceId={`setting-${BLOCK_SWITCH[block.id]}`}
+                  on={flow.blocks.includes(block.id)}
+                  onChange={() => toggle(block.id)}
+                />
+              </li>
+            ))}
+          </ul>
           <p className="onboarding-readback" role="status">
             {readBack}
           </p>

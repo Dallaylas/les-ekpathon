@@ -167,9 +167,10 @@
   flex: 1 1 6rem;
   min-height: max(48px, var(--target-min));
   padding: var(--space-1) var(--space-3);
-  background: #fff;
+  /* Tokens, not #fff: in high contrast the text is white and the surface black. */
+  background: var(--color-surface);
   color: var(--color-text);
-  border: 2px solid #dcefd0;
+  border: 2px solid var(--color-border);
   border-radius: 12px;
   font-weight: var(--weight-bold);
   cursor: pointer;
@@ -187,10 +188,87 @@
   min-width: 1em;
   text-align: center;
 }
-/* A hint of each size on its own button (relative to the current root size). */
+/* Each option drawn at its own size, whatever size is on now: the body text
+   (18px) at 100%, 137.5% and 175%. Fixed px on purpose, so the user sees what
+   each one looks like before choosing it. */
+.size-option__label--normal {
+  font-size: 18px;
+}
 .size-option__label--large {
-  font-size: 1.15em;
+  font-size: 24.75px;
 }
 .size-option__label--gigantic {
-  font-size: 1.3em;
+  font-size: 31.5px;
+}
+.size-option {
+  flex: 1 1 auto;
+}
+
+/* ---- Switch rows: emoji, state in words, optional picture ---- */
+.switch-row__emoji {
+  margin-inline-end: 0.35em;
+}
+.switch-row__control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.switch-row__state {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-muted);
+}
+.switch-row__state--on {
+  color: var(--color-primary);
+}
+.switch-row__figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.switch-row__image {
+  display: block;
+  width: 100%;
+  max-width: 14rem;
+  height: auto;
+  min-height: 3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  /* While the picture is missing, the browser shows its alt text in this box. */
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.switch-row__caption {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The first-launch rows: a card-like list with room between rows. */
+.onboarding-settings {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.onboarding-settings > li + li {
+  border-top: 1px solid #dcefd0;
+}
+
+/* Gigantic text: the switch and its state move under the label and hint,
+   so the words get the full width. The whole row stays the tap target. */
+:root[data-text-size='gigantic'] .switch-row {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+:root[data-text-size='gigantic'] .switch-row__text {
+  flex: 1 1 100%;
+}
+:root[data-text-size='gigantic'] .switch-row__control {
+  flex-direction: row;
+  gap: var(--space-3);
 }

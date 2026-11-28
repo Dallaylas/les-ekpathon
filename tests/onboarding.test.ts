@@ -78,7 +78,8 @@ test('each block sets its needs; hearing is never set', () => {
   assert.deepEqual(only('audio', { type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false }), {
     vision: 3,
   })
-  assert.deepEqual(only('visibility', { type: 'voice-no' }), { vision: 2 })
+  // "Υψηλή αντίθεση" now only turns high contrast on (a settings switch), not a bigger text size.
+  assert.deepEqual(only('visibility', { type: 'voice-no' }), {})
   assert.deepEqual(only('interaction', { type: 'voice-no' }), { dexterity: 2 })
 
   const all = run({ type: 'voice-no' }, ...BLOCKS.map((b) => ({ type: 'toggle' as const, block: b.id }))).state
@@ -116,7 +117,9 @@ test('options per screen, and what a chosen id does', () => {
   assert.deepEqual(optionsFor('voice').map((o) => o.id), ['yes', 'no'])
   assert.deepEqual(optionsFor('sight').map((o) => o.id), ['none', 'little', 'normal'])
   assert.deepEqual(optionsFor('describe').map((o) => o.id), ['yes', 'no'])
-  assert.deepEqual(optionsFor('blocks').map((o) => o.id), ['easy-read', 'audio', 'visibility', 'interaction', 'continue'])
+  assert.deepEqual(optionsFor('blocks').map((o) => o.id), [
+    'visibility', 'audio', 'interaction', 'easy-read', 'size-normal', 'size-large', 'size-gigantic', 'continue',
+  ])
   assert.equal(optionsFor('blocks').at(-1)?.label, 'Συνέχεια')
 
   assert.deepEqual(actionFor('voice', 'yes'), { type: 'voice-yes' })
@@ -124,10 +127,11 @@ test('options per screen, and what a chosen id does', () => {
   assert.deepEqual(actionFor('describe', 'no'), { type: 'describe', yes: false })
   assert.deepEqual(actionFor('blocks', 'interaction'), { type: 'toggle', block: 'interaction' })
   assert.equal(actionFor('blocks', 'continue'), 'continue')
+  assert.deepEqual(actionFor('blocks', 'size-gigantic'), { type: 'text-size', size: 'gigantic' })
   // Ids from another screen, or made up, do nothing.
   assert.equal(actionFor('voice', 'none'), null)
   assert.equal(actionFor('sight', 'delete_all'), null)
-  assert.equal(BLOCKS.find((b) => b.id === 'interaction')?.on, 'Η Ευκολία Χειρισμού είναι ενεργή.')
+  assert.equal(BLOCKS.find((b) => b.id === 'interaction')?.on, 'Η Ευκολία χειρισμού είναι ενεργή.')
 })
 
 test('the microphone is on through every voice screen, off after "no", and closed while the app speaks', () => {
@@ -158,14 +162,15 @@ test('"Καθόλου": the contrast block is left out, and the blocks screen re
   const state = blindState()
   assert.deepEqual(
     visibleBlocks(state).map((b) => b.name),
-    ['Κείμενο σε Απλή Μορφή', 'Αναγνώστης Οθόνης', 'Ευκολία Χειρισμού'],
+    ['Αναγνώστης οθόνης', 'Ευκολία χειρισμού', 'Απλοποιημένο κείμενο'],
   )
   const spoken = spokenText('blocks', state)
-  assert.ok(!spoken.includes('Υψηλή Αντίθεση'))
+  assert.ok(!spoken.includes('Υψηλή αντίθεση'))
   assert.ok(!spoken.includes('έντονα χρώματα'))
-  for (const name of ['Κείμενο σε Απλή Μορφή', 'Αναγνώστης Οθόνης', 'Ευκολία Χειρισμού']) assert.ok(spoken.includes(name))
-  assert.deepEqual(optionsFor('blocks', state).map((o) => o.id), ['easy-read', 'audio', 'interaction', 'continue'])
-  assert.ok(!contextFor('blocks', state).includes('Υψηλή Αντίθεση'))
+  assert.ok(!spoken.includes('Μέγεθος γραμμάτων'), 'no text size row for blind users')
+  for (const name of ['Απλοποιημένο κείμενο', 'Αναγνώστης οθόνης', 'Ευκολία χειρισμού']) assert.ok(spoken.includes(name))
+  assert.deepEqual(optionsFor('blocks', state).map((o) => o.id), ['audio', 'interaction', 'easy-read', 'continue'])
+  assert.ok(!contextFor('blocks', state).includes('Υψηλή αντίθεση'))
 })
 
 test('"Κανονικά" (and "Λίγο", and no voice help): all four blocks, as before', () => {
@@ -175,7 +180,8 @@ test('"Κανονικά" (and "Λίγο", and no voice help): all four blocks, a
     run({ type: 'voice-no' }).state,
   ]) {
     assert.equal(visibleBlocks(state).length, 4)
-    assert.ok(spokenText('blocks', state).includes('Υψηλή Αντίθεση'))
+    assert.ok(spokenText('blocks', state).includes('Υψηλή αντίθεση'))
+    assert.ok(spokenText('blocks', state).includes('Μέγεθος γραμμάτων: Κανονικό, Μεγάλο, Τεράστιο.'))
   }
 })
 

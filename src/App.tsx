@@ -11,7 +11,7 @@ import { defaultReaderView, type ReaderViewId } from './features/guidance/reader
 import { isNormalModeThisSession } from './features/agent/session'
 import { profileStore, useApplyProfile, useProfile } from './features/profile/profileStore'
 import { settingsStore, useSettings } from './features/settings/settingsStore'
-import { contrastValue, rootAttributes } from './features/settings/settingsList'
+import { contrastValue, dexterityLevel, rootAttributes } from './features/settings/settingsList'
 import { applyHighContrastToDocument } from './lib/highContrast'
 import { navigate, useRoute, type Route } from './routing/useRoute'
 import type { Profile } from './types'
@@ -29,6 +29,8 @@ export default function App() {
     blind: assistantMode === 'blind',
     vision: attributes.needVision,
     textSize: attributes.textSize,
+    // "Ευκολία χειρισμού": bigger touch targets once the switch is set.
+    dexterity: dexterityLevel(settings, profile),
   })
 
   // On launch: blind mode opens the voice assistant, unless the user chose
@@ -51,7 +53,13 @@ export default function App() {
   // "Υψηλή αντίθεση", otherwise the profile's suggestion.
   const readerView: ReaderViewId | null = profile
     ? (settings.readerView ??
-      (settings.easyRead ? 'easy-read' : settings.highContrast ? 'enhanced-visibility' : defaultReaderView(profile)))
+      (settings.easyRead
+        ? 'easy-read'
+        : settings.screenReader
+          ? 'audio'
+          : settings.highContrast
+            ? 'enhanced-visibility'
+            : defaultReaderView(profile)))
     : null
   const routeKey = `${route.id}/${route.param ?? ''}`
   // The reading view only counts for contrast on a medicine screen.
@@ -59,7 +67,8 @@ export default function App() {
 
   // High contrast: one value, one writer (applyHighContrastToDocument), for the screen on view.
   // The switch, once set, always wins over the view (contrastValue).
-  const highContrast = profile ? contrastValue(settings, profile, screenView) : false
+  // First launch: the "Υψηλή αντίθεση" row applies at once, so the user sees it.
+  const highContrast = profile ? contrastValue(settings, profile, screenView) : settings.highContrast === true
   useLayoutEffect(() => {
     applyHighContrastToDocument(highContrast)
   }, [highContrast])

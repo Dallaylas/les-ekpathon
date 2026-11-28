@@ -50,7 +50,10 @@ export function useApplyProfile(
     blind = false,
     vision,
     textSize = 'normal',
+    dexterity,
   }: {
+    /** The dexterity level to apply, when the "Ευκολία χειρισμού" switch decides (settingsList.dexterityLevel). */
+    dexterity?: 0 | 1 | 2 | 3
     blind?: boolean
     /** The vision level to apply, when the settings decide it (settingsList.rootAttributes). */
     vision?: 0 | 1 | 2 | 3
@@ -63,6 +66,10 @@ export function useApplyProfile(
   if (vision !== undefined) {
     if (vision) needs.vision = vision
     else delete needs.vision
+  }
+  if (dexterity !== undefined) {
+    if (dexterity) needs.dexterity = dexterity
+    else delete needs.dexterity
   }
   // A string key so the effect runs only when a level actually changes.
   const levels = NEED_OPTIONS.map((need) => needs[need.id] ?? 0).join('')

@@ -18,11 +18,20 @@ import type { AppSettings } from '../src/features/settings/settingsStore.ts'
 const base: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off', describeScreen: false }
 const noNeeds = { needs: {} }
 
-test('the screen shows six rows, in order (five switches and the three-step text size), and the delete button', () => {
+test('the screen shows eight rows, in order (seven switches and the three-step text size), and the delete button', () => {
   const label = (id: string) => (id === 'textSize' ? TEXT_SIZE_ROW.label : SWITCHES.find((s) => s.id === id)!.label)
   assert.deepEqual(
     SETTINGS_ORDER.map(label),
-    ['Φωνητική βοήθεια', 'Μέγεθος γραμμάτων', 'Υψηλή αντίθεση', 'Εύκολη ανάγνωση', 'Απλή κάρτα οδηγιών', 'Δόνηση στη σάρωση'],
+    [
+      'Φωνητική βοήθεια',
+      'Μέγεθος γραμμάτων',
+      'Υψηλή αντίθεση',
+      'Αναγνώστης οθόνης',
+      'Ευκολία χειρισμού',
+      'Απλοποιημένο κείμενο',
+      'Απλή κάρτα οδηγιών',
+      'Δόνηση στη σάρωση',
+    ],
   )
   assert.deepEqual(TEXT_SIZES.map((o) => o.label), ['Κανονικό', 'Μεγάλο', 'Τεράστιο'])
   assert.ok(SWITCHES.every((s) => s.hint.length > 0 && !s.hint.includes('\n')), 'one-line hints')

@@ -30,8 +30,12 @@ export interface AppSettings {
   textSize?: TextSize
   /** "Υψηλή αντίθεση" (and the enhanced-visibility view). Unset: the profile decides. */
   highContrast?: boolean
-  /** "Εύκολη ανάγνωση": the easy-read view. */
+  /** "Απλοποιημένο κείμενο": the easy-read view. */
   easyRead?: boolean
+  /** "Αναγνώστης οθόνης": the instructions open in the read-aloud view. Unset: off. */
+  screenReader?: boolean
+  /** "Ευκολία χειρισμού": bigger touch targets and more room between them. Unset: the profile decides. */
+  easyInteraction?: boolean
   /** Explicitly selected leaflet view (Settings). Unset: the settings and profile decide. */
   readerView?: ReaderViewId
 }
@@ -45,7 +49,7 @@ const MODES: readonly AssistantMode[] = ['off', 'blind', 'low-vision']
 /** Strict: unknown or wrongly typed fields fall back to their defaults. */
 export function parseSettings(data: unknown): AppSettings | null {
   if (typeof data !== 'object' || data === null) return null
-  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, textSize, largeText, highContrast, easyRead, readerView } =
+  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, textSize, largeText, highContrast, easyRead, readerView, screenReader, easyInteraction } =
     data as Partial<Record<keyof AppSettings | 'blindMode' | 'largeText', unknown>>
   const settings: AppSettings = {
     cardMode: cardMode === 'simple' || cardMode === 'detailed' ? cardMode : 'auto',
@@ -67,6 +71,8 @@ export function parseSettings(data: unknown): AppSettings | null {
   if (optionalBoolean(highContrast) !== undefined) settings.highContrast = highContrast as boolean
   if (optionalBoolean(easyRead) !== undefined) settings.easyRead = easyRead as boolean
   if (isReaderViewId(readerView)) settings.readerView = readerView
+  if (optionalBoolean(screenReader) !== undefined) settings.screenReader = screenReader as boolean
+  if (optionalBoolean(easyInteraction) !== undefined) settings.easyInteraction = easyInteraction as boolean
   return settings
 }
 
