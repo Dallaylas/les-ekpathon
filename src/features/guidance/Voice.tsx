@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "../../components/ui/Icon";
 import "./guidance.css";
 
 export interface VoiceChapter {
@@ -116,7 +117,7 @@ export function Voice({ medicineName, chapters, onClose }: VoiceProps) {
         {onClose && (
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn--secondary"
             onClick={() => {
               stopAudio(true);
               onClose();
@@ -178,7 +179,7 @@ export function Voice({ medicineName, chapters, onClose }: VoiceProps) {
           }
           aria-label="Προηγούμενη ενότητα"
         >
-          ⏮
+          <Icon name="back" size={24} />
         </button>
 
         <button type="button" className="spotify-play-btn" onClick={togglePlay}>
@@ -191,7 +192,7 @@ export function Voice({ medicineName, chapters, onClose }: VoiceProps) {
           onClick={() => selectChapter((chapterIndex + 1) % chapters.length)}
           aria-label="Επόμενη ενότητα"
         >
-          ⏭
+          <Icon name="chevron" size={24} />
         </button>
       </div>
     </section>

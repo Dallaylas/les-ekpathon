@@ -1,7 +1,8 @@
-.preset-row {
+.profile-needs-note {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--tap-gap);
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
 }
 
 .need-list {
@@ -18,8 +19,10 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
+  background: var(--color-control);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-control);
 }
 
 .need-item:has(input[type='checkbox']:checked) {

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../../components/ui/Icon'
+import { findLeafletDemo } from '../guidance/leafletDemo'
 import { findByBarcode, normalizeBarcode } from '../medicines/barcode'
 import { useMedicines } from '../medicines/medicineStore'
 import type { MedicineDb, Selection } from '../medicines/types'
@@ -25,8 +26,6 @@ interface ScanPageProps {
   active: boolean
   /** A barcode matched a package in the database. */
   onFound: (selection: Selection) => void
-  /** Allow the caller to handle a manually entered code before catalog lookup. */
-  onTypedCode?: (code: string) => boolean
   /** Switch to finding the medicine by name. */
   onSearchInstead: () => void
   /** Optional: the camera can't be used (no camera, permission refused, error). */
@@ -38,7 +37,7 @@ interface ScanPageProps {
  * (EAN-13, Greek codes start with 280) and looks it up in the database.
  * It does not read the leaflet: the card's text comes from the database.
  */
-export function ScanPage({ active, onFound, onTypedCode, onSearchInstead, onCameraFailed }: ScanPageProps) {
+export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: ScanPageProps) {
   const medicines = useMedicines()
   const { vibrate } = useSettings()
   const db = medicines.status === 'ready' ? medicines.db : null
@@ -48,8 +47,9 @@ export function ScanPage({ active, onFound, onTypedCode, onSearchInstead, onCame
   const lastUnknown = useRef('')
 
   /** Looks a code up; reports unknown codes once. Returns true when found. */
-  function handleCode(raw: string, database: MedicineDb): boolean {
-    const match = findByBarcode(database, raw)
+  function handleCode(raw: string, database: MedicineDb | null): boolean {
+    const code = normalizeBarcode(raw)
+    const match = (database && findByBarcode(database, raw)) ?? findLeafletDemo(code)
     if (match) {
       lastUnknown.current = ''
       setNotice('')
@@ -57,10 +57,10 @@ export function ScanPage({ active, onFound, onTypedCode, onSearchInstead, onCame
       onFound(match)
       return true
     }
-    const code = normalizeBarcode(raw) ?? raw
-    if (code !== lastUnknown.current) {
-      lastUnknown.current = code
-      setNotice(`Ο κωδικός ${code} δεν υπάρχει στη βάση φαρμάκων της εφαρμογής.`)
+    const displayedCode = code ?? raw
+    if (database && displayedCode !== lastUnknown.current) {
+      lastUnknown.current = displayedCode
+      setNotice(`Ο κωδικός ${displayedCode} δεν υπάρχει στη βάση φαρμάκων της εφαρμογής.`)
     }
     return false
   }
@@ -122,9 +122,7 @@ export function ScanPage({ active, onFound, onTypedCode, onSearchInstead, onCame
   const [typed, setTyped] = useState('')
   function submitTyped(event: FormEvent) {
     event.preventDefault()
-    const code = normalizeBarcode(typed)
-    if (code && onTypedCode?.(code)) return
-    if (!db || !typed.trim()) return
+    if (!typed.trim()) return
     lastUnknown.current = ''
     if (handleCode(typed, db)) setTyped('')
   }
@@ -198,7 +196,7 @@ export function ScanPage({ active, onFound, onTypedCode, onSearchInstead, onCame
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
             />
-            <button type="submit" className="btn btn--secondary" disabled={!db && !onTypedCode}>
+            <button type="submit" className="btn btn--secondary" disabled={!typed.trim()}>
               Εύρεση
             </button>
           </div>

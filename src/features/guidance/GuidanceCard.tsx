@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { DURATION_UNITS, MEAL_RELATIONS, TIME_SLOTS } from "../../data/placeholders";
+import { Button } from "../../components/ui/Button";
 import { packageLabel, substanceLabel } from "../medicines/format";
 import { pickPatientLeaflet, type LeafletDoc, type LeafletState } from "../medicines/leaflet";
 import type { Selection } from "../medicines/types";
 import type { Regimen } from "../medication/regimen";
+import { RegimenSummary } from "../medication/RegimenSummary";
 import { buildCardContent, type CardMode } from "./cardContent";
 import { RedSafetyZone } from "./RedSafetyZone";
 import { Voice, type VoiceChapter } from "./Voice";
@@ -17,9 +18,6 @@ interface GuidanceCardProps {
   sourceUrl: string;
 }
 
-const label = (options: readonly { id: string; label: string }[], id: string | null) =>
-  options.find((o) => o.id === id)?.label;
-
 /**
  * The personalized card: the user's schedule (from the dosage form) plus
  * text from the official patient leaflet for this package.
@@ -28,8 +26,6 @@ export function GuidanceCard({ selection, regimen, mode, leaflet, sourceUrl }: G
   const { medicine, pkg } = selection;
   const doc = leaflet.status === "ready" ? pickPatientLeaflet(leaflet.docs, pkg) : null;
   const content = doc ? buildCardContent(doc, medicine.brand, mode) : null;
-  const meal = label(MEAL_RELATIONS, regimen.meal);
-  const unit = label(DURATION_UNITS, regimen.unit);
   const [voiceOpen, setVoiceOpen] = useState(false);
 
   const voiceChapters: VoiceChapter[] = [
@@ -74,28 +70,9 @@ export function GuidanceCard({ selection, regimen, mode, leaflet, sourceUrl }: G
 
       <section className="guidance-card__section" aria-labelledby="card-when">
         <h3 id="card-when" className="guidance-card__heading">
-          Πότε να το πάρετε
+          Το πρόγραμμα λήψης σας
         </h3>
-        {regimen.slots.length > 0 ? (
-          <ul className="schedule">
-            {regimen.slots.map((slot) => (
-              <li key={slot} className="schedule__row">
-                <span className="schedule__slot">{label(TIME_SLOTS, slot)}</span>
-                <span className="schedule__dose">{regimen.dose.trim() || "Δόση όπως είπε ο γιατρός"}</span>
-                <span className="schedule__meal">{meal ?? "Χωρίς οδηγία για το φαγητό"}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="guidance-card__empty">
-            Δεν ορίσατε ώρες λήψης. Συμπληρώστε τη δοσολογία που σας έδωσε ο γιατρός.
-          </p>
-        )}
-        {regimen.duration.trim() && (
-          <p className="guidance-card__duration">
-            <strong>Διάρκεια:</strong> {regimen.duration} {unit?.toLowerCase()}
-          </p>
-        )}
+        <RegimenSummary regimen={regimen} />
       </section>
 
       {leaflet.status === "loading" && <p role="status">Φόρτωση φύλλου οδηγιών…</p>}
@@ -146,9 +123,9 @@ export function GuidanceCard({ selection, regimen, mode, leaflet, sourceUrl }: G
         </>
       )}
 
-      <button type="button" onClick={() => setVoiceOpen((prev) => !prev)}>
+      <Button variant="secondary" onClick={() => setVoiceOpen((prev) => !prev)}>
         {voiceOpen ? "Κλείσιμο Ακρόασης" : "Voice Read Aloud"}
-      </button>
+      </Button>
 
       {voiceOpen && (
         <Voice

@@ -20,7 +20,3 @@ export interface NeedOption {
 export interface Profile {
   needs: Partial<Record<NeedId, Intensity>>
 }
-
-export interface Preset extends Option {
-  profile: Profile
-}

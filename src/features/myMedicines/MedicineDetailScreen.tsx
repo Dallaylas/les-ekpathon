@@ -10,7 +10,10 @@ import type { Profile } from '../../types'
 import { answeredQuestions } from '../add/questions'
 import { CardToolbar } from '../guidance/CardToolbar'
 import { GuidanceCard } from '../guidance/GuidanceCard'
+import { LeafletDemoScreen } from '../guidance/LeafletDemoScreen'
 import type { CardMode } from '../guidance/cardContent'
+import { findLeafletDemo } from '../guidance/leafletDemo'
+import type { ReaderViewId } from '../guidance/readerView'
 import { useLeaflet } from '../medicines/leaflet'
 import { SOURCE_URL } from '../medicines/medicineStore'
 import { defaultCardMode, useSettings } from '../settings/settingsStore'
@@ -21,12 +24,17 @@ import './myMedicines.css'
 const dateFormat = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** One saved medicine: its guidance card, the answers, and delete. */
-export function MedicineDetailScreen({ id, profile }: { id: string; profile: Profile }) {
+export function MedicineDetailScreen({ id, profile, readerView }: {
+  id: string
+  profile: Profile
+  readerView: ReaderViewId
+}) {
   const saved = useSavedMedicines().find((item) => item.id === id) ?? null
   const settings = useSettings()
   const [mode, setMode] = useState<CardMode>(() => defaultCardMode(settings, profile))
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const leaflet = useLeaflet(saved?.medicine.leaflet ?? null)
+  const demoBarcode = findLeafletDemo(saved?.pkg.barcode ?? null)?.pkg.barcode
+  const leaflet = useLeaflet(demoBarcode ? null : saved?.medicine.leaflet ?? null)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => headingRef.current?.focus(), [])
@@ -51,6 +59,61 @@ export function MedicineDetailScreen({ id, profile }: { id: string; profile: Pro
 
   const answers = answeredQuestions(saved.answers)
 
+  const savedDetails = (
+    <>
+      {answers.length > 0 && (
+        <Panel title="Οι απαντήσεις σας">
+          <dl className="answers">
+            {answers.map((item) => (
+              <div key={item.id} className="answers__row">
+                <dt>{item.label}</dt>
+                <dd>{item.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+      )}
+
+      <p className="field-hint">
+        Προστέθηκε στις {dateFormat.format(new Date(saved.savedAt))}
+        {saved.via === 'barcode' ? ', με σάρωση barcode.' : ', με αναζήτηση.'}
+      </p>
+
+      <div className="delete-zone">
+        {confirmDelete ? (
+          <>
+            <p className="delete-zone__question" role="alert">
+              Να αφαιρεθεί το {saved.medicine.brand} από τα φάρμακά σας;
+            </p>
+            <div className="delete-zone__actions">
+              <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+                Άκυρο
+              </Button>
+              <button type="button" className="btn btn--danger" onClick={remove}>
+                Ναι, αφαίρεση
+              </button>
+            </div>
+          </>
+        ) : (
+          <Button variant="ghost" onClick={() => setConfirmDelete(true)}>
+            <Icon name="trash" size={22} />
+            Αφαίρεση από τα φάρμακά μου
+          </Button>
+        )}
+      </div>
+
+      <Disclaimer />
+    </>
+  )
+
+  if (demoBarcode) {
+    return (
+      <LeafletDemoScreen barcode={demoBarcode} regimen={saved.regimen} defaultView={readerView}>
+        <div className="reader-saved-details">{savedDetails}</div>
+      </LeafletDemoScreen>
+    )
+  }
+
   return (
     <MobileShell
       header={<TopBar title={saved.medicine.brand} onBack={navigateBack} headingRef={headingRef} />}
@@ -64,49 +127,7 @@ export function MedicineDetailScreen({ id, profile }: { id: string; profile: Pro
           leaflet={leaflet}
           sourceUrl={SOURCE_URL}
         />
-
-        {answers.length > 0 && (
-          <Panel title="Οι απαντήσεις σας">
-            <dl className="answers">
-              {answers.map((item) => (
-                <div key={item.id} className="answers__row">
-                  <dt>{item.label}</dt>
-                  <dd>{item.answer}</dd>
-                </div>
-              ))}
-            </dl>
-          </Panel>
-        )}
-
-        <p className="field-hint">
-          Προστέθηκε στις {dateFormat.format(new Date(saved.savedAt))}
-          {saved.via === 'barcode' ? ', με σάρωση barcode.' : ', με αναζήτηση.'}
-        </p>
-
-        <div className="delete-zone">
-          {confirmDelete ? (
-            <>
-              <p className="delete-zone__question" role="alert">
-                Να αφαιρεθεί το {saved.medicine.brand} από τα φάρμακά σας;
-              </p>
-              <div className="delete-zone__actions">
-                <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
-                  Άκυρο
-                </Button>
-                <button type="button" className="btn btn--danger" onClick={remove}>
-                  Ναι, αφαίρεση
-                </button>
-              </div>
-            </>
-          ) : (
-            <Button variant="ghost" onClick={() => setConfirmDelete(true)}>
-              <Icon name="trash" size={22} />
-              Αφαίρεση από τα φάρμακά μου
-            </Button>
-          )}
-        </div>
-
-        <Disclaimer />
+        {savedDetails}
       </div>
     </MobileShell>
   )

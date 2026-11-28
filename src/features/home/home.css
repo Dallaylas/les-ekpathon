@@ -1,12 +1,15 @@
 /* ---- Bottom bar: my medicines · assistant · add ---- */
 .tab-bar {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: end;
   flex: none;
   padding: 0 var(--space-2) var(--safe-bottom);
-  background: var(--color-surface);
+  background: var(--color-primary-soft);
   border-top: 1px solid var(--color-border);
+  box-shadow: 0 -1px 3px var(--shadow-contact), 0 -5px 12px var(--shadow-ink);
 }
 
 .tab-bar__tab {
@@ -77,7 +80,7 @@
   color: var(--color-on-fill);
   border: 4px solid var(--color-surface);
   border-radius: 50%;
-  box-shadow: 0 0 0 var(--border-width) var(--color-primary), 0 4px 14px rgb(46 125 50 / 0.35);
+  box-shadow: 0 0 0 var(--border-width) var(--color-primary), var(--shadow-card);
   transition: background-color 120ms ease, transform 120ms ease;
 }
 .tab-bar__main:hover .tab-bar__main-circle {
@@ -92,4 +95,16 @@
 .tab-bar__main:focus-visible .tab-bar__main-circle {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+.home-reader-view {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) var(--space-4) 0;
+}
+
+.home-reader-view .text-button {
+  justify-self: start;
+  padding-inline: 0;
+  text-align: start;
 }

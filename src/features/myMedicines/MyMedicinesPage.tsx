@@ -1,20 +1,14 @@
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
-import { MEAL_RELATIONS, TIME_SLOTS } from '../../data/placeholders'
 import { navigate } from '../../routing/useRoute'
+import { regimenDetails } from '../medication/regimen'
 import { packageLabel } from '../medicines/format'
 import { useSavedMedicines, type SavedMedicine } from './savedMedicinesStore'
 import './myMedicines.css'
 
-/** "Πρωί, Βράδυ · 1 δισκίο · Μετά το φαγητό", or a prompt when no times are set. */
 function scheduleLine(saved: SavedMedicine): string {
-  const { slots, dose, meal } = saved.regimen
-  const parts = [
-    slots.map((id) => TIME_SLOTS.find((s) => s.id === id)?.label ?? id).join(', '),
-    dose.trim(),
-    MEAL_RELATIONS.find((m) => m.id === meal)?.label ?? '',
-  ].filter(Boolean)
-  return slots.length ? parts.join(' · ') : 'Χωρίς ώρες λήψης'
+  const parts = regimenDetails(saved.regimen).filter(({ id }) => id !== 'duration')
+  return parts.map(({ value }) => value).join(' · ') || 'Χωρίς στοιχεία λήψης'
 }
 
 /** Left tab: the medicines saved on this device. */

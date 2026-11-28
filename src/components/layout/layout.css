@@ -18,12 +18,13 @@
     display: grid;
     place-items: center;
     min-height: 100dvh;
-    background: var(--color-desk);
+    background: var(--color-surface-muted);
   }
   .phone {
     height: min(100dvh - 2 * var(--space-5), 56rem);
     border-radius: 2rem;
-    box-shadow: 0 0 0 10px #111, 0 24px 64px rgb(0 0 0 / 0.35);
+    outline: 1px solid var(--color-border);
+    box-shadow: var(--shadow-card);
   }
 }
 

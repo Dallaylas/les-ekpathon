@@ -13,7 +13,8 @@
   width: 100%;
   min-height: max(4rem, var(--target-min));
   padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
+  background: var(--color-primary-soft);
+  box-shadow: var(--shadow-card);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   text-align: left;
@@ -21,7 +22,7 @@
 }
 .med-option:hover {
   border-color: var(--color-primary);
-  background: var(--color-primary-soft);
+  background: var(--color-fill-soft);
 }
 
 .med-option__name {
@@ -49,6 +50,7 @@
   background: var(--color-success-soft);
   border-left: 6px solid var(--color-success);
   border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-control);
   font-weight: var(--weight-bold);
 }
 
@@ -81,9 +83,10 @@
   gap: var(--space-3);
   min-height: max(4rem, var(--target-min));
   padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
+  background: var(--color-control);
   border: var(--border-width) dashed var(--color-border-strong);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
   color: var(--color-primary);
   text-align: left;
   cursor: pointer;

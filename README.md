@@ -21,7 +21,7 @@ The camera and the microphone need HTTPS or `localhost`. To test on a phone, dep
 
 Built for phones: full screen on a phone, a centred phone frame on wider screens.
 
-1. **First launch: profile setup** (`OnboardingScreen`). The user picks a preset and/or ticks needs with intensity 1–3, then saves. The profile is stored on the device (`localStorage`) and is not asked for again.
+1. **First launch: profile setup** (`OnboardingScreen`). The user selects any applicable needs and their intensity from 1 to 3. The app saves the profile on the device in `localStorage`.
 2. **Every launch: home**, with the saved profile applied automatically. Bottom bar:
 
    | Bottom bar | URL | Contents |
@@ -73,7 +73,7 @@ The source splits leaflets into sections automatically and often attaches text t
 | Όραση (vision) | Root font size 112.5% / 125% / 137.5%. Every size (text, spacing, buttons, icons, bars) is in `rem`, so everything scales, not only text. Level 3 also raises contrast and thickens borders |
 | Λεπτή κινητικότητα (dexterity) | Touch targets 52 / 56 / 64 px (at 100%) and more space between neighbouring controls (`--target-min`, `--tap-gap`) |
 | Κατανόηση (comprehension) | Levels 2–3: more line height and word spacing. Simple card by default |
-| Προσοχή (attention) | No transitions, animations, smooth scrolling or shadows (`lib/motion.ts` for JS). Simple card by default |
+| Προσοχή (attention) | Disables transitions, animations and smooth scrolling (`lib/motion.ts` for JS). Simple card by default |
 | Μνήμη (memory) | Simple card by default |
 
 The simple-card default can be overridden in App settings. At vision 3 the "Τα φάρμακά μου" tab shows "Φάρμακα" so it fits; screen readers still hear the full label. New styles should use `rem` and the `--target-min` / `--tap-gap` tokens so they follow the profile.
@@ -90,7 +90,7 @@ src/
   types.ts
   routing/useRoute.ts       hash routing with a parameter: navigate(), navigateBack(), useRoute()
   lib/localStore.ts         a value saved in localStorage that components subscribe to
-  data/placeholders.ts      fixed Greek content: profile options, presets, form choices,
+  data/placeholders.ts      fixed Greek content: profile options, form choices,
                             MEDICINE_QUESTIONS (placeholder questions)
   lib/speech.ts             Greek speech in (recognition) and out (synthesis, reply queue)
   lib/motion.ts             reduced-motion check (system setting or attention need)
@@ -105,7 +105,7 @@ src/
     myMedicines/            savedMedicinesStore, MyMedicinesPage (list), MedicineDetailScreen (card)
     add/                    AddMedicineScreen (identify → confirm → questions → save),
                             MedicineQuestions, questions
-    profile/                profileStore (save/load/apply), ProfilePage, ProfileEditor, PresetRow, NeedList
+    profile/                profileStore (save/load/apply), ProfilePage, ProfileEditor, NeedList
     settings/               settingsStore, AppSettingsPanel (in the Profile tab)
     scan/                   ScanPage (barcode), useCamera, barcodeDetector
     medicines/              data layer: medicineStore (load), barcode (lookup), search,

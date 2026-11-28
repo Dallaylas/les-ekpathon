@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { leafletDemoMedicines } from '../guidance/leafletDemo'
 import type { MedicineDb } from './types'
 
 export const DATA_URL = `${import.meta.env.BASE_URL}data/medicines/`
@@ -18,8 +19,11 @@ export function loadMedicines(): Promise<MedicineDb> {
       return response.json() as Promise<MedicineDb>
     })
     .then((db) => {
-      loaded = db
-      return db
+      const barcodes = new Set(db.medicines.flatMap((medicine) => medicine.packages.map((pkg) => pkg.barcode)))
+      const demos = leafletDemoMedicines.filter((medicine) => !barcodes.has(medicine.packages[0].barcode))
+      const medicines = [...db.medicines, ...demos]
+      loaded = { ...db, medicines, count: medicines.length }
+      return loaded
     })
     .catch((error: unknown) => {
       pending = null // allow a retry

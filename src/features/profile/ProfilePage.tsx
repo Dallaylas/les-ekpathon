@@ -28,8 +28,19 @@ export function ProfilePage({ profile }: { profile: Profile }) {
   return (
     <div className="screen">
       <h2>Προφίλ λειτουργικότητας (ICF)</h2>
+      <ProfileEditor profile={draft} onChange={edit} />
+
+      <div className="profile-save">
+        <Button variant="primary" block onClick={save} disabled={!changed}>
+          Αποθήκευση προφίλ
+        </Button>
+        <p className="field-hint" role="status">
+          {savedNote ? 'Το προφίλ αποθηκεύτηκε.' : changed ? 'Έχετε αλλαγές που δεν αποθηκεύτηκαν.' : ''}
+        </p>
+      </div>
+
       <p className="screen__intro">
-        Η εφαρμογή προσαρμόζεται σε αυτό κάθε φορά που την ανοίγετε:
+        Η εφαρμογή προσαρμόζεται στο προφίλ σας κάθε φορά που την ανοίγετε.
       </p>
       <ul className="adapt-list">
         <li>
@@ -50,17 +61,6 @@ export function ProfilePage({ profile }: { profile: Profile }) {
           <strong>Μνήμη:</strong> απλή κάρτα.
         </li>
       </ul>
-      <ProfileEditor profile={draft} onChange={edit} />
-
-      <div className="profile-save">
-        <Button variant="primary" block onClick={save} disabled={!changed}>
-          Αποθήκευση προφίλ
-        </Button>
-        <p className="field-hint" role="status">
-          {savedNote ? 'Το προφίλ αποθηκεύτηκε.' : changed ? 'Έχετε αλλαγές που δεν αποθηκεύτηκαν.' : ''}
-        </p>
-      </div>
-
       <AppSettingsPanel />
       <Disclaimer />
     </div>

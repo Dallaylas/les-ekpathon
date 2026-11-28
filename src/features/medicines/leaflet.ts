@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { loadLeafletDemoSource } from '../guidance/leafletDemo'
 import { DATA_URL } from './medicineStore'
 import { strengthCode } from './format'
 import { SECTION_3_OPENING, sentences, stripAccents } from './text.ts'
@@ -168,11 +169,13 @@ export function loadLeaflet(path: string): Promise<LeafletDoc[]> {
   let request = pending.get(path)
   if (!request) {
     const [folder, file] = path.split('/')
-    request = fetch(`${DATA_URL}${folder}/${encodeURIComponent(file)}`)
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        return response.text()
-      })
+    const source = folder === 'leaflet-demo'
+      ? loadLeafletDemoSource(file) ?? Promise.reject(new Error('Unknown leaflet demo'))
+      : fetch(`${DATA_URL}${folder}/${encodeURIComponent(file)}`).then((response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`)
+          return response.text()
+        })
+    request = source
       .then((markdown) => {
         const docs = parseLeaflet(markdown)
         cache.set(path, docs)

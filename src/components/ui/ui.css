@@ -26,7 +26,7 @@
 }
 
 .btn--secondary {
-  background: var(--color-surface);
+  background: var(--color-control);
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
@@ -47,11 +47,15 @@
   color: var(--color-on-danger);
 }
 
+.btn:is(.btn--primary, .btn--secondary, .btn--danger) {
+  box-shadow: var(--shadow-card);
+}
+
 .btn--block {
   width: 100%;
 }
 
-/* Toggle buttons (e.g. the preset matching the current profile). */
+/* Selected toggle buttons. */
 .btn--secondary[aria-pressed='true'] {
   background: var(--color-fill);
   color: var(--color-on-fill);
@@ -95,7 +99,7 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-5);
-  background: var(--color-surface);
+  background: var(--color-primary-soft);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
@@ -146,9 +150,10 @@
   min-height: var(--target-min);
   width: 100%;
   padding: var(--space-2) var(--space-3);
-  background: var(--color-surface);
+  background: var(--color-control);
   border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-control);
   font-size: max(16px, var(--text-base)); /* 16px+ stops iOS zooming on focus */
 }
 
@@ -178,9 +183,10 @@
   justify-content: center;
   min-height: var(--target-min);
   padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
+  background: var(--color-control);
   border: var(--border-width) solid var(--color-border-strong);
   border-radius: 999px;
+  box-shadow: var(--shadow-control);
   font-weight: var(--weight-bold);
   transition: background-color 120ms ease, border-color 120ms ease;
 }

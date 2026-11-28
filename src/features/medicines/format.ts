@@ -3,6 +3,7 @@ import type { Medicine, MedicinePackage } from './types'
 const FORMS: Record<string, string> = {
   TAB: 'Δισκία',
   'F.C.TAB': 'Επικαλυμμένα δισκία',
+  'PR.TAB': 'Δισκία παρατεταμένης αποδέσμευσης',
   'EF.TAB': 'Αναβράζοντα δισκία',
   'OR.DISP.TA': 'Δισκία που διασπώνται στο στόμα',
   CAPS: 'Καψάκια',

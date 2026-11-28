@@ -45,6 +45,7 @@
   margin: 0;
   background: var(--color-border-strong);
   border-radius: 999px;
+  box-shadow: var(--shadow-control);
   cursor: pointer;
   transition: background-color 120ms ease;
 }

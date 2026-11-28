@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
@@ -6,7 +6,8 @@ import { MedicineDetailScreen } from './features/myMedicines/MedicineDetailScree
 import { AgentScreen } from './features/agent/AgentScreen'
 import { AssistantBubble } from './features/agent/AssistantBubble'
 import { ProfileScreen } from './features/profile/ProfileScreen'
-import { LeafletDemoScreen } from './features/guidance/LeafletDemoScreen'
+import { findLeafletDemo } from './features/guidance/leafletDemo'
+import { defaultReaderView, type ReaderViewId } from './features/guidance/readerView'
 import { isNormalModeThisSession } from './features/agent/session'
 import { profileStore, useApplyProfile, useProfile } from './features/profile/profileStore'
 import { settingsStore, useSettings } from './features/settings/settingsStore'
@@ -17,6 +18,7 @@ export default function App() {
   const profile = useProfile()
   const route = useRoute()
   const { assistantMode } = useSettings()
+  const [viewOverride, setViewOverride] = useState<ReaderViewId | null>(null)
 
   // The saved profile applies to every screen, on every launch.
   useApplyProfile(profile)
@@ -40,24 +42,45 @@ export default function App() {
   // First launch: build the profile once.
   if (!profile) return <OnboardingScreen />
 
+  const readerView = viewOverride ?? defaultReaderView(profile)
+
   return (
     <>
-      <Screen route={route} profile={profile} />
+      <Screen route={route} profile={profile} readerView={readerView} viewOverride={viewOverride} onViewChange={setViewOverride} />
       {/* Above the screens, so the conversation carries on across navigation. */}
       {bubble && <AssistantBubble hidden={route.id === 'agent'} />}
     </>
   )
 }
 
-function Screen({ route, profile }: { route: Route; profile: Profile }) {
+function Screen({
+  route,
+  profile,
+  readerView,
+  viewOverride,
+  onViewChange,
+}: {
+  route: Route
+  profile: Profile
+  readerView: ReaderViewId
+  viewOverride: ReaderViewId | null
+  onViewChange: (view: ReaderViewId | null) => void
+}) {
   if (route.id === 'agent') return <AgentScreen />
   if (route.id === 'add') return <AddMedicineScreen />
   if (route.id === 'leaflet-demo' && route.param) {
-    return <LeafletDemoScreen key={route.param} barcode={route.param} />
+    return <AddMedicineScreen key={route.param} initialSelection={findLeafletDemo(route.param)} />
   }
   if (route.id === 'medicine' && route.param) {
-    return <MedicineDetailScreen key={route.param} id={route.param} profile={profile} />
+    return <MedicineDetailScreen key={route.param} id={route.param} profile={profile} readerView={readerView} />
   }
   if (route.id === 'profile') return <ProfileScreen profile={profile} />
-  return <HomeScreen />
+  return (
+    <HomeScreen
+      view={readerView}
+      isAutomatic={viewOverride === null}
+      hasProfileNeeds={Object.keys(profile.needs).length > 0}
+      onViewChange={onViewChange}
+    />
+  )
 }
