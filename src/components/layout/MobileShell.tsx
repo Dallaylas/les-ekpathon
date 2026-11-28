@@ -3,8 +3,8 @@ import { registerOverlayHost } from './overlayHost'
 import './layout.css'
 
 interface MobileShellProps {
-  /** Top app bar. */
-  header: ReactNode
+  /** Optional fixed top app bar. */
+  header?: ReactNode
   /** Optional bar pinned to the bottom (tab bar or main action). */
   footer?: ReactNode
   /** The body scrolls by default; pass false when a child handles its own scrolling. */

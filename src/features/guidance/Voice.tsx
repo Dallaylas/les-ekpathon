@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../../components/ui/Icon";
+import { reducedMotion } from "../../lib/motion";
+import { openCardReader } from "../../lib/speech";
 import "./guidance.css";
 
 export interface VoiceChapter {
@@ -23,7 +25,6 @@ export function Voice({ medicineName, chapters, onClose }: VoiceProps) {
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
   const timerRef = useRef<number | null>(null);
   const playingRef = useRef(false);
-  playingRef.current = isPlaying;
 
   const currentChapter = chapters[chapterIndex] ?? {
     id: "empty",
@@ -32,6 +33,7 @@ export function Voice({ medicineName, chapters, onClose }: VoiceProps) {
   };
 
   const stopAudio = (resetState = true) => {
+    playingRef.current = false;
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -82,17 +84,22 @@ export function Voice({ medicineName, chapters, onClose }: VoiceProps) {
   };
 
   useEffect(() => {
-    activeLineRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    activeLineRef.current?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
   }, [chapterIndex, lineIndex]);
 
   useEffect(() => {
-    return () => stopAudio(false);
+    const closeReader = openCardReader();
+    return () => {
+      stopAudio(false);
+      closeReader();
+    };
   }, []);
 
   const togglePlay = () => {
     if (isPlaying) {
       stopAudio(true);
     } else {
+      playingRef.current = true;
       setIsPlaying(true);
       playLine(chapterIndex, lineIndex);
     }

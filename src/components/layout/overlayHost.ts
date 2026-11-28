@@ -8,11 +8,16 @@ import { useSyncExternalStore } from 'react'
 let host: HTMLElement | null = null
 const listeners = new Set<() => void>()
 
-/** Callback ref for MobileShell's overlay layer. */
+/** Callback ref for the current screen's overlay layer. */
 export function registerOverlayHost(element: HTMLElement | null) {
-  if (element) host = element
-  else if (host && !host.isConnected) host = null
+  if (!element) return
+  host = element
   listeners.forEach((listener) => listener())
+  return () => {
+    if (host !== element) return
+    host = null
+    listeners.forEach((listener) => listener())
+  }
 }
 
 export function useOverlayHost(): HTMLElement | null {

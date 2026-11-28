@@ -72,12 +72,16 @@ export function speechSynth(): SpeechSynthesis | null {
 
 export interface SpeakerState {
   speaking: boolean
+  /** The card is using speech, or its full-screen reader is active. */
+  readingCard: boolean
   /** The browser refused to speak until the user taps something (autoplay rule). */
   blocked: boolean
 }
 
-let state: SpeakerState = { speaking: false, blocked: false }
+let state: SpeakerState = { speaking: false, blocked: false, readingCard: false }
 const listeners = new Set<() => void>()
+let readerOpen = false
+let cardPlayback = false
 let lastSpokeAt = -Infinity
 function setState(patch: Partial<SpeakerState>) {
   if (state.speaking && patch.speaking === false) lastSpokeAt = performance.now()
@@ -124,7 +128,8 @@ function playFrom(index: number) {
     const finished = queue.length > 0 ? events : null
     if (queue.length > 0) trace.record('speech: end')
     events = null
-    setState({ speaking: false })
+    cardPlayback = false
+    setState({ speaking: false, readingCard: readerOpen })
     finished?.onEnd?.()
     return
   }
@@ -149,24 +154,29 @@ function playFrom(index: number) {
     trace.record('speech: error', event.error)
     if (event.error === 'not-allowed') {
       trace.record('speech: blocked')
-      setState({ speaking: false, blocked: true })
+      cardPlayback = false
+      setState({ speaking: false, blocked: true, readingCard: readerOpen })
       const blocked = events
       events = null
       blocked?.onBlocked?.()
     }
     else if (event.error !== 'interrupted' && event.error !== 'canceled') playFrom(position + 1)
   }
-  setState({ speaking: true })
+  setState({ speaking: true, readingCard: readerOpen || cardPlayback })
   synth.speak(utterance)
 }
 
 export const speaker = {
-  /** Speaks text, replacing anything being spoken. */
-  speak(text: string, on?: SpeakEvents) {
+  /**
+   * Speaks text, replacing anything being spoken. The second argument is
+   * either 'card' (the guidance card reading aloud) or start/end/blocked events.
+   */
+  speak(text: string, option?: 'card' | SpeakEvents) {
     trace.record('speech: speak', text.slice(0, 40))
+    cardPlayback = option === 'card'
     lastText = text
     queue = chunks(text)
-    events = on ?? null
+    events = typeof option === 'object' ? option : null
     eventsStarted = false
     playFrom(0)
   },
@@ -206,6 +216,17 @@ export const speaker = {
   get lastSpokeAt(): number {
     return state.speaking ? performance.now() : lastSpokeAt
   },
+}
+
+/** Pause the assistant microphone while the full-screen leaflet reader is open. */
+export function openCardReader() {
+  readerOpen = true
+  speaker.stop()
+  setState({ readingCard: true })
+  return () => {
+    readerOpen = false
+    setState({ readingCard: cardPlayback })
+  }
 }
 
 // Voices load asynchronously on some browsers; reading them once warms the list.

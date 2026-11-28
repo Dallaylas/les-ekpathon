@@ -17,9 +17,9 @@ export interface CardContent {
   warnings: string[]
 }
 
-const LIMITS: Record<CardMode, { purpose: number; howTo: number; warnings: number; chars: number }> = {
-  simple: { purpose: 2, howTo: 4, warnings: 4, chars: 260 },
-  detailed: { purpose: 4, howTo: 12, warnings: 10, chars: Infinity },
+const LIMITS: Record<CardMode, { purpose: number; howTo: number; warnings: number }> = {
+  simple: { purpose: 2, howTo: 4, warnings: 4 },
+  detailed: { purpose: 4, howTo: 12, warnings: 10 },
 }
 
 function escapeRegExp(text: string): string {
@@ -77,19 +77,11 @@ function pickWarnings(doc: LeafletDoc, brand: string): string[] {
   return [...new Set([...dont, ...urgent])]
 }
 
-function shorten(text: string, max: number): string {
-  if (text.length <= max) return text
-  const cut = text.slice(0, max)
-  return `${cut.slice(0, cut.lastIndexOf(' '))}…`
-}
-
 export function buildCardContent(doc: LeafletDoc, brand: string, mode: CardMode): CardContent {
   const limit = LIMITS[mode]
-  const take = (items: string[], n: number) =>
-    items.slice(0, n).map((s) => shorten(s.replace(/\s{2,}/g, ' '), limit.chars))
   return {
-    purpose: take(sectionSentences(doc, '1', brand), limit.purpose),
-    howTo: take(sectionSentences(doc, '3', brand), limit.howTo),
-    warnings: take(pickWarnings(doc, brand), limit.warnings),
+    purpose: sectionSentences(doc, '1', brand).slice(0, limit.purpose),
+    howTo: sectionSentences(doc, '3', brand).slice(0, limit.howTo),
+    warnings: pickWarnings(doc, brand).slice(0, limit.warnings),
   }
 }

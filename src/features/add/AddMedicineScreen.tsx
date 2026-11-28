@@ -14,7 +14,6 @@ import { MedicationSearch, SelectedMedicine } from '../medication/MedicationPick
 import { RegimenFields } from '../medication/RegimenFields'
 import { EMPTY_REGIMEN, type Regimen } from '../medication/regimen'
 import { addSavedMedicine } from '../myMedicines/savedMedicinesStore'
-import { withLeafletDemo } from '../guidance/leafletDemo'
 import { ScanPage } from '../scan/ScanPage'
 import { MedicineQuestions } from './MedicineQuestions'
 import '../medication/medication.css'
@@ -65,8 +64,7 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
   }, [step])
 
   function identified(found: Selection) {
-    // Medicines with a custom page (Concerta) continue with that page's package.
-    setSelection(withLeafletDemo(found))
+    setSelection(found)
     setRegimen(EMPTY_REGIMEN)
     setAnswers({})
     setStep('confirm')

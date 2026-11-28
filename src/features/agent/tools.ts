@@ -93,7 +93,10 @@ function confirmationNeeded(question: string, then: string, extra: Record<string
 }
 
 function findByPackage(selection: Selection) {
-  return savedMedicinesStore.get().find((s) => s.pkg.drug_id === selection.pkg.drug_id) ?? null
+  return savedMedicinesStore.get().find((s) =>
+    s.pkg.drug_id === selection.pkg.drug_id ||
+    (selection.pkg.barcode !== null && s.pkg.barcode === selection.pkg.barcode),
+  ) ?? null
 }
 
 /** Whether this package is already in the user's medicines. */
@@ -156,20 +159,32 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
     },
 
     async add_medicine(args) {
-      const { candidate_id } = args
+      const { candidate_id, package_id } = args
       const parsed = parseSchedule(args)
       if ('error' in parsed) return parsed
 
       let selection: Selection
-      let otherStrengths: string[] = []
       if (candidate_id !== undefined) {
         // Chosen by the user from search_medicine results: never a barcode from the model.
         const db = await loadMedicines()
         const medicine = db.medicines.find((m) => m.id === candidate_id)
         if (!medicine) return { error: 'unknown_candidate' }
         const options = packageOptions(medicine)
-        selection = { medicine, pkg: options[0], via: 'search' }
-        otherStrengths = options.slice(1).map((o) => strengthLabel(o.strength))
+        // Several strengths or forms: the user picks the package; never assumed.
+        if (package_id === undefined && options.length > 1) {
+          return {
+            status: 'choose_package',
+            candidate_id,
+            packages: options.map((pkg) => ({
+              package_id: pkg.drug_id,
+              strength: strengthLabel(pkg.strength),
+              form: formLabel(pkg.form),
+            })),
+          }
+        }
+        const pkg = package_id === undefined ? options[0] : options.find((p) => p.drug_id === package_id)
+        if (!pkg) return { error: 'unknown_package' }
+        selection = { medicine, pkg, via: 'search' }
       } else {
         if (!navigator.mediaDevices?.getUserMedia) return { status: 'scan_unavailable' }
         ctx.announce(SCAN_INSTRUCTIONS)
@@ -190,7 +205,6 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
       return {
         status: 'details_needed',
         medicine: name,
-        ...(otherStrengths.length ? { other_strengths: otherStrengths } : {}),
         note: 'The app now asks the user for the details itself and saves only on their yes. Do not ask anything yourself.',
       }
     },

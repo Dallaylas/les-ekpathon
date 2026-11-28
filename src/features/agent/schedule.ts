@@ -13,13 +13,14 @@ export const MAX_DOSE_CHARS = 60
 const SLOT_IDS = TIME_SLOTS.map((s) => s.id)
 const MEAL_IDS = MEAL_RELATIONS.map((m) => m.id)
 const UNIT_IDS = DURATION_UNITS.map((u) => u.id)
-const SCHEDULE_KEYS = ['slots', 'dose', 'meal', 'duration', 'unit'] as const
+const SCHEDULE_KEYS = ['slots', 'meal', 'duration', 'unit'] as const
+const TEXT_SCHEDULE_KEYS = ['dose', 'times', 'frequency'] as const
 
 export type SchedulePatch = Partial<Regimen>
 
 /** Whether the tool call carries any schedule field. */
 export function hasScheduleArgs(args: Record<string, unknown>): boolean {
-  return SCHEDULE_KEYS.some((key) => args[key] !== undefined)
+  return [...SCHEDULE_KEYS, ...TEXT_SCHEDULE_KEYS].some((key) => args[key] !== undefined)
 }
 
 /**
@@ -37,11 +38,13 @@ export function parseSchedule(args: Record<string, unknown>): { patch: ScheduleP
     patch.slots = SLOT_IDS.filter((id) => slots.includes(id))
   }
 
-  if (args.dose !== undefined) {
-    if (typeof args.dose !== 'string') return { error: 'dose_must_be_text' }
-    const dose = args.dose.replace(/\s+/g, ' ').trim()
-    if (dose.length > MAX_DOSE_CHARS) return { error: `dose_max_${MAX_DOSE_CHARS}_characters` }
-    patch.dose = dose
+  for (const key of TEXT_SCHEDULE_KEYS) {
+    const value = args[key]
+    if (value === undefined) continue
+    if (typeof value !== 'string') return { error: `${key}_must_be_text` }
+    const text = value.replace(/\s+/g, ' ').trim()
+    if (text.length > MAX_DOSE_CHARS) return { error: `${key}_max_${MAX_DOSE_CHARS}_characters` }
+    patch[key] = text
   }
 
   if (args.meal !== undefined) {
@@ -90,12 +93,12 @@ export function describeRegimen(regimen: Regimen): string {
   if (regimen.dose.trim()) parts.push(regimen.dose.trim())
   const slots = TIME_SLOTS.filter((s) => regimen.slots.includes(s.id)).map((s) => s.label.toLowerCase())
   if (slots.length) parts.push(joinGreek(slots))
+  if (regimen.times?.trim()) parts.push(regimen.times.trim())
+  if (regimen.frequency?.trim()) parts.push(regimen.frequency.trim())
   if (regimen.meal && MEAL_SPOKEN[regimen.meal]) parts.push(MEAL_SPOKEN[regimen.meal])
   if (regimen.duration.trim()) {
     const [one, many] = UNIT_SPOKEN[regimen.unit] ?? UNIT_SPOKEN.days
     parts.push(`για ${regimen.duration} ${regimen.duration === '1' ? one : many}`)
-  } else if (parts.length) {
-    parts.push('συνεχώς')
   }
   return parts.length ? parts.join(', ') : 'χωρίς δοσολογία'
 }

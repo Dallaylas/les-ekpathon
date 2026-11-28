@@ -35,7 +35,7 @@ export { PHASE_LABEL, RETRY_LABEL, type CallPhase } from './callState.ts'
 let nextId = 1
 
 function speakUnlessSilenced(silenced: { current: boolean }, text: string) {
-  if (!silenced.current) speaker.speak(text)
+  if (!silenced.current && !speaker.state.readingCard) speaker.speak(text)
 }
 
 interface Options {
@@ -112,30 +112,31 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
   const pendingModeRef = useRef<AssistantMode | null>(null)
   /** A new object per request, so the effect below re-runs for each one. */
   const [modeRequest, setModeRequest] = useState<object | null>(null)
-  const router = useMemo(
-    () =>
-      createToolRouter(
-        createAgentTools({
-          confirmations,
-          assistantMode: () => pendingModeRef.current ?? settingsStore.get().assistantMode,
-          setAssistantMode(mode) {
-            pendingModeRef.current = mode
-            setModeRequest({})
-          },
-          announce(text) {
-            addMessage({ role: 'assistant', text, local: true })
-            speakUnlessSilenced(silencedRef, text)
-          },
-          requestScan: () => new Promise<ScanOutcome>((resolve) => setScan({ resolve })),
-          startAdd({ selection, name, regimen, given, duplicate }) {
-            const step = startAddFlow({ name, regimen, given, duplicate, questions: MEDICINE_QUESTIONS })
-            addRef.current = { flow: step.state, selection }
-            addFirstSayRef.current = step.say
-          },
-        }),
-      ),
-    [confirmations],
-  )
+  const routerRef = useRef<ReturnType<typeof createToolRouter> | null>(null)
+
+  /** The tool router, made once on first use. */
+  function getRouter() {
+    return (routerRef.current ??= createToolRouter(
+      createAgentTools({
+        confirmations,
+        assistantMode: () => pendingModeRef.current ?? settingsStore.get().assistantMode,
+        setAssistantMode(mode) {
+          pendingModeRef.current = mode
+          setModeRequest({})
+        },
+        announce(text) {
+          addMessage({ role: 'assistant', text, local: true })
+          speakUnlessSilenced(silencedRef, text)
+        },
+        requestScan: () => new Promise<ScanOutcome>((resolve) => setScan({ resolve })),
+        startAdd({ selection, name, regimen, given, duplicate }) {
+          const step = startAddFlow({ name, regimen, given, duplicate, questions: MEDICINE_QUESTIONS })
+          addRef.current = { flow: step.state, selection }
+          addFirstSayRef.current = step.say
+        },
+      }),
+    ))
+  }
 
   function closeScan(outcome: ScanOutcome) {
     scan?.resolve(outcome)
@@ -216,7 +217,7 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
     setBusy(true)
     setStatus('')
 
-    const result = await runAgentTurn({ history, userText: question, relay, router, signal: controller.signal })
+    const result = await runAgentTurn({ history, userText: question, relay, router: getRouter(), signal: controller.signal })
     if (result.kind === 'cancelled' || turnRef.current?.controller !== controller) return
     turnRef.current = null
     // Emergency and dose turns never reach the model: keep them out of later requests too.
@@ -253,7 +254,8 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
   const turn = turnState({
     callOn,
     muted,
-    covered: scan !== null || !enabled,
+    // The scanner, the history list, another screen, or the full-screen card reader.
+    covered: scan !== null || !enabled || speakerState.readingCard,
     busy,
     speaking: speakerState.speaking,
   })

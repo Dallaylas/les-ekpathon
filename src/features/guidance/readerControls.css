@@ -82,6 +82,10 @@
   min-width: 0;
 }
 
+.reader-view__translation {
+  font-weight: var(--weight-regular);
+}
+
 .reader-view__recommendation {
   color: var(--color-text-muted);
   font-size: max(0.875em, 14px);

@@ -58,12 +58,12 @@ export function searchMedicines(medicines: readonly Medicine[], query: string): 
 
   const scored = medicines
     .map((medicine) => {
-      const brand = loose(normalize(medicine.brand))
+      const names = [medicine.brand, ...(medicine.aliases ?? [])].map((name) => loose(normalize(name)))
       const substances = medicine.substances.map((s) => loose(normalize(s)))
       let score = 0
       for (const v of variants) {
-        if (brand.startsWith(v)) score = Math.max(score, 3)
-        else if (brand.includes(v)) score = Math.max(score, 2)
+        if (names.some((name) => name.startsWith(v))) score = Math.max(score, 3)
+        else if (names.some((name) => name.includes(v))) score = Math.max(score, 2)
         else if (substances.some((s) => s.includes(v))) score = Math.max(score, 1)
       }
       return { medicine, score }

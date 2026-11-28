@@ -10,12 +10,15 @@ import type { Profile } from '../../types'
 import { answeredQuestions } from '../add/questions'
 import { CardToolbar } from '../guidance/CardToolbar'
 import { DosageSheet } from '../medication/DosageSheet'
+import { EasyInteractionView } from '../guidance/EasyInteractionView'
+import { easyInteractionSections } from '../guidance/easyInteractionSections'
 import { GuidanceCard } from '../guidance/GuidanceCard'
 import { LeafletDemoScreen } from '../guidance/LeafletDemoScreen'
 import type { CardMode } from '../guidance/cardContent'
-import { findLeafletDemo } from '../guidance/leafletDemo'
+import { leafletDemoForPackage } from '../guidance/leafletDemo'
 import type { ReaderViewId } from '../guidance/readerView'
-import { useLeaflet } from '../medicines/leaflet'
+import { ViewPicker } from '../guidance/ViewPicker'
+import { pickPatientLeaflet, useLeaflet } from '../medicines/leaflet'
 import { SOURCE_URL } from '../medicines/medicineStore'
 import { defaultCardMode, useSettings } from '../settings/settingsStore'
 import { removeSavedMedicine, useSavedMedicines } from './savedMedicinesStore'
@@ -33,8 +36,10 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
   const saved = useSavedMedicines().find((item) => item.id === id) ?? null
   const settings = useSettings()
   const [mode, setMode] = useState<CardMode>(() => defaultCardMode(settings, profile))
+  const [selectedView, setSelectedView] = useState<ReaderViewId | null>(null)
+  const view = selectedView ?? readerView
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const demoBarcode = findLeafletDemo(saved?.pkg.barcode ?? null)?.pkg.barcode
+  const demoBarcode = saved && leafletDemoForPackage(saved)?.pkg.barcode
   const leaflet = useLeaflet(demoBarcode ? null : saved?.medicine.leaflet ?? null)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -116,11 +121,32 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
     )
   }
 
+  const header = <TopBar title={saved.medicine.brand} onBack={navigateBack} headingRef={headingRef} />
+  const doc = leaflet.status === 'ready' ? pickPatientLeaflet(leaflet.docs, saved.pkg) : null
+  const viewPicker = doc && (
+    <ViewPicker view={view} onSelect={setSelectedView} focusSummary={selectedView !== null} />
+  )
+
+  if (doc && view === 'easy-interaction') {
+    return (
+      <EasyInteractionView
+        key={id}
+        fixedHeader={header}
+        introduction={
+          <>
+            {viewPicker}
+            <DosageSheet saved={saved} />
+          </>
+        }
+        sections={easyInteractionSections(doc, saved.regimen)}
+      />
+    )
+  }
+
   return (
-    <MobileShell
-      header={<TopBar title={saved.medicine.brand} onBack={navigateBack} headingRef={headingRef} />}
-    >
+    <MobileShell header={header}>
       <div className="screen has-dosage-handle">
+        {viewPicker}
         <CardToolbar mode={mode} onModeChange={setMode} />
         <GuidanceCard
           selection={{ medicine: saved.medicine, pkg: saved.pkg, via: saved.via }}

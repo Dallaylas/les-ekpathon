@@ -16,7 +16,8 @@
 @media (min-width: 40rem) and (min-height: 40rem) {
   body {
     display: grid;
-    place-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
     min-height: 100dvh;
     background: var(--color-surface-muted);
   }

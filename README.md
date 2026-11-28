@@ -2,7 +2,7 @@
 
 Greek-language mobile web app: scan the barcode on a medicine's box, enter the prescribed dosage, and get an on-screen personalized guidance card built from the official Greek patient leaflet, adapted to the user's functioning profile (ICF).
 
-**Status: working prototype.** Profile, barcode identification, medicine search, dosage, the guidance card (simple/detailed, read aloud) and a Greek voice assistant for blind users work against a 20-medicine database.
+**Status: working prototype.** Profile, barcode identification, medicine search, dosage, guidance cards, and a Greek voice assistant work against a 24-medicine database.
 
 ## Run
 
@@ -49,7 +49,7 @@ Everything is stored only in the browser's `localStorage` on the device: `clearm
 
 The scan page does **not** read the leaflet or any printed instructions. It reads the barcode on the medicine's box to find out **which medicine and which package** it is, then looks that code up in the medicine database. The card's text comes from the database's copy of the official leaflet.
 
-- Greek packs carry an EAN-13 starting with `280` (on the box and the authenticity strip). The database stores one per package: 73 of the 121 packages in the sample have one, and every one of the 20 medicines has at least one.
+- Greek packs carry an EAN-13 starting with `280` (on the box and the authenticity strip). In the sample, 77 of 131 package records have a barcode.
 - GS1 DataMatrix codes are also accepted: the GTIN in `(01)` is converted to the 13-digit code (`features/medicines/barcode.ts`).
 - Decoding: the browser's own `BarcodeDetector` where it supports EAN-13 (Chrome on Android), otherwise the [`barcode-detector`](https://github.com/Sec-ant/barcode-detector) WebAssembly reader (iPhone Safari, desktop), loaded only when the scan page first needs it and served by the app (`features/scan/barcodeDetector.ts`).
 - A found code moves on to the confirm step with that medicine and package selected, and asks the user to check it matches the box. An unknown code says so and keeps scanning.
@@ -62,7 +62,7 @@ The scan page does **not** read the leaflet or any printed instructions. It read
 - **Red Safety Zone:** sentences from sections 2–4 that say "don't take it if…" or "contact your doctor at once". A keyword selection, labelled as not complete.
 - **Whole leaflet:** folded at the bottom of the card, with the source and the CC BY credit.
 
-The source splits leaflets into sections automatically and often attaches text to the wrong heading, so `features/medicines/leaflet.ts` re-splits each leaflet at the real numbered headings in its text (accent-insensitive, skipping the table of contents). Checked on every form and strength of the 20 medicines.
+The source splits leaflets into sections automatically and often attaches text to the wrong heading, so `features/medicines/leaflet.ts` re-splits each leaflet at the real numbered headings in its text (accent-insensitive, skipping the table of contents). Concerta 18 mg uses the illustrated guide, and the other catalog strengths use their standard guidance cards.
 
 ### How the profile is applied
 
@@ -120,9 +120,9 @@ tests/                      node:test tests and agent-cases.md
     base.css                reset + global rules
 ```
 
-## Voice assistant (blind mode)
+## Voice assistant
 
-**Turning it on.** At first launch, after the needs form, the user chooses "Λειτουργία για τυφλούς χρήστες (φωνητικός βοηθός)" or "Κανονική λειτουργία". It can be changed later in Προφίλ → App settings, which also has "Άνοιγμα φωνητικού βοηθού". The setting is `blindMode` in `clearmed-icf.settings.v1`. It doesn't change the profile.
+**Turning it on.** First launch asks whether the user wants voice help. The user can choose full-screen help, a floating assistant for low vision, or continue without voice help. The needs form follows for all three choices. The `assistantMode` setting can be changed in Προφίλ → Ρυθμίσεις εφαρμογής. Profiles saved with `blindMode` still open in the corresponding mode.
 
 **What happens on launch.** With blind mode on, the app opens `#agent` (with replace) when it loads. The "Κανονική λειτουργία" button at the top of the assistant opens the normal app for the rest of the session. That choice isn't saved (`features/agent/session.ts`), so the next launch opens the assistant again. `#agent` can always be reached through the address too.
 
@@ -130,7 +130,7 @@ tests/                      node:test tests and agent-cases.md
 - The microphone opens with the screen and stays open. A question is sent after about 1.3 s of silence, with no button.
 - Talking over a reply stops the speech at once. A new question asked while the previous one is still being answered cancels it (its request is aborted) and the old question is marked "(διακόπηκε)".
 - A large status circle and a `role="status"` line say what is happening: listening, hearing you, thinking, speaking, muted, call ended. A caption shows the words being heard, or the reply.
-- Round buttons at the bottom: Σίγαση (mute), Γράψτε (text box), Ξανά (repeat), Τέλος/Έναρξη κλήσης (end or start the call).
+- The bottom controls provide mute, typing, and confirmation buttons when a change is pending.
 - The written transcript is folded under "Κείμενο συνομιλίας" (`role="log"`, `aria-live="polite"`).
 - The disclaimer and greeting are shown and spoken at the start. If a browser blocks speech until the first tap, an "Ενεργοποίηση φωνής" button appears.
 - If the microphone is refused or speech recognition is missing, a Greek message says so and the text box opens.
@@ -152,8 +152,10 @@ tests/                      node:test tests and agent-cases.md
 | Tool | What it does |
 |---|---|
 | `list_my_medicines()` | Saved medicines: id, brand, strength, form |
-| `add_medicine(candidate_id?)` | Without arguments: speaks instructions and opens the barcode scanner, then saves what it finds (dosage empty: fill it in normal mode). If scanning isn't possible it returns `scan_unavailable`, and the model asks for a name |
+| `add_medicine(candidate_id?, package_id?)` | Opens the scanner or uses a search result. When a name has several strengths or forms, the user chooses the package. The assistant confirms the package and any stated schedule before saving |
 | `search_medicine(name)` | Up to 5 database matches, so the user can pick one by voice. The pick is then added with `add_medicine(candidate_id)`. The model never supplies a barcode |
+| `set_schedule`, `remove_medicine` | Confirmed changes to a saved entry. Schedules can include the exact times and frequency the user provides |
+| `get_settings`, `update_settings` | Read or change card mode, vibration, voice help and text size. Disabling or switching voice help and removing a vision need require confirmation |
 | `read_section(medicine_id, section 1–7, from?)` | The leaflet section for that package: about 1,200 characters, always ending at the end of a sentence (`sentenceChunkEnd` in `medicines/text.ts`), plus `more` and `next_from` |
 | `ask_leaflet(medicine_id, question)` | Up to 5 leaflet sentences with section numbers, matched by keyword stems with accents ignored (`leafletQa.ts`), or `not_covered_by_leaflet` |
 | `playback(command)` | Repeat, stop or next for the spoken reply |
@@ -205,7 +207,7 @@ Both are server-only. Never give them a `VITE_` prefix, or they would be built i
 
 ## Medicine data
 
-`public/data/medicines/` holds 20 common medicines from [drugbase-gr](https://github.com/lighteternal/drugbase-gr) (CC BY 4.0, official ΕΟΦ/EMA data): catalog details, every package (form, strength, barcode, market status) and the full Greek leaflet per brand. See its [README](public/data/medicines/README.md). The app loads `medicines.json` (245 KB) when needed, and a leaflet file only when its medicine is chosen.
+`public/data/medicines/` holds 24 medicines from [drugbase-gr](https://github.com/lighteternal/drugbase-gr) (CC BY 4.0, official ΕΟΦ/EMA data), including catalog details, package records and Greek leaflets. See the [catalog README](public/data/medicines/README.md). The app loads the catalog on demand and fetches individual leaflets when opened.
 
 To change the list: clone drugbase-gr into `./drugbase-gr` (git-ignored, ~1 GB), edit `BRANDS` in `scripts/build-medicines.mjs`, run `node scripts/build-medicines.mjs`.
 

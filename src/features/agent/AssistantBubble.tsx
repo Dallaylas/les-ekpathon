@@ -22,8 +22,8 @@ import './bubble.css'
 export function AssistantBubble({ hidden }: { hidden: boolean }) {
   const host = useOverlayHost()
   const [open, setOpen] = useState(false)
-  // Short replies that point to the screen; the user can see it.
-  const call = useAssistantCall({ enabled: !hidden, style: 'short' })
+  // Short replies that point to the screen; the user can see it. No microphone without a screen to draw on.
+  const call = useAssistantCall({ enabled: !hidden && host !== null, style: 'short' })
   const { support, speakerState, phase, caption, status, busy, listening, listenerState, muted } = call
 
   // Tell other screens (e.g. the scanner's "Ακούω") whether this microphone is really listening.

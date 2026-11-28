@@ -13,7 +13,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { join, resolve } from 'node:path'
 
 /** The brands to include. Add or remove names (catalog "brand" values) and re-run. */
-const BRANDS = ['CONCERTA', 'ARICEPT', 'CIRCADIN', 'COMTAN', 'BETASERC']
+const BRANDS = [
+  'DEPON', 'NUROFEN', 'ASPIRIN', 'NORVASC', 'CONCOR', 'DIOVAN', 'LASIX', 'LIPITOR',
+  'ELIQUIS', 'SINTROM', 'PLAVIX', 'GLUCOPHAGE', 'EUTHYROX', 'LOSEC', 'AUGMENTIN',
+  'CIPRALEX', 'XANAX', 'ARICEPT', 'AERIUS', 'AEROLIN',
+  'CONCERTA', 'CIRCADIN', 'COMTAN', 'BETASERC',
+]
 
 const source = resolve(process.argv[2] ?? 'drugbase-gr')
 const out = resolve('public/data/medicines')

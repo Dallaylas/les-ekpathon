@@ -106,6 +106,14 @@ test('schedule: spoken description', () => {
     describeRegimen({ ...regimen, slots: ['morning', 'noon', 'night'], duration: '1', unit: 'months' }),
     '1 δισκίο, πρωί, μεσημέρι και νύχτα, μετά το φαγητό, για 1 μήνα',
   )
-  assert.equal(describeRegimen({ ...regimen, meal: null, duration: '' }), '1 δισκίο, πρωί και βράδυ, συνεχώς')
+  assert.equal(describeRegimen({ ...regimen, meal: null, duration: '' }), '1 δισκίο, πρωί και βράδυ')
   assert.equal(describeRegimen({ slots: [], dose: '', meal: null, duration: '', unit: 'days' }), 'χωρίς δοσολογία')
+})
+
+test('schedule keeps stated times and frequency without assuming an ongoing duration', () => {
+  const fields = { times: '08:15', frequency: 'κάθε δεύτερη ημέρα' }
+  assert.deepEqual(parseSchedule(fields), { patch: fields })
+  assert.equal(describeRegimen({ slots: [], dose: '', meal: null, duration: '', unit: 'days', ...fields }),
+    '08:15, κάθε δεύτερη ημέρα')
+  assert.deepEqual(parseSchedule({ times: 815 }), { error: 'times_must_be_text' })
 })

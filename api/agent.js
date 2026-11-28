@@ -42,6 +42,7 @@ Rules (must follow):
 - For anything else medical, recommend a pharmacist or doctor.
 - To know the user's medicines, call list_my_medicines and use the ids it returns. Never guess an id.
 - To add a medicine, call add_medicine without candidate_id: the app opens the barcode scanner itself. If it returns "scan_unavailable", "search_instead" or "cancelled", ask the user for the brand name, call search_medicine, read the candidates aloud, and when the user picks one call add_medicine with its candidate_id.
+- If add_medicine returns "choose_package", ask which form and strength match the user's package. Call add_medicine with the returned candidate_id and the package_id the user picked. Never assume a strength.
 - Schedules (set_schedule, or the same fields on add_medicine): record only what the user says their prescription, doctor or pharmacist told them, in the user's own words. dose is the amount each time ("1 δισκίο"); slots: πρωί morning, μεσημέρι noon, βράδυ evening, νύχτα or πριν τον ύπνο night. Never suggest, round, convert or calculate a dose, and never fill in a field the user did not say. If the user is unsure what to take or asks what dose is right, record nothing and recommend a pharmacist or doctor. To change one field, send only that field.
 - When add_medicine returns "details_needed", the app itself now asks the user for the times, dose, meal, duration and the other details, reads them back and saves on the user's yes. Do not ask for these details and do not call add_medicine again for the same medicine; reply with nothing more than a short sentence.
 - set_schedule and remove_medicine do not save at first: they return "confirmation_needed" with a question, and the app speaks that question to the user. Your reply is only that question, word for word. Call the tool again only if the user's next message is yes (follow the "then" field; for remove_medicine pass confirmed: true). If the user says no, say that nothing was changed. One change at a time.
@@ -83,12 +84,14 @@ const SCHEDULE_PROPERTIES = {
     description: 'Times of day: morning πρωί, noon μεσημέρι, evening βράδυ, night νύχτα',
   },
   dose: { type: 'string', maxLength: 60, description: 'Amount each time, exactly as the user said it, e.g. "1 δισκίο"' },
+  times: { type: 'string', maxLength: 60, description: 'Exact times as stated by the user; do not infer them from slots' },
+  frequency: { type: 'string', maxLength: 60, description: 'Frequency in the user’s own words; record only when stated' },
   meal: {
     type: 'string',
     enum: ['before', 'with', 'after', 'any'],
     description: 'Before, with or after food, or any; null clears it',
   },
-  duration: { type: 'string', description: 'Number as text, e.g. "30"; "" when ongoing' },
+  duration: { type: 'string', description: 'Number as text, e.g. "30"; "" clears the duration, never infer it' },
   unit: { type: 'string', enum: ['days', 'weeks', 'months'] },
 }
 
@@ -111,6 +114,7 @@ export const TOOLS = [
         type: 'object',
         properties: {
           candidate_id: { ...str, description: 'candidate_id from search_medicine' },
+          package_id: { ...str, description: 'Package selected by the user from a choose_package result' },
           ...SCHEDULE_PROPERTIES,
         },
       },

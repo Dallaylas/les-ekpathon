@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { reducedMotion } from '../../lib/motion'
 import { LeafletReaderIcon } from './LeafletReaderIcon'
 import type { ReaderViewId } from './readerView'
@@ -7,31 +7,40 @@ import './readerControls.css'
 const VIEWS = [
   {
     id: 'easy-read',
-    label: 'Εύκολη ανάγνωση',
+    label: 'Κείμενο σε Απλή Μορφή',
+    englishLabel: 'Easy to Read',
     icon: 'book',
     recommendedFor: 'άτομα με δυσλεξία, ΔΕΠΥ ή δυσκολίες κατανόησης και άτομα στο φάσμα του αυτισμού.',
   },
   {
     id: 'audio',
-    label: 'Ακουστική προβολή',
+    label: 'Αναγνώστης Οθόνης',
+    englishLabel: 'Audio First',
     icon: 'headphones',
     recommendedFor: 'άτομα με τύφλωση, χαμηλή όραση ή αναγνωστικές δυσκολίες.',
   },
   {
     id: 'enhanced-visibility',
-    label: 'Ενισχυμένη ορατότητα',
+    label: 'Υψηλή Αντίθεση',
+    englishLabel: 'Enhanced Visibility',
     icon: 'eye',
     recommendedFor: 'άτομα με χαμηλή όραση ή αχρωματοψία και άτομα μεγαλύτερης ηλικίας.',
   },
   {
     id: 'easy-interaction',
-    label: 'Εύκολος χειρισμός',
+    label: 'Ευκολία Χειρισμού',
+    englishLabel: 'Easy Interaction',
     icon: 'hand',
     recommendedFor: 'άτομα με κινητική αναπηρία, τρόμο στα χέρια ή περιορισμένη κινητικότητα.',
+    note: 'Βασισμένο στις αρχές του WCAG 2.5.5 για μεγαλύτερους στόχους αφής.',
   },
 ] as const
 
-export function ViewPicker({ view, onSelect }: { view: ReaderViewId; onSelect: (view: ReaderViewId) => void }) {
+export function ViewPicker({ view, onSelect, focusSummary = false }: {
+  view: ReaderViewId
+  onSelect: (view: ReaderViewId) => void
+  focusSummary?: boolean
+}) {
   const picker = useRef<HTMLDetailsElement>(null)
   const summary = useRef<HTMLElement>(null)
   const selectedLabel = useRef<HTMLSpanElement>(null)
@@ -40,6 +49,10 @@ export function ViewPicker({ view, onSelect }: { view: ReaderViewId; onSelect: (
   const selectedId = useId()
 
   const current = VIEWS.find((option) => option.id === view) ?? VIEWS[0]
+
+  useEffect(() => {
+    if (focusSummary) summary.current?.focus({ preventScroll: true })
+  }, [focusSummary])
 
   function select(option: ReaderViewId) {
     onSelect(option)
@@ -68,6 +81,8 @@ export function ViewPicker({ view, onSelect }: { view: ReaderViewId; onSelect: (
             {VIEWS.map((option) => {
               const optionId = `${labelId}-${option.id}`
               const descriptionId = `${optionId}-description`
+              const noteId = `${optionId}-note`
+              const note = 'note' in option ? option.note : null
 
               return (
                 <label key={option.id} className="reader-view__option">
@@ -77,7 +92,7 @@ export function ViewPicker({ view, onSelect }: { view: ReaderViewId; onSelect: (
                     value={option.id}
                     checked={view === option.id}
                     aria-labelledby={optionId}
-                    aria-describedby={descriptionId}
+                    aria-describedby={note ? `${descriptionId} ${noteId}` : descriptionId}
                     onClick={() => {
                       if (view === option.id) select(option.id)
                     }}
@@ -85,10 +100,14 @@ export function ViewPicker({ view, onSelect }: { view: ReaderViewId; onSelect: (
                   />
                   <LeafletReaderIcon name={option.icon} compact />
                   <span className="reader-view__option-copy">
-                    <strong id={optionId}>{option.label}</strong>
+                    <strong id={optionId}>
+                      {option.label}{' '}
+                      <span className="reader-view__translation" lang="en">({option.englishLabel})</span>
+                    </strong>
                     <span id={descriptionId} className="reader-view__recommendation">
                       Προτείνεται για {option.recommendedFor}
                     </span>
+                    {note && <span id={noteId} className="reader-view__recommendation reader-view__note">{note}</span>}
                   </span>
                 </label>
               )
