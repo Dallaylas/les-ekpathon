@@ -167,10 +167,13 @@ tests/                      node:test tests and agent-cases.md
 | Variable | Where it's set | Value |
 |---|---|---|
 | `GEMINI_API_KEY` | Vercel → Project → Settings → Environment Variables. Locally, in `.env` | A key from [Google AI Studio](https://aistudio.google.com/apikey) |
-| `GEMINI_MODEL` | Same places | A current model id, copied from Google AI Studio |
+| `GEMINI_MODEL` | Same places | A model id from Google AI Studio. Tested end to end: `gemini-flash-latest` |
 
 Both are server-only. Never give them a `VITE_` prefix, or they would be built into the page. `.env.example` is the template, and every other `.env*` file is git-ignored.
 
+- **Which model.** `gemini-flash-latest` is an alias that Google keeps pointing at its current Flash model, so it doesn't retire, though its behaviour can change when Google updates it. To list the models your key can use, call `GET https://generativelanguage.googleapis.com/v1beta/models` with the header `x-goog-api-key`.
+- **Thought signatures.** Gemini attaches `extra_content.google.thought_signature` to tool calls and rejects the next step without it. The relay keeps it (up to 4 KB), and the browser sends tool calls back unchanged. Don't strip it.
+- **Timeout.** `vercel.json` gives the function 30 seconds, because a cold first call can take more than 10.
 - **Check the model id.** It isn't hard-coded because Google retires models over time. If `GEMINI_MODEL` is missing, `/api/agent` answers 500 with a clear message. If the model has been retired, calls fail with `model_error`. Check the id in Google AI Studio before deploying, and again whenever the assistant stops answering.
 - **Free tier and privacy.** On Google's free tier, prompts may be used to improve Google's products. Use test data only: no real patients' questions or medicine lists.
 - **Locally:** install the Vercel CLI (`npm i -g vercel`), run `vercel link` once, put the two variables in `.env`, then run `vercel dev`. `npm run dev` has no `/api`, so the assistant says it isn't available.

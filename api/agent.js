@@ -18,6 +18,16 @@ export const MAX_CALLS_PER_ROUND = 4
 const MAX_USER_CHARS = 2000
 const MAX_TOOL_CHARS = 4000
 const MAX_ARGUMENT_CHARS = 2000
+/** Gemini's per-call extra_content (thought signature, ~0.5 KB) must be echoed back. */
+const MAX_EXTRA_CONTENT_CHARS = 4000
+
+const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Gemini attaches extra_content.google.thought_signature to tool calls and rejects the next step without it. */
+function validExtraContent(value) {
+  if (value === undefined) return true
+  return isPlainObject(value) && JSON.stringify(value).length <= MAX_EXTRA_CONTENT_CHARS
+}
 
 export const SYSTEM_PROMPT = `Είσαι ο φωνητικός βοηθός της εφαρμογής ClearMed ICF, για τυφλούς και ηλικιωμένους χρήστες στην Ελλάδα. Οι απαντήσεις σου διαβάζονται φωναχτά: απάντα πάντα στα ελληνικά, απλά και σύντομα (έως 3 μικρές προτάσεις), χωρίς markdown, λίστες, σύμβολα ή emoji.
 
@@ -142,7 +152,7 @@ export function validateMessages(messages) {
           if (
             !call || !isString(call.id) || call.type !== 'function' || !call.function ||
             !TOOL_NAMES.has(call.function.name) || !isString(call.function.arguments) ||
-            call.function.arguments.length > MAX_ARGUMENT_CHARS
+            call.function.arguments.length > MAX_ARGUMENT_CHARS || !validExtraContent(call.extra_content)
           ) {
             return { ok: false, error: 'invalid tool call' }
           }
@@ -172,6 +182,8 @@ function cleanMessage(message) {
           id: isString(c.id) && c.id ? c.id : `call_${i}`,
           type: 'function',
           function: { name: c.function.name, arguments: isString(c.function.arguments) ? c.function.arguments : '{}' },
+          // Kept so the browser can send it back with the tool result (Gemini requires it).
+          ...(isPlainObject(c.extra_content) ? { extra_content: c.extra_content } : {}),
         }))
     : []
   return {

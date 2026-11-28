@@ -27,6 +27,8 @@ export interface ToolCall {
   id: string
   type: 'function'
   function: { name: string; arguments: string }
+  /** Provider data to echo back unchanged (Gemini's thought signature). */
+  extra_content?: Record<string, unknown>
 }
 
 /** Messages as sent to the relay (OpenAI-compatible chat format). */

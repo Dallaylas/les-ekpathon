@@ -131,6 +131,38 @@ test('valid request: system prompt and tools added, key in the header, only the 
   assert.ok(Array.isArray(sent.tools) && sent.tools.length === 6)
 })
 
+test("Gemini's thought signature (extra_content) survives the round trip", async () => {
+  const extra = { google: { thought_signature: 'sig-abc' } }
+  globalThis.fetch = async (url, init) => {
+    fetchCalls.push({ url, init })
+    return new Response(
+      JSON.stringify({
+        choices: [{ message: { content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'list_my_medicines', arguments: '{}' }, extra_content: extra }] } }],
+      }),
+      { status: 200 },
+    )
+  }
+  const res = makeRes()
+  await handler(makeReq({ body: { messages: [user('ποια φάρμακα έχω;')] } }), res)
+  const call = res.body.message.tool_calls[0]
+  assert.deepEqual(call.extra_content, extra)
+
+  // Sent back with the tool result, it passes validation and reaches the model unchanged.
+  const followUp = [
+    user('ποια φάρμακα έχω;'),
+    { role: 'assistant', content: null, tool_calls: [call] },
+    { role: 'tool', tool_call_id: 'c1', content: '{"count":0}' },
+  ]
+  assert.equal(validateMessages(followUp).ok, true)
+  await handler(makeReq({ body: { messages: followUp } }), makeRes())
+  assert.deepEqual(JSON.parse(fetchCalls.at(-1).init.body).messages[2].tool_calls[0].extra_content, extra)
+
+  // Oversized or non-object extra_content is refused.
+  const bad = (extra_content) => [user('x'), { role: 'assistant', content: null, tool_calls: [{ ...call, extra_content }] }]
+  assert.equal(validateMessages(bad('string')).ok, false)
+  assert.equal(validateMessages(bad({ google: { thought_signature: 'x'.repeat(5000) } })).ok, false)
+})
+
 test('model errors become 502 without echoing the provider body', async () => {
   globalThis.fetch = async () => new Response('{"error":{"message":"secret details"}}', { status: 429 })
   const res = makeRes()
