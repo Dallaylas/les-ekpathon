@@ -126,8 +126,8 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  /* Reserve the navigation columns so the wordmark stays in place. */
-  grid-template-columns: max(3.5rem, var(--target-min)) minmax(0, 1fr) max(4rem, var(--target-min));
+  /* Equal side columns keep the wordmark centred with or without controls. */
+  grid-template-columns: max(4rem, var(--target-min)) minmax(0, 1fr) max(4rem, var(--target-min));
   align-items: center;
   gap: var(--space-2);
   flex: none;
@@ -172,6 +172,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
   grid-area: 1 / 2;
 }
 .wave-header__logo {
