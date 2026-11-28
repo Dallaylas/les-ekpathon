@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { TopBar } from '../../components/layout/TopBar'
 import { Disclaimer } from '../../components/layout/Disclaimer'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
@@ -50,7 +49,7 @@ export function MedicineDetailScreen({ id, profile, view }: {
 
   if (!saved) {
     return (
-      <MobileShell header={<TopBar title="Φάρμακο" onBack={navigateBack} headingRef={headingRef} />}>
+      <MobileShell header={{ title: 'Φάρμακο', onBack: navigateBack, headingRef }}>
         <div className="screen">
           <p>Αυτό το φάρμακο δεν υπάρχει πια στη λίστα σας.</p>
           <Button variant="primary" onClick={() => navigate('medicines', { replace: true })}>
@@ -137,7 +136,7 @@ export function MedicineDetailScreen({ id, profile, view }: {
     )
   }
 
-  const header = <TopBar title={saved.medicine.brand} onBack={navigateBack} headingRef={headingRef} />
+  const header = { title: saved.medicine.brand, onBack: navigateBack, headingRef }
   const doc = leaflet.status === 'ready' ? pickPatientLeaflet(leaflet.docs, saved.pkg) : null
   if (doc && view === 'easy-interaction') {
     return (

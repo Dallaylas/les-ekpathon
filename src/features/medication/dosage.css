@@ -11,9 +11,9 @@
   gap: var(--space-2);
   min-height: 56px;
   padding: 0 var(--space-5);
-  background: #fff;
-  color: #1b5e20;
-  border: 2px solid #2e7d32;
+  background: var(--color-surface);
+  color: light-dark(#1b5e20, var(--color-primary));
+  border: 2px solid light-dark(#2e7d32, var(--color-primary));
   border-radius: 999px;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
   font-size: var(--text-lg);
@@ -32,7 +32,7 @@
   font-size: var(--text-base);
 }
 .dosage-handle:focus-visible {
-  outline: 3px solid #2e7d32;
+  outline: 3px solid light-dark(#2e7d32, var(--color-focus));
   outline-offset: 3px;
 }
 
@@ -65,7 +65,7 @@
   max-width: var(--phone-width);
   max-height: 88dvh;
   padding: var(--space-2) var(--space-4) calc(var(--space-4) + var(--safe-bottom));
-  background: #f6f8f4;
+  background: light-dark(#f6f8f4, var(--color-bg));
   border-radius: 24px 24px 0 0;
   box-shadow: 0 -8px 24px rgb(0 0 0 / 0.2);
   overflow: hidden;
@@ -80,7 +80,7 @@
   width: 44px;
   height: 5px;
   border-radius: 999px;
-  background: #c6cbc0;
+  background: light-dark(#c6cbc0, var(--color-border));
 }
 
 .dosage-sheet__head {
@@ -104,11 +104,11 @@
   background: transparent;
   border: 0;
   border-radius: 12px;
-  color: #1b5e20;
+  color: light-dark(#1b5e20, var(--color-primary));
   cursor: pointer;
 }
 .dosage-sheet__close:focus-visible {
-  outline: 3px solid #2e7d32;
+  outline: 3px solid light-dark(#2e7d32, var(--color-focus));
 }
 
 .dosage-sheet__view {
@@ -127,7 +127,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) 0;
-  border-bottom: 1px solid #dcefd0;
+  border-bottom: 1px solid light-dark(#dcefd0, var(--color-border));
 }
 .dosage-list__row dt {
   color: var(--color-text-muted);
@@ -146,8 +146,8 @@
 }
 .dosage-toast {
   padding: var(--space-2) var(--space-3);
-  background: #1b5e20;
-  color: #fff;
+  background: light-dark(#1b5e20, var(--color-fill));
+  color: light-dark(#fff, var(--color-on-fill));
   border-radius: 12px;
   font-weight: var(--weight-bold);
   text-align: center;
@@ -175,7 +175,7 @@
   flex: none;
   margin: 0 calc(-1 * var(--space-4));
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + var(--safe-bottom));
-  background: #f6f8f4;
+  background: light-dark(#f6f8f4, var(--color-bg));
   box-shadow: 0 -6px 14px rgb(0 0 0 / 0.08);
 }
 
@@ -204,9 +204,9 @@
   gap: var(--space-2);
   min-height: 56px;
   padding: 0 var(--space-3);
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-text);
-  border: 2px solid #dcefd0;
+  border: 2px solid light-dark(#dcefd0, var(--color-border-strong));
   border-radius: 12px;
   font-size: var(--text-base);
   font-weight: var(--weight-bold);
@@ -215,14 +215,14 @@
 }
 .dose-chip svg {
   flex: none;
-  color: #1b5e20;
+  color: light-dark(#1b5e20, var(--color-primary));
 }
 .dose-chip__label {
   flex: 1;
 }
 .dose-chip[aria-pressed='true'] {
-  background: #ebf6e2;
-  border-color: #2e7d32;
+  background: light-dark(#ebf6e2, var(--color-fill-soft));
+  border-color: light-dark(#2e7d32, var(--color-primary));
 }
 .dose-chip__check {
   display: grid;
@@ -234,7 +234,7 @@
 .dose-time__input:focus-visible,
 .dose-time__remove:focus-visible,
 .dose-add-time:focus-visible {
-  outline: 3px solid #2e7d32;
+  outline: 3px solid light-dark(#2e7d32, var(--color-focus));
   outline-offset: 2px;
 }
 
@@ -253,8 +253,8 @@
   max-width: 100%;
   min-height: 56px;
   padding: 0 var(--space-3);
-  background: #fff;
-  border: 2px solid #dcefd0;
+  background: var(--color-surface);
+  border: 2px solid light-dark(#dcefd0, var(--color-border-strong));
   border-radius: 12px;
   font-size: var(--text-lg);
 }
@@ -264,9 +264,9 @@
   width: max(56px, 3.5rem);
   min-height: 56px;
   flex: none;
-  background: #fff;
-  color: #1b5e20;
-  border: 2px solid #dcefd0;
+  background: var(--color-surface);
+  color: light-dark(#1b5e20, var(--color-primary));
+  border: 2px solid light-dark(#dcefd0, var(--color-border-strong));
   border-radius: 12px;
   cursor: pointer;
 }
@@ -277,8 +277,8 @@
   gap: var(--space-2);
   min-height: 56px;
   background: transparent;
-  color: #1b5e20;
-  border: 2px dashed #8cc665;
+  color: light-dark(#1b5e20, var(--color-primary));
+  border: 2px dashed light-dark(#8cc665, var(--color-primary));
   border-radius: 12px;
   font-weight: var(--weight-bold);
   cursor: pointer;
@@ -300,8 +300,8 @@
   place-items: center;
   width: max(56px, 3.5rem);
   height: max(56px, 3.5rem);
-  background: #ebf6e2;
-  color: #1b5e20;
+  background: light-dark(#ebf6e2, var(--color-fill-soft));
+  color: light-dark(#1b5e20, var(--color-primary));
   border: 0;
   border-radius: 999px;
   cursor: pointer;
@@ -315,8 +315,8 @@
 .dose-select {
   min-height: 56px;
   padding: 0 var(--space-3);
-  background: #fff;
-  border: 2px solid #dcefd0;
+  background: var(--color-surface);
+  border: 2px solid light-dark(#dcefd0, var(--color-border-strong));
   border-radius: 12px;
   font-size: var(--text-base);
 }
@@ -331,8 +331,8 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background: #fff;
-  border: 1px solid #dcefd0;
+  background: var(--color-surface);
+  border: 1px solid light-dark(#dcefd0, var(--color-border));
   border-radius: 16px;
 }
 .reminder__times {

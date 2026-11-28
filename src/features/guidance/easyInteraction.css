@@ -1,7 +1,7 @@
 .phone:has(.ei-layout) {
-  --ei-green: #2e5943;
-  --ei-card-outline: #354f32;
-  --ei-card-fill: color-mix(in srgb, var(--color-fill) 34%, var(--color-surface));
+  --ei-green: light-dark(#2e5943, var(--color-primary));
+  --ei-card-outline: light-dark(#354f32, var(--color-border-strong));
+  --ei-card-fill: light-dark(color-mix(in srgb, var(--color-fill) 34%, var(--color-surface)), var(--color-primary-soft));
 }
 
 .ei-layout {
@@ -19,24 +19,9 @@
   padding-bottom: calc(4.5rem + var(--space-4));
 }
 
-.ei-layout .leaflet-reader__header {
-  gap: 4px;
-  padding: var(--safe-top) 0 0;
-}
-
-.ei-layout .leaflet-reader__brand {
-  min-block-size: 56px;
-  display: flex;
-  align-items: center;
-  padding-inline-end: calc(56px + var(--tap-gap));
-  font-size: var(--text-lg);
-}
-
-.ei-layout .leaflet-reader__brand button {
-  inset-block-start: 50%;
-  margin-block-start: -28px;
-  width: max(56px, 3.5rem);
-  height: max(56px, 3.5rem);
+.phone:has(.ei-layout) .wave-header__back {
+  min-inline-size: 3.5rem;
+  min-block-size: 3.5rem;
 }
 
 .ei-medicine {
@@ -294,8 +279,7 @@
 }
 
 .ei-layout :is(button, summary, a),
-.ei-controls button,
-.phone:has(.ei-layout) .top-bar button {
+.ei-controls button {
   min-inline-size: 56px;
   min-block-size: 56px;
 }
@@ -439,16 +423,6 @@
 
   .ei-page-heading h3 {
     font-size: var(--text-base);
-  }
-
-  .phone:has(.ei-layout) .top-bar {
-    min-height: 56px;
-    padding-block: var(--safe-top) 0;
-  }
-
-  .phone:has(.ei-layout) .top-bar button {
-    width: max(56px, 3.5rem);
-    height: max(56px, 3.5rem);
   }
 
   .ei-controls {

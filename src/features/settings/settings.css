@@ -102,16 +102,13 @@
 .switch-list {
   display: flex;
   flex-direction: column;
+  gap: max(var(--space-2), var(--tap-gap));
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.switch-list > li + li {
-  border-top: 1px solid #dcefd0;
-}
-
 /* The whole row is the tap target. */
-.switch-row {
+.switch-row:not(.row-button) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -119,10 +116,13 @@
   padding: var(--space-3) 0;
   cursor: pointer;
 }
-.switch-row:focus-within {
+.switch-row:not(.row-button):focus-within {
   outline: 3px solid #2e7d32;
   outline-offset: 2px;
   border-radius: 12px;
+}
+.row-button.switch-row {
+  padding-inline: var(--space-4);
 }
 .switch-row__text {
   display: flex;
@@ -159,30 +159,16 @@
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
-.size-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
+.row-button.size-option {
   flex: 1 1 6rem;
   min-height: max(48px, var(--target-min));
   padding: var(--space-1) var(--space-3);
-  /* Tokens, not #fff: in high contrast the text is white and the surface black. */
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 2px solid var(--color-border);
-  border-radius: 12px;
   font-weight: var(--weight-bold);
-  cursor: pointer;
 }
-.size-option[aria-checked='true'] {
-  background: #ebf6e2;
-  border-color: #2e7d32;
-  color: #1b5e20;
-}
-.size-option:focus-visible {
-  outline: 3px solid #2e7d32;
-  outline-offset: 2px;
+.size-option .row-button__content {
+  justify-content: center;
+  gap: var(--space-1);
+  text-align: center;
 }
 .size-option__check {
   min-width: 1em;
@@ -257,7 +243,8 @@
 
 /* Gigantic text: the switch and its state move under the label and hint,
    so the words get the full width. The whole row stays the tap target. */
-:root[data-text-size='gigantic'] .switch-row {
+:root[data-text-size='gigantic'] .switch-row,
+:root[data-text-size='gigantic'] .switch-row > .row-button__content {
   flex-wrap: wrap;
   gap: var(--space-2);
 }

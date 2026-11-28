@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { Icon } from '../../components/ui/Icon'
+import '../../components/ui/rowButton.css'
 import { navigateBack } from '../../routing/useRoute'
 import { RegimenSummary } from '../medication/RegimenSummary'
 import type { Regimen } from '../medication/regimen'
@@ -13,13 +13,18 @@ import { ReaderFold } from './ViewPicker'
 import './guidance.css'
 import './leafletReader.css'
 
-function SourcePanel({ text, heading }: { text: string; heading?: string }) {
+function SourcePanel({ text, heading, greenCards }: { text: string; heading?: string; greenCards: boolean }) {
   const remainder = heading && text.startsWith(heading) ? text.slice(heading.length) : ''
   const excerpt = /^\s+\p{Lu}/u.test(remainder) ? remainder.trimStart() : text
 
   return (
     <details className="reader-source">
-      <summary>Δείτε το αρχικό φύλλο οδηγιών</summary>
+      <summary className={greenCards ? 'row-button row-button--primary' : undefined}>
+        <span className={greenCards ? 'row-button__content' : undefined}>
+          <span className={greenCards ? 'row-button__text' : undefined}>Δείτε το αρχικό φύλλο οδηγιών</span>
+          {greenCards && <span className="reader-toggle__indicator" aria-hidden="true" />}
+        </span>
+      </summary>
       <ReaderFold>
         <div className="reader-source__text">{excerpt}</div>
       </ReaderFold>
@@ -27,19 +32,22 @@ function SourcePanel({ text, heading }: { text: string; heading?: string }) {
   )
 }
 
-function ReaderAccordion({ level, title, icon, children }: {
+function ReaderAccordion({ level, title, icon, greenCards, children }: {
   level: 'chapter' | 'unit'
   title: string
   icon: ReaderIconName
+  greenCards: boolean
   children: ReactNode
 }) {
   const Heading = level === 'chapter' ? 'h2' : 'h3'
+  const pictogram = <LeafletReaderIcon name={icon} />
   return (
     <details className={`reader-toggle reader-toggle--${level}`}>
-      <summary>
-        <Heading>
-          <LeafletReaderIcon name={icon} />
-          <span>{title}</span>
+      <summary className={greenCards ? 'row-button row-button--primary' : undefined}>
+        <Heading className={greenCards ? 'row-button__content' : undefined}>
+          {greenCards ? <span className="row-button__icon">{pictogram}</span> : pictogram}
+          <span className={greenCards ? 'row-button__text' : undefined}>{title}</span>
+          {greenCards && <span className="reader-toggle__indicator" aria-hidden="true" />}
         </Heading>
       </summary>
       <ReaderFold>
@@ -80,35 +88,36 @@ function LeafletBlock({ block, illustrated }: { block: ReaderBlock; illustrated:
   return <div>{block.rows.map((row, index) => <LeafletRow key={index} row={row} as="p" illustrated={illustrated} />)}</div>
 }
 
-function LeafletUnit({ unit }: { unit: ReaderUnit }) {
+function LeafletUnit({ unit, greenCards }: { unit: ReaderUnit; greenCards: boolean }) {
   return (
     <article id={unit.id} className="reader-unit">
-      <ReaderAccordion level="unit" title={unit.question ?? unit.title} icon={unit.icon}>
-        <LeafletUnitContent unit={unit} />
+      <ReaderAccordion level="unit" title={unit.question ?? unit.title} icon={unit.icon} greenCards={greenCards}>
+        <LeafletUnitContent unit={unit} greenCards={greenCards} />
       </ReaderAccordion>
     </article>
   )
 }
 
-function LeafletUnitContent({ unit, illustrated = true, includeSource = true }: {
+function LeafletUnitContent({ unit, illustrated = true, includeSource = true, greenCards = false }: {
   unit: ReaderUnit
   illustrated?: boolean
   includeSource?: boolean
+  greenCards?: boolean
 }) {
   return (
     <>
       {unit.blocks.map((block, index) => <LeafletBlock key={index} block={block} illustrated={illustrated} />)}
-      {includeSource && <SourcePanel text={unit.source} heading={unit.title} />}
+      {includeSource && <SourcePanel text={unit.source} heading={unit.title} greenCards={greenCards} />}
     </>
   )
 }
 
-function LeafletChapter({ chapter, children }: { chapter: ReaderChapter; children?: ReactNode }) {
+function LeafletChapter({ chapter, greenCards, children }: { chapter: ReaderChapter; greenCards: boolean; children?: ReactNode }) {
   return (
     <section id={chapter.id} className="reader-chapter">
-      <ReaderAccordion level="chapter" title={chapter.title} icon={chapter.icon}>
+      <ReaderAccordion level="chapter" title={chapter.title} icon={chapter.icon} greenCards={greenCards}>
         {children}
-        {chapter.units.map((unit) => <LeafletUnit key={unit.id} unit={unit} />)}
+        {chapter.units.map((unit) => <LeafletUnit key={unit.id} unit={unit} greenCards={greenCards} />)}
       </ReaderAccordion>
     </section>
   )
@@ -124,9 +133,15 @@ export function LeafletDemoScreen({ barcode, regimen, view, children }: {
 }) {
   const [result, setResult] = useState<LoadedDemo | 'missing' | 'error' | null>(null)
   const back = useRef<HTMLButtonElement>(null)
+  const loaded = result && typeof result === 'object' ? result : null
+  const greenCards = view === 'easy-read'
+  const usesEasyInteraction = Boolean(loaded) && view === 'easy-interaction'
 
   useEffect(() => {
     back.current?.focus({ preventScroll: true })
+  }, [barcode, usesEasyInteraction])
+
+  useEffect(() => {
     let cancelled = false
     async function load() {
       try {
@@ -140,17 +155,7 @@ export function LeafletDemoScreen({ barcode, regimen, view, children }: {
     return () => { cancelled = true }
   }, [barcode])
 
-  const loaded = result && typeof result === 'object' ? result : null
-  const header = (
-    <header className="leaflet-reader__header">
-      <div className="leaflet-reader__brand">
-        <b>ClearMed</b>
-        <button ref={back} type="button" onClick={navigateBack} aria-label="Πίσω">
-          <Icon name="back" size={22} />
-        </button>
-      </div>
-    </header>
-  )
+  const header = { onBack: navigateBack, backRef: back }
   const medicineHeading = loaded && (
     <>
       <h1>{loaded.details.brand} {strengthLabel(loaded.details.strength)}</h1>
@@ -176,23 +181,20 @@ export function LeafletDemoScreen({ barcode, regimen, view, children }: {
       <EasyInteractionView
         key={barcode}
         sections={sections}
+        fixedHeader={header}
         introduction={
-          <>
-            {header}
-            <div className="ei-medicine">
-              <small>ΠΡΟΣΒΑΣΙΜΟΣ ΟΔΗΓΟΣ</small>
-              {medicineHeading}
-            </div>
-          </>
+          <div className="ei-medicine">
+            <small>ΠΡΟΣΒΑΣΙΜΟΣ ΟΔΗΓΟΣ</small>
+            {medicineHeading}
+          </div>
         }
       />
     )
   }
 
   return (
-    <MobileShell>
+    <MobileShell header={header}>
       <div className="leaflet-reader" data-icf-mode={view}>
-        {header}
         <div className="leaflet-reader__layout">
           {!result && <p role="status">Φόρτωση φύλλου οδηγιών…</p>}
           {result === 'missing' && <p role="alert">Δεν υπάρχει δοκιμαστικό φύλλο οδηγιών για αυτόν τον κωδικό.</p>}
@@ -204,7 +206,7 @@ export function LeafletDemoScreen({ barcode, regimen, view, children }: {
                 {medicineHeading}
               </div>
               {loaded.chapters.map((chapter) => (
-                <LeafletChapter key={chapter.id} chapter={chapter}>
+                <LeafletChapter key={chapter.id} chapter={chapter} greenCards={greenCards}>
                   {chapter.id === 'ch3' && (
                     <section className="reader-regimen" aria-labelledby="reader-regimen-title">
                       <h3 id="reader-regimen-title">{regimenTitle}</h3>
@@ -213,7 +215,7 @@ export function LeafletDemoScreen({ barcode, regimen, view, children }: {
                   )}
                 </LeafletChapter>
               ))}
-              <SourcePanel text={loaded.source} />
+              <SourcePanel text={loaded.source} greenCards={greenCards} />
             </>
           )}
           {children}

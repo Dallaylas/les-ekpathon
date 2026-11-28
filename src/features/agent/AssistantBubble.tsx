@@ -11,6 +11,7 @@ import { useSettings } from '../settings/settingsStore'
 import { AssistantLog, ConfirmButtons, MUTE_LABEL, STOP_LABEL } from './AssistantParts'
 import { BUBBLE_STYLE, LONG_PRESS_MS, STATE_LABELS, bubbleState, createIdlePulse, panelView } from './bubbleLayout'
 import { setMicListening } from './micStatus'
+import type { ReplyStyle } from './relayClient'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
 import './agent.css'
 import './bubble.css'
@@ -23,15 +24,15 @@ import './bubble.css'
  * panel over at most the lower half of the screen; a long press toggles
  * mute. Hidden (microphone closed) while `hidden`, e.g. on the full-page assistant.
  */
-export function AssistantBubble({ hidden }: { hidden: boolean }) {
+export function AssistantBubble({ hidden, style = 'short' }: { hidden: boolean; medicineId?: string | null; style?: ReplyStyle }) {
   const host = useOverlayHost()
   const [open, setOpen] = useState(false)
-  // Short replies that point to the screen; the user can see it. No microphone without a screen to draw on.
   const settings = useSettings()
+  // medicineId and greet (main) are not passed on yet: useAssistantCall does not take them on main either.
   const call = useAssistantCall({
     enabled: !hidden && host !== null,
-    style: 'short',
-    // "Φωνητικός έλεγχος παντού": spoken sentences act on the screen.
+    style,
+    // "Φωνητικός έλεγχος παντού": spoken sentences act on the screen (short replies only).
     voiceControl: voiceControlOn(settings),
     onClose: () => setOpen(false),
   })

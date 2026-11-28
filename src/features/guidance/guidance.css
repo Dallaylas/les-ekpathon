@@ -332,7 +332,7 @@
   border-radius: 999px;
   padding: 8px 14px;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 

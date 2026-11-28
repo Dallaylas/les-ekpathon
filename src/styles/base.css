@@ -15,6 +15,7 @@ body {
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-base);
+  font-weight: var(--weight-regular);
   line-height: var(--leading);
   word-spacing: var(--word-spacing);
   -webkit-font-smoothing: antialiased;

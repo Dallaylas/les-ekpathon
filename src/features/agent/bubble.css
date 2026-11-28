@@ -17,8 +17,9 @@
    Every animation here is decoration, at most one cycle per second, and is
    switched off under prefers-reduced-motion (see the end of this file). */
 .assistant-dot {
-  --assistant-blue: #1565c0;
-  --assistant-glow: rgb(21 101 192 / 0.35);
+  --assistant-fill: light-dark(#1565c0, var(--color-fill));
+  --assistant-glow: light-dark(rgb(21 101 192 / 0.35), color-mix(in srgb, var(--color-primary) 40%, transparent));
+  --assistant-hover-glow: light-dark(rgb(21 101 192 / 0.45), color-mix(in srgb, var(--color-primary) 55%, transparent));
   position: absolute;
   right: var(--bubble-inset, 12px);
   bottom: var(--bubble-inset, 12px);
@@ -27,11 +28,11 @@
   width: max(var(--bubble-size, 56px), 3.5rem);
   height: max(var(--bubble-size, 56px), 3.5rem);
   padding: 0;
-  background: var(--assistant-blue);
-  color: #fff;
-  border: 3px solid #fff;
+  background: var(--assistant-fill);
+  color: light-dark(#fff, var(--color-on-fill));
+  border: 3px solid var(--color-surface);
   border-radius: 50%;
-  box-shadow: 0 0 0 4px var(--assistant-glow), 0 4px 14px rgb(21 101 192 / 0.35);
+  box-shadow: 0 0 0 4px var(--assistant-glow), 0 4px 14px var(--assistant-glow);
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
@@ -41,7 +42,7 @@
 /* Hover and focus: a larger, brighter glow (focus also keeps its outline). */
 .assistant-dot:hover,
 .assistant-dot:focus-visible {
-  box-shadow: 0 0 0 7px rgb(21 101 192 / 0.45), 0 6px 18px rgb(21 101 192 / 0.45);
+  box-shadow: 0 0 0 7px var(--assistant-hover-glow), 0 6px 18px var(--assistant-hover-glow);
 }
 .assistant-dot:focus-visible {
   outline: 3px solid var(--color-focus);
@@ -67,13 +68,13 @@
 }
 
 .assistant-dot--speaking {
-  background: #0d47a1;
+  background: light-dark(#0d47a1, var(--color-fill-hover));
 }
 /* Muted: grey, crossed mic, no ring. */
 .assistant-dot--muted {
-  background: #e0e0e0;
-  color: #424242;
-  border-color: #fff;
+  background: light-dark(#e0e0e0, var(--color-control));
+  color: light-dark(#424242, var(--color-text-muted));
+  border-color: light-dark(#fff, var(--color-border));
   box-shadow: 0 3px 10px rgb(0 0 0 / 0.2);
 }
 
@@ -81,7 +82,7 @@
 .assistant-ring {
   position: absolute;
   inset: -7px;
-  border: 3px solid #43a047;
+  border: 3px solid light-dark(#43a047, var(--color-primary));
   border-radius: 50%;
   pointer-events: none;
   animation: assistant-ring 1.6s ease-in-out infinite;
@@ -108,9 +109,9 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: #fff;
-  color: #0d47a1;
-  border: 2px solid #1565c0;
+  background: var(--color-surface);
+  color: light-dark(#0d47a1, var(--color-primary));
+  border: 2px solid light-dark(#1565c0, var(--color-primary));
   border-radius: 999px;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
   font-size: var(--text-sm);
@@ -118,12 +119,12 @@
   pointer-events: none;
 }
 .assistant-label--listening {
-  color: #1b5e20;
-  border-color: #43a047;
+  color: light-dark(#1b5e20, var(--color-primary));
+  border-color: light-dark(#43a047, var(--color-primary));
 }
 .assistant-label--muted {
-  color: #424242;
-  border-color: #9e9e9e;
+  color: light-dark(#424242, var(--color-text-muted));
+  border-color: light-dark(#9e9e9e, var(--color-border));
 }
 
 /* Thinking: three dots in sequence. */
@@ -201,7 +202,7 @@
   max-height: var(--bubble-panel-max, 50%);
   padding: var(--space-3);
   background: var(--color-bg);
-  border-top: 3px solid #1b5e20;
+  border-top: 3px solid light-dark(#1b5e20, var(--color-primary));
   border-radius: 20px 20px 0 0;
   box-shadow: 0 -6px 18px rgb(0 0 0 / 0.18);
   /* At large text sizes the panel scrolls rather than clipping its controls. */
@@ -239,10 +240,10 @@
 }
 .assistant-panel__status--thinking,
 .assistant-panel__status--speaking {
-  color: #0d47a1;
+  color: light-dark(#0d47a1, var(--color-primary));
 }
 .assistant-panel__status--listening {
-  color: #1b5e20;
+  color: light-dark(#1b5e20, var(--color-primary));
 }
 
 .assistant-panel .agent__log {
@@ -348,10 +349,10 @@
 .assistant-panel__ask {
   flex: none;
   padding: var(--space-2) var(--space-3);
-  background: #ebf6e2;
-  border: 2px solid #2e7d32;
+  background: light-dark(#ebf6e2, var(--color-fill-soft));
+  border: 2px solid light-dark(#2e7d32, var(--color-primary));
   border-radius: 12px;
-  color: #1b5e20;
+  color: light-dark(#1b5e20, var(--color-primary));
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
 }
@@ -374,8 +375,8 @@
   top: -10px;
   right: 10px;
   padding: 0 6px;
-  background: #1b5e20;
-  color: #fff;
+  background: light-dark(#1b5e20, var(--color-fill));
+  color: light-dark(#fff, var(--color-on-fill));
   border-radius: 999px;
   font-size: 0.75rem;
   line-height: 1.5;

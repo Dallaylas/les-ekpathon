@@ -47,10 +47,13 @@ test('each switch writes its setting, and the shown state follows at once', () =
   }
   settings = { ...settings, ...textSizePatch('gigantic') }
   assert.equal(textSizeState(settings, noNeeds), 'gigantic')
-  assert.equal(flip('highContrast', true), true)
-  assert.equal(settings.highContrast, true)
+  settings = { ...settings, highContrast: true, readerView: 'enhanced-visibility' }
   assert.equal(flip('easyRead', true), true)
   assert.equal(settings.easyRead, true)
+  // "Υψηλή αντίθεση" is its own switch (first launch and Ρυθμίσεις): easy reading leaves it as it is.
+  assert.equal(settings.highContrast, true)
+  assert.equal(flip('highContrast', false), false)
+  assert.equal(settings.highContrast, false)
   assert.equal(flip('simpleCard', true), true)
   assert.equal(settings.cardMode, 'simple')
   assert.equal(flip('simpleCard', false), false)
@@ -73,7 +76,7 @@ test('text size: an explicit choice wins; unset follows the profile (vision 2: l
   assert.deepEqual(rootAttributes({ ...base, textSize: 'normal' }, { needs: { vision: 3 } }).textSize, 'normal')
 })
 
-test('high contrast is its own switch', () => {
+test('stored contrast preferences are applied independently of text size', () => {
   assert.deepEqual(rootAttributes({ ...base, highContrast: true }, noNeeds), { needVision: 0, textSize: 'normal', highContrast: true })
   // Unset text size keeps the profile's suggestion: vision 3 is gigantic.
   assert.deepEqual(rootAttributes({ ...base, highContrast: false }, { needs: { vision: 3 } }), {
@@ -98,7 +101,6 @@ test('voice help off sets assistantMode to off and keeps the first-launch sight 
 test('unset switches show what the profile does today', () => {
   const states = switchStates(base, { needs: { vision: 3, comprehension: 2 } })
   assert.equal(textSizeState(base, { needs: { vision: 3, comprehension: 2 } }), 'gigantic')
-  assert.equal(states.highContrast, true)
   assert.equal(states.simpleCard, true)
   assert.equal(states.easyRead, false)
   assert.equal(states.voice, false)

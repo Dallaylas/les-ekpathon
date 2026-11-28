@@ -1,6 +1,6 @@
 .leaflet-reader {
   color: var(--color-text);
-  font: 1.25rem/1.7 var(--font-body);
+  font: var(--weight-regular) 1.25rem/1.7 var(--font-body);
   overflow-wrap: break-word;
   -webkit-font-smoothing: auto;
 }
@@ -13,37 +13,6 @@
 .leaflet-reader :is(button, summary, a):focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 4px;
-}
-
-.leaflet-reader__header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: calc(var(--space-3) + var(--safe-top)) var(--space-4) var(--space-3);
-}
-
-.leaflet-reader__brand {
-  position: relative;
-  max-width: 100%;
-  padding-inline-end: calc(var(--target-min) + var(--tap-gap));
-  font-size: 1.625rem;
-  color: var(--color-primary);
-}
-
-.leaflet-reader__brand button {
-  position: absolute;
-  inset-block-start: calc((100% - var(--target-min)) / 2);
-  inset-inline-end: 0;
-  display: grid;
-  place-items: center;
-  width: var(--target-min);
-  height: var(--target-min);
-  background: var(--color-control);
-  border: 1px solid var(--color-primary);
-  box-shadow: var(--shadow-card);
-  border-radius: 9px;
-  cursor: pointer;
 }
 
 .leaflet-reader__layout {
@@ -80,19 +49,19 @@
 
 .reader-toggle > summary::-webkit-details-marker { display: none; }
 
-.reader-toggle > summary::after {
+.reader-toggle > summary:not(.row-button)::after {
   content: '+';
   flex-shrink: 0;
 }
 
-.reader-toggle[open] > summary::after { content: '−'; }
+.reader-toggle[open] > summary:not(.row-button)::after { content: '−'; }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-need-attention]) .leaflet-reader :is(.reader-toggle > summary, .reader-source > summary, .leaflet-reader__brand button) {
+  :root:not([data-need-attention]) .leaflet-reader :is(.reader-toggle, .reader-source) > summary:not(.row-button) {
     transition: transform 160ms ease-out, filter 160ms ease-out;
   }
 
-  :root:not([data-need-attention]) .leaflet-reader :is(.reader-toggle > summary, .reader-source > summary, .leaflet-reader__brand button):active {
+  :root:not([data-need-attention]) .leaflet-reader :is(.reader-toggle, .reader-source) > summary:not(.row-button):active {
     transform: translateY(1px) scale(0.99);
     filter: blur(0.5px);
   }
@@ -109,22 +78,22 @@
 
 .reader-toggle > summary { gap: 1rem; }
 
-.reader-toggle > summary::after {
+.reader-toggle > summary:not(.row-button)::after {
   color: var(--color-primary);
   font-size: 1.75rem;
 }
 
-.leaflet-reader :is(.reader-toggle, .reader-source) > summary:focus-visible {
+.leaflet-reader :is(.reader-toggle, .reader-source) > summary:not(.row-button):focus-visible {
   outline-offset: -4px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .leaflet-reader :is(.reader-toggle, .reader-source) > summary:hover {
+  .leaflet-reader :is(.reader-toggle, .reader-source) > summary:not(.row-button):hover {
     box-shadow: inset 0 0 0 2px var(--color-primary);
   }
 }
 
-.reader-toggle--chapter > summary {
+.reader-toggle--chapter > summary:not(.row-button) {
   min-height: 5.25rem;
   padding: 1.25rem 1rem;
   background: var(--color-fill-soft);
@@ -148,13 +117,13 @@
   line-height: 1.4;
 }
 
-.reader-toggle > summary svg,
+.reader-toggle > summary:not(.row-button) svg,
 .reader-row__icon {
   border: 3px solid var(--color-text);
   background: var(--color-surface);
 }
 
-.reader-toggle > summary svg {
+.reader-toggle > summary:not(.row-button) svg {
   padding: 0.3125rem;
   border-radius: 12px;
   stroke: var(--color-text);
@@ -170,7 +139,7 @@
   height: 2.5rem;
 }
 
-#ch4 .reader-toggle h3 svg {
+#ch4 .reader-toggle > summary:not(.row-button) h3 svg {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0.1875rem;
@@ -204,7 +173,7 @@
   box-shadow: var(--shadow-card);
 }
 
-.reader-toggle--unit > summary {
+.reader-toggle--unit > summary:not(.row-button) {
   min-height: var(--target-min);
   padding: 1.125rem 1.25rem;
   background: var(--color-primary-soft);
@@ -296,12 +265,12 @@
   box-shadow: var(--shadow-card);
 }
 
-.reader-source > summary {
+.reader-source > summary:not(.row-button) {
   min-height: max(2.75rem, var(--target-min) - 0.25rem);
   padding: 0.8125rem 1rem;
   cursor: pointer;
   text-align: center;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .reader-source__text {
@@ -354,4 +323,38 @@
 }
 :root[data-text-size='gigantic'] .reader-frequency {
   margin-top: var(--space-4);
+}
+
+.leaflet-reader[data-icf-mode='easy-read'] :is(.reader-chapter, .reader-unit, .reader-source) {
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.reader-source > summary.row-button {
+  list-style: none;
+  font-weight: var(--weight-bold);
+}
+.reader-source > summary.row-button::-webkit-details-marker { display: none; }
+
+.reader-toggle .row-button__icon svg {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+
+.reader-toggle__indicator {
+  flex: 0 0 1.5rem;
+  color: var(--color-primary);
+  font-size: 1.5rem;
+  line-height: 1;
+  text-align: center;
+}
+.reader-toggle__indicator::before { content: '+'; }
+details[open] > summary .reader-toggle__indicator::before { content: '−'; }
+
+:root[data-need-attention] .leaflet-reader summary.row-button:hover::before,
+:root[data-need-attention] .leaflet-reader summary.row-button:hover::after,
+:root[data-need-attention] .leaflet-reader summary.row-button:hover .row-button__content {
+  transform: none;
 }

@@ -1,7 +1,7 @@
 import { test, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { contrastValue, rootAttributes, switchStates } from '../src/features/settings/settingsList.ts'
+import { contrastValue, readerViewPatch, rootAttributes } from '../src/features/settings/settingsList.ts'
 import type { AppSettings } from '../src/features/settings/settingsStore.ts'
 import { applyHighContrastToDocument, isHighContrastActive } from '../src/lib/highContrast.ts'
 import { applyTextSize } from '../src/lib/rootFlags.ts'
@@ -28,31 +28,41 @@ afterEach(() => {
   delete (globalThis as Record<string, unknown>).document
 })
 
-test('an explicit "off" wins over a vision-3 profile, in what is shown and what is applied', () => {
+test('an explicit "off" wins over a vision-3 profile', () => {
   const off = { ...base, highContrast: false }
-  assert.equal(switchStates(off, vision3).highContrast, false)
   assert.equal(rootAttributes(off, vision3).highContrast, false)
   assert.equal(rootAttributes(off, vision3).needVision, 0, 'no vision-3 contrast through the profile either')
   assert.equal(contrastValue(off, vision3, null), false)
   // Unset: the profile's suggestion, as before.
-  assert.equal(switchStates(base, vision3).highContrast, true)
   assert.equal(contrastValue(base, vision3, null), true)
   assert.equal(contrastValue({ ...base, highContrast: true }, none, null), true)
 })
 
-test('the instructions view may turn contrast on, but never while the switch is off', () => {
-  assert.equal(contrastValue(base, none, 'enhanced-visibility'), true, 'switch unset: the view may')
+test('the instructions view can turn contrast on unless a saved preference takes precedence', () => {
+  assert.equal(contrastValue(base, none, 'enhanced-visibility'), true)
   assert.equal(contrastValue({ ...base, highContrast: false }, none, 'enhanced-visibility'), false)
   assert.equal(contrastValue({ ...base, highContrast: false }, vision3, 'enhanced-visibility'), false)
-  assert.equal(contrastValue({ ...base, highContrast: true }, none, 'easy-read'), true, 'switch on: always on')
+  assert.equal(contrastValue({ ...base, highContrast: true }, none, 'easy-read'), true)
 })
 
-test('opening a medicine in the enhanced-visibility view with the switch off adds no data-high-contrast', () => {
+test('opening a medicine in the enhanced-visibility view with contrast explicitly off adds no data-high-contrast', () => {
   const { attrs, classes } = fakeDocument()
   applyHighContrastToDocument(contrastValue({ ...base, highContrast: false }, none, 'enhanced-visibility'))
   assert.equal(attrs.has('data-high-contrast'), false)
   assert.equal(classes.has('hc-enabled'), false)
   assert.equal(isHighContrastActive(), false)
+})
+
+test('choosing a viewing mode controls global contrast until it is reset to automatic', () => {
+  const selected = { ...base, highContrast: false, ...readerViewPatch('enhanced-visibility') }
+  assert.equal(selected.readerView, 'enhanced-visibility')
+  assert.equal(contrastValue(selected, none, null), true)
+  const easyRead = { ...selected, ...readerViewPatch('easy-read') }
+  assert.equal(contrastValue(easyRead, vision3, null), false)
+  const automatic = { ...easyRead, ...readerViewPatch() }
+  assert.equal(automatic.readerView, undefined)
+  assert.equal(contrastValue(automatic, none, null), false)
+  assert.equal(contrastValue(automatic, vision3, null), true)
 })
 
 test('changing the text size while high contrast is on leaves data-high-contrast set', () => {

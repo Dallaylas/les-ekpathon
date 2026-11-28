@@ -6,6 +6,7 @@
  * stay in px.
  */
 :root {
+  color-scheme: light;
   /* Typography */
   --font-body: 'Atkinson Hyperlegible', 'Noto Sans', system-ui, 'Segoe UI', Arial, sans-serif;
   --text-sm: 1rem;       /* 16px at 100%: smallest size used */
@@ -17,6 +18,7 @@
   --leading-tight: 1.25;
   --word-spacing: normal;
   --weight-regular: 400;
+  --weight-semibold: 600;
   --weight-bold: 700;
 
   /* Colour: light green.
@@ -148,25 +150,28 @@
 }
 /* High contrast uses the same component geometry and profile settings. */
 :root[data-high-contrast='true'] {
+  color-scheme: dark;
+  --weight-regular: var(--weight-bold);
+  --weight-semibold: var(--weight-bold);
   --color-bg: #000000;
-  --color-surface: #0a0a0a;
+  --color-surface: #080808;
   --color-surface-muted: #000000;
   --color-text: #ffffff;
   --color-text-muted: #f5f5f5;
   --color-border: #ffffff;
-  --color-border-strong: #bef264;
-  --color-fill: #bef264;
-  --color-fill-hover: #a3e635;
+  --color-border-strong: var(--color-primary);
+  --color-fill: var(--color-primary);
+  --color-fill-hover: #9dff61;
   --color-on-fill: #000000;
-  --color-primary: #bef264;
+  --color-primary: #63ff28;
   --color-control: #111111;
-  --color-primary-soft: #131c08;
-  --color-fill-soft: #1a260a;
-  --color-focus: #38bdf8;
-  --color-danger: #bef264;
-  --color-danger-soft: #0f1705;
+  --color-primary-soft: #0e2107;
+  --color-fill-soft: #19420b;
+  --color-focus: var(--color-primary);
+  --color-danger: #ff8f9a;
+  --color-danger-soft: #290710;
   --color-on-danger: #000000;
-  --color-success: #bef264;
+  --color-success: var(--color-primary);
   --border-width: 3px;
   --shadow-control: none;
   --shadow-card: none;
@@ -181,10 +186,14 @@
   word-spacing: 0.06em;
 }
 
-:root[data-high-contrast='true'] :is(.guidance-card, .panel, .my-med) {
+:root[data-high-contrast='true'] :is(.guidance-card, .panel, .row-button) {
   background: var(--color-surface);
   border-color: var(--color-border);
   border-width: var(--border-width);
+}
+
+:root[data-high-contrast='true'] .row-button {
+  border: 1px solid var(--color-border-strong);
 }
 
 :root[data-high-contrast='true'] :is(.instructions, .safety-zone__list, .reader-frequency) li {

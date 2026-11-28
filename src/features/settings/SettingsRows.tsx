@@ -1,6 +1,7 @@
 import { useId, type KeyboardEvent } from 'react'
 import { TEXT_SIZES, TEXT_SIZE_ROW } from './settingsList'
 import type { TextSize } from './settingsStore'
+import '../../components/ui/rowButton.css'
 import './settings.css'
 
 /** The state in words, beside the switch, so it never depends on colour alone. */
@@ -29,7 +30,8 @@ export interface SwitchRowProps {
 export function SwitchRow({ label, hint, on, onChange, onFocus, emoji, image, voiceId }: SwitchRowProps) {
   const id = useId()
   return (
-    <label className={`switch-row${image ? ' switch-row--image' : ''}`} htmlFor={id}>
+    <label className={`row-button switch-row${image ? ' switch-row--image' : ''}`} htmlFor={id}>
+      <span className="row-button__content">
       <span className="switch-row__text">
         <span className="switch-row__label">
           {emoji && (
@@ -66,6 +68,7 @@ export function SwitchRow({ label, hint, on, onChange, onFocus, emoji, image, vo
         <span className={`switch-row__state${on ? ' switch-row__state--on' : ''}`} aria-hidden="true">
           {on ? ON_TEXT : OFF_TEXT}
         </span>
+      </span>
       </span>
     </label>
   )
@@ -106,17 +109,19 @@ export function TextSizeRow({ value, onChange, onFocus }: { value: TextSize; onC
               role="radio"
               aria-checked={checked}
               tabIndex={checked ? 0 : -1}
-              className="size-option"
+              className="row-button size-option"
               data-voice-id={`text-size-${option.id}`}
               data-voice-label={`${TEXT_SIZE_ROW.label} ${option.label}`}
               onClick={() => onChange(option.id)}
               onFocus={() => onFocus?.(option.id)}
               onKeyDown={(e) => onKeyDown(e, index)}
             >
-              <span className="size-option__check" aria-hidden="true">
-                {checked ? '✓' : ''}
+              <span className="row-button__content">
+                <span className="size-option__check" aria-hidden="true">
+                  {checked ? '✓' : ''}
+                </span>
+                <span className={`size-option__label size-option__label--${option.id}`}>{option.label}</span>
               </span>
-              <span className={`size-option__label size-option__label--${option.id}`}>{option.label}</span>
             </button>
           )
         })}

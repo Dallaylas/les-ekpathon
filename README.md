@@ -1,4 +1,4 @@
-# ClearMed ICF
+# Medor
 
 Greek-language mobile web app: scan the barcode on a medicine's box, enter the prescribed dosage, and get an on-screen personalized guidance card built from the official Greek patient leaflet, adapted to the user's functioning profile (ICF).
 

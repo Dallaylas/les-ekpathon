@@ -30,7 +30,7 @@ test('the scan page is a full screen route, and the bubble has no scanner of its
   assert.match(screen, /<AssistantScan/)
   assert.match(screen, /navigateBack\(\)/, 'back to the assistant after the scan')
   // AssistantScan is a whole MobileShell page with the camera.
-  assert.match(readFileSync('src/features/agent/AssistantParts.tsx', 'utf8'), /<MobileShell scroll=\{false\} header=\{<TopBar title="Σάρωση barcode"/)
+  assert.match(readFileSync('src/features/agent/AssistantParts.tsx', 'utf8'), /<MobileShell header=\{\{ title: 'Σάρωση barcode'/)
 
   const bubble = readFileSync('src/features/agent/AssistantBubble.tsx', 'utf8')
   assert.ok(!/<ScanPage/.test(bubble), 'no small scanner in the panel')

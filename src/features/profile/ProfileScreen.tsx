@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { TopBar } from '../../components/layout/TopBar'
 import { Button } from '../../components/ui/Button'
 import { speaker } from '../../lib/speech'
 import { navigate, navigateBack } from '../../routing/useRoute'
@@ -17,6 +16,7 @@ import {
   TEXT_SIZES,
   TEXT_SIZE_ROW,
   deleteAllData,
+  readerViewPatch,
   switchPatch,
   switchStates,
   textSizePatch,
@@ -27,6 +27,7 @@ import type { TextSize } from '../settings/settingsStore'
 import { settingsStore, updateSettings, useSettings } from '../settings/settingsStore'
 import { SwitchRow, TextSizeRow } from '../settings/SettingsRows'
 import { profileStore } from './profileStore'
+import '../../components/ui/rowButton.css'
 import '../settings/settings.css'
 
 /**
@@ -70,12 +71,12 @@ export function ProfileScreen({ profile, readerView }: { profile: Profile; reade
   }
 
   return (
-    <MobileShell header={<TopBar title="Ρυθμίσεις" onBack={navigateBack} headingRef={headingRef} />}>
+    <MobileShell header={{ title: 'Ρυθμίσεις', onBack: navigateBack, headingRef }}>
       <div className="screen settings-screen">
         <ViewPicker
           view={readerView}
-          onSelect={(view) => updateSettings({ readerView: view })}
-          onReset={settings.readerView ? () => updateSettings({ readerView: undefined }) : undefined}
+          onSelect={(view) => updateSettings(readerViewPatch(view))}
+          onReset={settings.readerView || settings.highContrast !== undefined ? () => updateSettings(readerViewPatch()) : undefined}
         />
         <ul className="switch-list">
           {SETTINGS_ORDER.map((id) => {

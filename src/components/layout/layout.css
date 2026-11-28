@@ -9,7 +9,7 @@
   margin: 0 auto;
   /* clip, not hidden: scrollIntoView can scroll a hidden box and push the bars off screen. */
   overflow: clip;
-  background: var(--color-bg);
+  background: var(--phone-background, var(--color-bg));
 }
 
 /* Wider screens: show the app as a phone in the middle of the page. */
@@ -79,37 +79,6 @@
   transform: none;
 }
 
-/* ---- Top bar ---- */
-.top-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex: none;
-  min-height: 4rem;
-  padding: calc(var(--space-2) + var(--safe-top)) var(--space-3) var(--space-2);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.top-bar--plain {
-  padding-left: var(--space-4);
-}
-
-.top-bar__title {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-lg);
-  overflow-wrap: break-word;
-}
-.top-bar__title:focus {
-  outline: none;
-}
-
-.top-bar__actions {
-  display: flex;
-  gap: var(--space-1);
-}
-
 /* ---- Bottom bar (main action) ---- */
 .bottom-bar {
   flex: none;
@@ -125,6 +94,17 @@
 }
 
 /* ---- Screen content ---- */
+.phone__title {
+  flex: none;
+  padding: var(--space-2) var(--space-4) 0;
+  font-size: var(--text-lg);
+  /* Whole words: a word breaks only if it is wider than the screen. */
+  overflow-wrap: break-word;
+}
+.phone__title:focus {
+  outline: none;
+}
+
 .screen {
   display: flex;
   flex-direction: column;
@@ -145,14 +125,16 @@
 /* ---- Wave header ---- */
 .wave-header {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
+  isolation: isolate;
+  display: grid;
+  /* Equal side columns keep the wordmark centred with or without controls. */
+  grid-template-columns: max(4rem, var(--target-min)) minmax(0, 1fr) max(4rem, var(--target-min));
   align-items: center;
   gap: var(--space-2);
   flex: none;
-  min-height: 4.5rem;
+  min-height: calc(max(4rem, var(--target-min)) + var(--space-2) + var(--space-5) + var(--safe-top));
   padding: calc(var(--space-2) + var(--safe-top)) var(--space-3) var(--space-5);
-  background: #f7fbf4;
+  background: linear-gradient(to bottom, var(--wave-header-surface, #f7fbf4) 60%, var(--phone-background, var(--color-bg)));
   overflow: hidden;
 }
 .wave-header__bg {
@@ -160,12 +142,14 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  mask-image: linear-gradient(to bottom, #000 85%, transparent);
 }
 .wave-header__outline {
-  filter: drop-shadow(0 1px 5px rgb(27 94 32 / 0.75));
+  filter: drop-shadow(0 1px 5px var(--wave-glow, rgb(27 94 32 / 0.75)));
 }
 .wave-header__back {
   position: relative;
+  grid-area: 1 / 1;
   display: grid;
   place-items: center;
   width: max(48px, var(--target-min));
@@ -185,55 +169,69 @@
   outline: 3px solid #2e7d32;
   outline-offset: 2px;
 }
-.wave-header__title {
-  position: relative;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
-.wave-header__title:focus {
-  outline: none;
-}
 .wave-header__brand {
+  position: relative;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  flex: 1 1 10rem;
-  min-width: 0;
-  font-size: 1.35em;
-  line-height: var(--leading-tight);
+  justify-content: center;
+  grid-area: 1 / 2;
 }
-.wave-header__brand img {
-  flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+.wave-header__logo {
+  position: relative;
+  width: min(8.5rem, 100%);
+  aspect-ratio: 75 / 26;
+  overflow: hidden;
+  mix-blend-mode: multiply;
+}
+.wave-header__logo img {
+  /* Frame the wordmark in the original artwork. */
+  position: absolute;
+  inset-block-start: -42.31%;
+  inset-inline-start: -7.33%;
+  width: 114.58%;
+  height: auto;
+  filter: brightness(1.025);
 }
 .wave-header__actions {
   position: relative;
   display: flex;
-  margin-left: auto;
+  justify-self: end;
+  grid-area: 1 / 3;
+}
+
+:root[data-high-contrast='true'] .wave-header {
+  --wave-upper-start: var(--color-fill-soft);
+  --wave-upper-end: var(--color-primary-soft);
+  --wave-lower-start: var(--color-primary-soft);
+  --wave-lower-end: var(--color-surface);
+  --wave-stroke: var(--color-primary);
+  --wave-glow: color-mix(in srgb, var(--color-primary) 60%, transparent);
+  --wave-header-surface: var(--color-bg);
+}
+:root[data-high-contrast='true'] .wave-header__back {
+  color: var(--color-primary);
+}
+:root[data-high-contrast='true'] .wave-header__back:hover {
+  background: var(--color-fill-soft);
+}
+:root[data-high-contrast='true'] .wave-header__logo {
+  mix-blend-mode: screen;
+}
+:root[data-high-contrast='true'] .wave-header__logo img {
+  filter: brightness(1.025) grayscale(1) invert(1) brightness(2);
 }
 
 /* Gigantic text: a short header, so the first medicine shows without
-   scrolling on a 390px phone. Less top and bottom padding, no fixed minimum
-   height, and the large title shares its row with the actions (a 10rem basis
-   was 280px here, which pushed the Profile button onto a second row). */
+   scrolling on a 390px phone: less top and bottom padding and no fixed
+   minimum height. The wordmark and its columns stay as designed. */
 :root[data-text-size='gigantic'] .wave-header {
   min-height: 0;
   padding: calc(var(--space-1) + var(--safe-top)) var(--space-3) var(--space-3);
   gap: var(--space-1);
 }
-:root[data-text-size='gigantic'] .wave-header__brand {
-  flex: 1 1 0;
-  /* Already 175%: one line on a 390px phone. */
-  font-size: 1em;
-}
-:root[data-text-size='gigantic'] .top-bar {
-  min-height: 0;
-  gap: var(--space-1);
-  padding: calc(var(--space-1) + var(--safe-top)) var(--space-2) var(--space-1);
-}
-/* Gigantic: the bar's title at body size (still 31.5px), so "Επιβεβαίωση
-   φαρμάκου" keeps whole words beside the back button at 320px. */
-:root[data-text-size='gigantic'] .top-bar__title {
+/* Gigantic: the screen title at body size (still 31.5px), so "Επιβεβαίωση
+   φαρμάκου" keeps whole words at 320px. */
+:root[data-text-size='gigantic'] .phone__title {
   font-size: var(--text-base);
 }

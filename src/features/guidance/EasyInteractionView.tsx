@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { MobileShell } from '../../components/layout/MobileShell'
+import { MobileShell, type ScreenHeader } from '../../components/layout/MobileShell'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import './easyInteraction.css'
@@ -17,7 +17,7 @@ export interface EasyInteractionSection {
 
 interface EasyInteractionProps {
   sections: readonly EasyInteractionSection[]
-  fixedHeader?: ReactNode
+  fixedHeader: ScreenHeader
   introduction: ReactNode
 }
 

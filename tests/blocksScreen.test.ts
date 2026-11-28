@@ -98,9 +98,11 @@ test('"Υψηλή αντίθεση" only turns high contrast on or off', () => {
 })
 
 test('rows are whole tap targets of at least 48px, with the state in words', () => {
-  assert.match(css, /\.switch-row\s*\{[^}]*min-height:\s*max\(48px/)
+  // The rows are Spilios' row-button: at least 4.75rem (76px) tall, never under the profile's target.
+  const rowCss = readFileSync('src/components/ui/rowButton.css', 'utf8')
+  assert.match(rowCss, /\.row-button\s*\{[^}]*min-height:\s*max\(4\.75rem, var\(--target-min\)\)/)
   assert.match(css, /\.size-option\s*\{[^}]*min-height:\s*max\(48px/)
-  assert.match(rowsTsx, /<label className=\{`switch-row/)
+  assert.match(rowsTsx, /<label className=\{`row-button switch-row/)
   assert.match(rowsTsx, /\{on \? ON_TEXT : OFF_TEXT\}/)
   assert.match(rowsTsx, /export const ON_TEXT = 'Ενεργό'/)
 })

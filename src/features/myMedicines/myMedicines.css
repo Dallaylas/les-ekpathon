@@ -5,110 +5,9 @@
   margin: 0;
   padding: var(--space-2) var(--space-4) var(--space-6);
   list-style: none;
-  background: #f6f8f4;
 }
 .my-meds > li + li {
-  border-top: 1px solid #dcefd0;
-}
-
-.my-med {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: max(4.75rem, var(--target-min));
-  padding: var(--space-3) 0;
-  background: transparent;
-  border: 0;
-  color: var(--color-text);
-  text-align: left;
-  cursor: pointer;
-}
-.my-med::before,
-.my-med::after {
-  content: '';
-  position: absolute;
-  inset: 2px 0;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: var(--radius-md);
-}
-.my-med::before {
-  box-shadow: var(--shadow-control);
-  opacity: 0.55;
-}
-.my-med::after {
-  background-image: var(--hover-highlight);
-  opacity: 0;
-}
-.my-med__content {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 1;
-  min-width: 0;
-}
-.my-med:focus-visible {
-  outline: 3px solid #2e7d32;
-  outline-offset: 2px;
-  border-radius: 12px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .my-med:hover::before {
-    box-shadow: var(--shadow-card);
-  }
-
-  .my-med:hover::after {
-    opacity: 1;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .my-med__content {
-    pointer-events: none;
-    transition: transform var(--hover-transition);
-  }
-
-  .my-med::before {
-    transition: transform var(--hover-transition), box-shadow var(--hover-transition);
-  }
-
-  .my-med::after {
-    transition: transform var(--hover-transition), opacity var(--hover-transition);
-  }
-
-  .my-med:hover::before,
-  .my-med:hover::after,
-  .my-med:hover .my-med__content {
-    transform: translateY(calc(-1 * var(--space-1))) scale(1.025);
-  }
-}
-
-.my-med__icon {
-  display: grid;
-  place-items: center;
-  width: max(48px, 2.25rem);
-  height: max(48px, 2.25rem);
-  flex: none;
-  background: #ebf6e2;
-  color: #1b5e20;
-  border-radius: 50%;
-}
-
-.my-med__text {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  gap: 4px;
-  line-height: var(--leading-tight);
-}
-
-.my-med__name {
-  font-size: 1.1em;
-  font-weight: var(--weight-bold);
+  border-top: 1px solid light-dark(#dcefd0, var(--color-border));
 }
 
 .my-med__meta {
@@ -128,20 +27,7 @@
   font-weight: var(--weight-bold);
 }
 
-.my-med__chevron {
-  flex: none;
-  color: #1b5e20;
-}
-
-/* Gigantic text: the decorative icon stays at 48px, so the name keeps the room. */
-:root[data-text-size='gigantic'] .my-med__icon {
-  width: 48px;
-  height: 48px;
-}
-:root[data-text-size='gigantic'] .my-med {
-  min-height: var(--target-min);
-  gap: var(--space-1);
-}
+/* Gigantic text: a little more width for the words. */
 :root[data-text-size='gigantic'] .my-meds {
   padding-inline: var(--space-3);
 }
@@ -154,26 +40,21 @@
   justify-content: center;
   gap: var(--space-4);
   flex: 1;
-  padding: var(--space-6) var(--space-5) 110px;
+  padding: var(--space-6) var(--space-4) 110px;
   text-align: center;
-  background: #f6f8f4;
 }
 .my-meds-empty__icon {
   display: grid;
   place-items: center;
   width: max(72px, 4.5rem);
   height: max(72px, 4.5rem);
-  background: #ebf6e2;
-  color: #1b5e20;
+  background: light-dark(#ebf6e2, var(--color-fill-soft));
+  color: light-dark(#1b5e20, var(--color-primary));
   border-radius: 50%;
 }
 .my-meds-empty__title {
   font-size: 1.3em;
 }
-.my-meds-empty__cta {
-  max-width: 22rem;
-}
-
 /* ---- Detail: answers and delete ---- */
 .answers {
   display: flex;

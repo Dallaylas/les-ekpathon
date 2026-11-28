@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { TopBar } from '../../components/layout/TopBar'
 import { Button } from '../../components/ui/Button'
+import { Icon } from '../../components/ui/Icon'
+import { RowButton } from '../../components/ui/RowButton'
 import {
   createCallListener,
   onceListener,
@@ -18,7 +19,7 @@ import { DebugPanel } from './DebugPanel'
 import { ECHO_TAIL_MS, isLikelyEcho } from '../agent/echo.ts'
 import { saveProfile } from '../profile/profileStore'
 import { settingsStore, updateSettings, useSettings, type TextSize } from '../settings/settingsStore'
-import { switchPatch, textSizePatch, textSizeState } from '../settings/settingsList'
+import { readerViewPatch, switchPatch, textSizePatch, textSizeState } from '../settings/settingsList'
 import { SwitchRow, TextSizeRow } from '../settings/SettingsRows'
 import { chooseOption } from './chooseClient'
 import { installFirstTouch, isUnlockOff, prepareForMicrophone, type SpeakHandlers } from './firstTouch'
@@ -45,6 +46,7 @@ import {
   micWanted,
   next,
   optionsFor,
+  onboardingHighContrast,
   profileFrom,
   questionFor,
   replyThenQuestion,
@@ -97,9 +99,13 @@ function speakWithEvents(text: string, handlers: SpeakHandlers) {
  * the model (/api/choose), and the browser applies only an option from the
  * screen's own list. Spoken text is exactly the visible text.
  */
-export function OnboardingScreen() {
+export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChange: (enabled: boolean) => void }) {
   const [flow, setFlow] = useState<FlowState>(INITIAL)
   const flowRef = useRef(flow)
+  const highContrast = onboardingHighContrast(flow)
+  useLayoutEffect(() => {
+    onHighContrastChange(highContrast)
+  }, [highContrast, onHighContrastChange])
   const [readBack, setReadBack] = useState('')
   const [tapAgain, setTapAgain] = useState(false)
   const speakerState = useSpeakerState()
@@ -194,8 +200,9 @@ export function OnboardingScreen() {
     updateSettings({
       assistantMode: state.assistantMode,
       describeScreen: state.describeScreen,
+      ...(onboardingHighContrast(state) ? readerViewPatch('enhanced-visibility') : {}),
       // The sight answer, kept for when voice help is switched off and on again in Settings.
-      ...(state.assistantMode !== 'off' ? { voiceMode: state.assistantMode } : {}),
+      ...(state.assistantMode !== 'off' ? { voiceMode: state.assistantMode, readerView: 'audio' } : {}),
       // Blind: the visual rows were not shown, so a choice made before going back does not count.
       ...(state.assistantMode === 'blind' ? { highContrast: undefined, textSize: undefined } : {}),
     })
@@ -332,12 +339,10 @@ export function OnboardingScreen() {
     return (
       <MobileShell
         key="blocks"
-        header={<TopBar title={BLOCKS_TITLE} onBack={back} headingRef={headingRef} />}
+        header={{ title: BLOCKS_TITLE, onBack: back, headingRef }}
         footer={
           <div className="bottom-bar">
-            <Button variant="primary" block className="onboarding-continue" onClick={finish}>
-              {CONTINUE}
-            </Button>
+            <RowButton className="row-button--primary" icon={<Icon name="arrowRight" />} title={CONTINUE} onClick={finish} />
           </div>
         }
       >
@@ -378,13 +383,6 @@ export function OnboardingScreen() {
     return (
       <MobileShell
         key="voice"
-        header={
-          <header className="top-bar top-bar--plain onboarding-voice__bar">
-            <h1 ref={headingRef} tabIndex={-1} className="onboarding-voice__title">
-              {VOICE_SCREEN.title}
-            </h1>
-          </header>
-        }
       >
         <div className="screen onboarding-question-screen onboarding-voice">
           {indicator}
@@ -395,18 +393,25 @@ export function OnboardingScreen() {
             </p>
           )}
           <div className="onboarding-voice__text">
+            <h1 ref={headingRef} tabIndex={-1} className="onboarding-voice__title">{VOICE_SCREEN.title}</h1>
             <p className="onboarding-voice__greeting">{VOICE_SCREEN.greeting}</p>
             <p className="onboarding-voice__question" id="voice-question">
               {VOICE_SCREEN.question}
             </p>
           </div>
           <div className="onboarding-voice__buttons" role="group" aria-labelledby="voice-question">
-            <button type="button" className="btn btn--block voice-choice voice-choice--yes" onClick={() => act({ type: 'voice-yes' })}>
-              {YES}
-            </button>
-            <button type="button" className="btn btn--block voice-choice voice-choice--no" onClick={() => act({ type: 'voice-no' })}>
-              {NO}
-            </button>
+            <RowButton
+              className="row-button--primary voice-choice--yes"
+              icon={<Icon name="mic" />}
+              title={YES}
+              onClick={() => act({ type: 'voice-yes' })}
+            />
+            <RowButton
+              className="voice-choice voice-choice--no"
+              icon={<Icon name="micOff" />}
+              title={NO}
+              onClick={() => act({ type: 'voice-no' })}
+            />
           </div>
           <p className="field-hint onboarding-voice__caption">{VOICE_SCREEN.caption}</p>
         </div>
@@ -426,12 +431,24 @@ export function OnboardingScreen() {
             { label: DESCRIBE_NO, hint: DESCRIBE_NO_HINT, onClick: () => act({ type: 'describe', yes: false }) },
           ]
 
+  const describing = flow.step === 'describe'
+  const question = QUESTIONS[flow.step]
+
   return (
-    <MobileShell key={flow.step} header={<TopBar title={QUESTIONS[flow.step]} onBack={back} headingRef={headingRef} />}>
+    <MobileShell
+      key={flow.step}
+      header={{ title: describing ? 'Περιγραφή οθόνης' : question, onBack: back, headingRef }}
+    >
       <div className="screen onboarding-question-screen">
         {indicator}
         {debugPanel}
-        <div className="mode-choice" role="group" aria-label={QUESTIONS[flow.step]}>
+        {describing && <p id="onboarding-describe-question">{question}</p>}
+        <div
+          className="mode-choice"
+          role="group"
+          aria-label={describing ? undefined : question}
+          aria-labelledby={describing ? 'onboarding-describe-question' : undefined}
+        >
           {choices.map((choice, i) => {
             const hintId = choice.hint ? `choice-hint-${flow.step}-${i}` : undefined
             return (

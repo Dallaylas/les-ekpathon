@@ -1,10 +1,16 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode, type Ref } from 'react'
+import { WaveHeader, type WaveHeaderProps } from './WaveHeader'
 import { registerOverlayHost } from './overlayHost'
 import './layout.css'
 
+export interface ScreenHeader extends WaveHeaderProps {
+  title?: string
+  headingRef?: Ref<HTMLHeadingElement>
+}
+
 interface MobileShellProps {
-  /** Optional fixed top app bar. */
-  header?: ReactNode
+  /** Screen title and optional controls for the fixed app bar. */
+  header?: ScreenHeader
   /** Optional bar pinned to the bottom (tab bar or main action). */
   footer?: ReactNode
   /** The body scrolls by default; pass false when a child handles its own scrolling. */
@@ -18,15 +24,19 @@ interface MobileShellProps {
  * Phone-screen frame: fixed top bar, body, optional bottom bar. Full screen
  * on a phone; a centred phone-sized frame on wider screens.
  */
-export function MobileShell({ header, footer, scroll = true, live = false, children }: MobileShellProps) {
+export function MobileShell({ header = {}, footer, scroll = true, live = false, children }: MobileShellProps) {
+  const { title, headingRef, ...controls } = header
+  const titleId = useId()
+
   return (
     <div className="phone">
       <a className="skip-link" href="#main">
         Μετάβαση στο περιεχόμενο
       </a>
-      {header}
+      <WaveHeader {...controls} />
+      {title && <h1 id={titleId} ref={headingRef} tabIndex={-1} className="phone__title">{title}</h1>}
       <div className="phone__middle">
-        <main id="main" className={`phone__body${scroll ? ' phone__body--scroll' : ''}`} aria-live={live ? 'polite' : undefined}>
+        <main id="main" className={`phone__body${scroll ? ' phone__body--scroll' : ''}`} aria-labelledby={title ? titleId : undefined} aria-live={live ? 'polite' : undefined}>
           {children}
         </main>
         {/* Floating UI over the body, clear of both bars (see overlayHost.ts). */}

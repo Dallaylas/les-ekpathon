@@ -227,19 +227,19 @@
   width: 100%;
   min-height: 54px;
   padding: 0 var(--space-5);
-  background: #8cc665;
-  color: #161b16;
-  border: 2px solid #2e7d32;
+  background: light-dark(#8cc665, var(--color-fill));
+  color: light-dark(#161b16, var(--color-on-fill));
+  border: 2px solid light-dark(#2e7d32, var(--color-primary));
   border-radius: 16px;
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
   cursor: pointer;
 }
 .cta-primary:hover {
-  background: #7fbc56;
+  background: light-dark(#7fbc56, var(--color-fill-hover));
 }
 .cta-primary:focus-visible {
-  outline: 3px solid #2e7d32;
+  outline: 3px solid light-dark(#2e7d32, var(--color-focus));
   outline-offset: 3px;
 }
 

@@ -211,7 +211,14 @@ test('"Φωνητικός έλεγχος παντού": on by default for low-vi
 
 test('screens register their actions; destructive ones are marked', () => {
   const read = (p: string) => readFileSync(p, 'utf8')
-  const has = (p: string, id: string) => assert.ok(read(p).includes(`data-voice-id="${id}"`) || read(p).includes(`data-voice-id={\`${id}`), `${p}: ${id}`)
+  // Either a data-voice-id attribute, or the voice prop of the shared RowButton.
+  const marks = (source: string, id: string) =>
+    [`data-voice-id="${id}"`, `data-voice-id={\`${id}`, `voice={{ id: '${id}'`, `voice={{ id: \`${id}`]
+      .map((m) => source.indexOf(m))
+      .find((i) => i >= 0) ?? -1
+  const has = (p: string, id: string) => assert.ok(marks(read(p), id) >= 0, `${p}: ${id}`)
+  // RowButton turns the voice prop into the same attributes.
+  assert.match(read('src/components/ui/RowButton.tsx'), /data-voice-destructive=\{voice\?\.destructive \? '' : undefined\}/)
   has('src/features/home/HomeScreen.tsx', 'tab-add')
   has('src/features/myMedicines/MyMedicinesPage.tsx', 'medicine-')
   has('src/features/scan/ScanPage.tsx', 'search-by-name')
@@ -223,12 +230,14 @@ test('screens register their actions; destructive ones are marked', () => {
     ['src/features/profile/ProfileScreen.tsx', 'delete-all'],
     ['src/features/profile/ProfileScreen.tsx', 'delete-all-yes'],
     ['src/features/add/AddMedicineScreen.tsx', 'confirm-medicine'],
+    ['src/features/add/AddMedicineScreen.tsx', 'save-medicine'],
   ]) {
     const source = read(p)
-    const at = source.indexOf(`data-voice-id="${id}"`)
+    const at = marks(source, id)
     assert.ok(at > 0, `${p}: ${id}`)
-    const element = source.slice(source.lastIndexOf('<', at), source.indexOf('>', at))
-    assert.match(element, /data-voice-destructive/, `${id} is destructive`)
+    // From the element's start to its click handler: the attributes and props of that element.
+    const element = source.slice(source.lastIndexOf('<', at), source.indexOf('onClick', at))
+    assert.match(element, /data-voice-destructive|destructive: true/, `${id} is destructive`)
   }
 })
 

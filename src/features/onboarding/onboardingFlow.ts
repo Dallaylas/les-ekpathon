@@ -257,6 +257,10 @@ export function visibleBlocks(state: FlowState): readonly Block[] {
   return state.assistantMode === 'blind' ? BLOCKS.filter((b) => !VISUAL_ONLY.includes(b.id)) : BLOCKS
 }
 
+export function onboardingHighContrast(state: FlowState): boolean {
+  return state.assistantMode !== 'blind' && state.blocks.includes('visibility')
+}
+
 /** Where the app opens after first launch. */
 export function routeAfter(mode: AssistantMode): 'agent' | 'medicines' {
   return mode === 'blind' ? 'agent' : 'medicines'

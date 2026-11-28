@@ -60,7 +60,8 @@ test('the Home header is shorter in gigantic mode than before', () => {
   const before = { paddingTop: normalSpace['2'], paddingBottom: normalSpace['5'], minHeight: 4.5 } // the normal rule, at 175%
   const normal = rule(layout, '.wave-header')
   assert.match(normal, /padding:\s*calc\(var\(--space-2\) \+ var\(--safe-top\)\) var\(--space-3\) var\(--space-5\)/)
-  assert.match(normal, /min-height:\s*4\.5rem/)
+  // Spilios' header: a minimum height from its row, padding and the safe area.
+  assert.match(normal, /min-height:\s*calc\(/)
 
   const gig = rule(layout, ":root[data-text-size='gigantic'] .wave-header")
   assert.match(gig, /min-height:\s*0/)
@@ -73,19 +74,17 @@ test('the Home header is shorter in gigantic mode than before', () => {
   assert.ok(topPx <= 8, `top padding ${topPx.toFixed(1)}px`)
 })
 
-test('the Home title and the Profile button share one row at 320px and 390px', () => {
-  const title = rule(layout, ":root[data-text-size='gigantic'] .wave-header__brand")
-  assert.match(title, /flex:\s*1 1 0/, 'no 10rem basis that pushes Profile to a second row')
+test('the wordmark and the Profile button share one row at 320px and 390px', () => {
+  // Spilios' header is a grid: equal side columns of max(4rem, target), the wordmark in the middle.
+  const normal = rule(layout, '.wave-header')
+  assert.match(normal, /grid-template-columns:\s*max\(4rem, var\(--target-min\)\) minmax\(0, 1fr\) max\(4rem, var\(--target-min\)\)/)
+  const sidePx = Math.max(4, 3) * ROOT_PX * GIGANTIC // --target-min is 3rem
   const profile = rule(home, ":root[data-text-size='gigantic'] .home-profile")
   const profileRem = Number(profile.match(/min-width:\s*max\(48px,\s*([\d.]+)rem\)/)?.[1])
-  const profilePx = Math.max(48, profileRem * ROOT_PX * GIGANTIC)
-  // The longest word of the Home brand "ClearMed ICF" at the title size (1em of the 1.125rem body),
-  // about 0.6em per letter, plus its 1.5rem logo.
-  const titlePx = 1 * 1.125 * ROOT_PX * GIGANTIC
-  const longestWord = 'ClearMed'.length * 0.6 * titlePx + 1.5 * ROOT_PX * GIGANTIC
+  assert.ok(Math.max(48, profileRem * ROOT_PX * GIGANTIC) <= sidePx, 'Profile fits its column')
   for (const width of [320, 390]) {
-    const inner = width - 2 * giganticSpace['3'] * ROOT_PX * GIGANTIC - giganticSpace['1'] * ROOT_PX * GIGANTIC
-    assert.ok(longestWord + profilePx <= inner, `${width}px: ${Math.round(longestWord + profilePx)} ≤ ${Math.round(inner)}`)
+    const middle = width - 2 * giganticSpace['3'] * ROOT_PX * GIGANTIC - 2 * giganticSpace['1'] * ROOT_PX * GIGANTIC - 2 * sidePx
+    assert.ok(middle >= 48, `${width}px: ${Math.round(middle)}px left for the wordmark`)
   }
 })
 

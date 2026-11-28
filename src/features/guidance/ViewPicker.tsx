@@ -1,5 +1,6 @@
 import { useId, useRef, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
+import '../../components/ui/rowButton.css'
 import { LeafletReaderIcon } from './LeafletReaderIcon'
 import type { ReaderViewId } from './readerView'
 import './readerControls.css'
@@ -55,29 +56,31 @@ export function ViewPicker({ view, onSelect, onReset }: {
           const note = 'note' in option ? option.note : null
 
           return (
-            <label key={option.id} className="reader-view__option">
-              <input
-                type="radio"
-                name={labelId}
-                value={option.id}
-                checked={view === option.id}
-                aria-labelledby={optionId}
-                aria-describedby={note ? `${descriptionId} ${noteId}` : descriptionId}
-                onClick={() => {
-                  if (view === option.id && !onReset) onSelect(option.id)
-                }}
-                onChange={() => onSelect(option.id)}
-              />
-              <LeafletReaderIcon name={option.icon} compact />
-              <span className="reader-view__option-copy">
-                <strong id={optionId}>
-                  {option.label}{' '}
-                  <span className="reader-view__translation" lang="en">({option.englishLabel})</span>
-                </strong>
-                <span id={descriptionId} className="reader-view__recommendation">
-                  Προτείνεται για {option.recommendedFor}
+            <label key={option.id} className="row-button reader-view__option">
+              <span className="row-button__content">
+                <span className="row-button__icon"><LeafletReaderIcon name={option.icon} compact /></span>
+                <span className="row-button__text">
+                  <strong id={optionId} className="row-button__label">
+                    {option.label}{' '}
+                    <span className="reader-view__translation" lang="en">({option.englishLabel})</span>
+                  </strong>
+                  <span id={descriptionId} className="reader-view__recommendation">
+                    Προτείνεται για {option.recommendedFor}
+                  </span>
+                  {note && <span id={noteId} className="reader-view__recommendation">{note}</span>}
                 </span>
-                {note && <span id={noteId} className="reader-view__recommendation">{note}</span>}
+                <input
+                  type="radio"
+                  name={labelId}
+                  value={option.id}
+                  checked={view === option.id}
+                  aria-labelledby={optionId}
+                  aria-describedby={note ? `${descriptionId} ${noteId}` : descriptionId}
+                  onClick={() => {
+                    if (view === option.id) onSelect(option.id)
+                  }}
+                  onChange={() => onSelect(option.id)}
+                />
               </span>
             </label>
           )

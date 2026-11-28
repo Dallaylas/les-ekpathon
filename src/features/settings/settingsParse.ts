@@ -28,7 +28,7 @@ export interface AppSettings {
   voiceMode?: Exclude<AssistantMode, 'off'>
   /** "Μέγεθος γραμμάτων". Unset: the profile's vision need decides. */
   textSize?: TextSize
-  /** "Υψηλή αντίθεση" (and the enhanced-visibility view). Unset: the profile decides. */
+  /** Global contrast from the selected reader view. Also reads preferences saved by the former switch. */
   highContrast?: boolean
   /** "Απλοποιημένο κείμενο": the easy-read view. */
   easyRead?: boolean

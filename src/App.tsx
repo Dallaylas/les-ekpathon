@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
@@ -22,9 +22,10 @@ export default function App() {
   const route = useRoute()
   const settings = useSettings()
   const { assistantMode } = settings
+  const [onboardingContrast, setOnboardingContrast] = useState(false)
 
   // The saved profile applies to every screen, on every launch. Text size follows "Μέγεθος γραμμάτων"
-  // (or the profile's suggestion); contrast follows "Υψηλή αντίθεση" once set (none in blind mode).
+  // (or the profile's suggestion); contrast follows the saved viewing preference.
   const attributes = rootAttributes(settings, profile)
   useApplyProfile(profile, {
     blind: assistantMode === 'blind',
@@ -50,40 +51,44 @@ export default function App() {
     else delete root.dataset.assistantBubble
   }, [bubble])
 
-  // The instructions' view: the one chosen in Settings (saved), else "Εύκολη ανάγνωση", then
-  // "Υψηλή αντίθεση", otherwise the profile's suggestion.
+  // The instructions' view: the one chosen in Settings, else "Εύκολη ανάγνωση",
+  // an existing high-contrast preference, or the profile's suggestion.
   const readerView: ReaderViewId | null = profile
     ? (settings.readerView ??
       (settings.easyRead
         ? 'easy-read'
-        : settings.screenReader
+        : settings.screenReader || assistantMode !== 'off'
           ? 'audio'
           : settings.highContrast
             ? 'enhanced-visibility'
             : defaultReaderView(profile)))
     : null
+  const medicineId = route.id === 'medicine' ? route.param : null
+  const medicineAssistant = assistantMode === 'blind' && medicineId !== null
   const routeKey = `${route.id}/${route.param ?? ''}`
   // The reading view only counts for contrast on a medicine screen.
   const screenView = route.id === 'medicine' ? readerView : null
 
   // High contrast: one value, one writer (applyHighContrastToDocument), for the screen on view.
-  // The switch, once set, always wins over the view (contrastValue).
+  // An explicit preference takes precedence over the automatic view.
   // First launch: the "Υψηλή αντίθεση" row applies at once, so the user sees it.
-  const highContrast = profile ? contrastValue(settings, profile, screenView) : settings.highContrast === true
+  const highContrast = profile ? contrastValue(settings, profile, screenView) : onboardingContrast || settings.highContrast === true
   useLayoutEffect(() => {
     applyHighContrastToDocument(highContrast)
   }, [highContrast])
   useLayoutEffect(() => () => applyHighContrastToDocument(false), [])
 
   // First launch: build the profile once.
-  if (!profile || !readerView) return <OnboardingScreen />
+  if (!profile || !readerView) return <OnboardingScreen onHighContrastChange={setOnboardingContrast} />
 
   return (
     <>
       <Screen key={routeKey} route={route} profile={profile} readerView={readerView} />
       {/* Above the screens, so the conversation carries on across navigation. */}
       {/* Hidden on the full-page assistant and on the full scan page it opened. */}
-      {bubble && <AssistantBubble hidden={route.id === 'agent' || route.id === 'scan'} />}
+      {(bubble || medicineAssistant) && (
+        <AssistantBubble hidden={route.id === 'agent' || route.id === 'scan'} medicineId={medicineId} style={medicineAssistant ? 'full' : 'short'} />
+      )}
     </>
   )
 }

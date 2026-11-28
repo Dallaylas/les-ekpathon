@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { TopBar } from '../../components/layout/TopBar'
-import { WaveHeader } from '../../components/layout/WaveHeader'
 import { speaker } from '../../lib/speech'
 import { SCAN_SPOKEN, voiceEnabled } from '../scan/scanText'
 import { settingsStore } from '../settings/settingsStore'
 import { Button } from '../../components/ui/Button'
+import { Icon } from '../../components/ui/Icon'
 import { Panel } from '../../components/ui/Panel'
+import { RowButton } from '../../components/ui/RowButton'
 import { navigate, navigateBack } from '../../routing/useRoute'
 import { packageLabel } from '../medicines/format'
 import type { Selection } from '../medicines/types'
@@ -103,18 +103,26 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
     step === 'confirm' ? (
       <div className="bottom-bar bottom-bar--stack">
         {/* Confirms the medicine: by voice, it always asks first. */}
-        <Button variant="primary" block data-voice-id="confirm-medicine" data-voice-label="Συνέχεια, είναι αυτό το φάρμακο" data-voice-destructive="" onClick={() => setStep('questions')}>
-          Συνέχεια
-        </Button>
+        <RowButton
+          className="row-button--primary"
+          icon={<Icon name="arrowRight" />}
+          title="Συνέχεια"
+          voice={{ id: 'confirm-medicine', label: 'Συνέχεια, είναι αυτό το φάρμακο', destructive: true }}
+          onClick={() => setStep('questions')}
+        />
         <Button variant="ghost" block data-voice-id="not-this" data-voice-label="Δεν είναι αυτό, άλλο φάρμακο" onClick={() => setStep(identifyStep)}>
           Δεν είναι αυτό, άλλο φάρμακο
         </Button>
       </div>
     ) : step === 'questions' ? (
       <div className="bottom-bar">
-        <Button variant="primary" block data-voice-id="save-medicine" data-voice-label="Αποθήκευση φαρμάκου" data-voice-destructive="" onClick={save}>
-          Αποθήκευση φαρμάκου
-        </Button>
+        <RowButton
+          className="row-button--primary"
+          icon={<Icon name="pill" />}
+          title="Αποθήκευση φαρμάκου"
+          voice={{ id: 'save-medicine', destructive: true }}
+          onClick={save}
+        />
       </div>
     ) : undefined
 
@@ -123,13 +131,12 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
       // A new shell per step starts each step scrolled to the top.
       key={step}
       live={step === 'scan'}
-      header={
-        step === 'scan' ? (
-          <WaveHeader title={TITLES.scan} onBack={back} backLabel="Πίσω στην αρχική" headingRef={headingRef} />
-        ) : (
-          <TopBar title={TITLES[step]} onBack={back} headingRef={headingRef} />
-        )
-      }
+      header={{
+        title: TITLES[step],
+        onBack: back,
+        backLabel: step === 'scan' ? 'Πίσω στην αρχική' : undefined,
+        headingRef,
+      }}
       footer={footer}
     >
       {step === 'scan' && (
