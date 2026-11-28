@@ -15,6 +15,9 @@ const PATHS = {
     </>
   ),
   back: <path d="M15 18l-6-6 6-6" />,
+  arrowLeft: <path d="M19 12H5m6-6-6 6 6 6" />,
+  arrowRight: <path d="M5 12h14m-6-6 6 6-6 6" />,
+  undo: <path d="M9 5 4 10l5 5M4 10h11a5 5 0 0 1 0 10" />,
   upload: <path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />,
   document: (
     <>
@@ -27,6 +30,25 @@ const PATHS = {
     <>
       <rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)" />
       <path d="M9.5 9.5l5 5" />
+    </>
+  ),
+  warning: (
+    <>
+      <path d="M10.3 4.5 2.7 18a1.5 1.5 0 0 0 1.3 2.2h16a1.5 1.5 0 0 0 1.3-2.2L13.7 4.5a2 2 0 0 0-3.4 0Z" />
+      <path d="M12 9v4m0 3h.01" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  heart: <path d="M12 20 4.2 12.5A4.8 4.8 0 0 1 11 5.7l1 1 1-1a4.8 4.8 0 0 1 6.8 6.8Z" />,
+  package: (
+    <>
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8m-9 4h4" />
     </>
   ),
   user: (

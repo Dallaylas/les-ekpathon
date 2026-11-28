@@ -1,0 +1,506 @@
+.phone:has(.ei-layout) {
+  --ei-green: #2e5943;
+  --ei-card-outline: #354f32;
+  --ei-card-fill: color-mix(in srgb, var(--color-fill) 34%, var(--color-surface));
+}
+
+.ei-layout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+:root[data-assistant-bubble] .ei-layout {
+  padding-bottom: calc(4.5rem + var(--space-4));
+}
+
+.ei-layout .leaflet-reader__header {
+  gap: 4px;
+  padding: var(--safe-top) 0 0;
+}
+
+.ei-layout .leaflet-reader__brand {
+  min-block-size: 56px;
+  display: flex;
+  align-items: center;
+  padding-inline-end: calc(56px + var(--tap-gap));
+  font-size: var(--text-lg);
+}
+
+.ei-layout .leaflet-reader__brand button {
+  inset-block-start: 50%;
+  margin-block-start: -28px;
+  width: 56px;
+  height: 56px;
+}
+
+.ei-layout .reader-view__picker {
+  position: relative;
+  overflow: visible;
+  z-index: 2;
+}
+
+.ei-layout .reader-view__picker > .reader-fold {
+  position: absolute;
+  inset-inline: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-fill-soft);
+  box-shadow: var(--shadow-card);
+}
+
+.ei-layout .reader-view__picker > summary {
+  padding-block: 4px;
+}
+
+.ei-layout .reader-view__picker fieldset {
+  padding: 4px;
+  gap: 4px;
+}
+
+.ei-layout .reader-view__option {
+  padding: 4px 8px;
+}
+
+.ei-layout .reader-view__option :is(.reader-view__translation, .reader-view__recommendation:not(.reader-view__note)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ei-medicine h1 {
+  font-size: var(--text-base);
+}
+
+.ei-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  background: var(--ei-card-fill);
+  border: 3px solid var(--ei-card-outline);
+  border-radius: 20px;
+  box-shadow: 0 2px 4px var(--shadow-contact);
+}
+
+.ei-card-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: inherit;
+  min-height: 0;
+}
+
+.ei-status {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.ei-progress {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.ei-progress > span {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ei-green) 26%, transparent);
+}
+
+.ei-progress > span[data-current='true'] {
+  background: var(--ei-green);
+}
+
+.ei-card-footer,
+.ei-page-status,
+.ei-section-status {
+  display: grid;
+  gap: 6px;
+}
+
+.ei-page-status {
+  color: var(--ei-green);
+  text-align: center;
+}
+
+.ei-section-status {
+  gap: 4px;
+}
+
+.ei-section-status .ei-status {
+  font-size: 0.875rem;
+}
+
+.ei-section-status .ei-progress > span {
+  height: 5px;
+}
+
+.ei-section-heading,
+.ei-heading-space {
+  padding-inline: 6px;
+  font-size: clamp(var(--text-base), 6vw, var(--text-lg));
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  text-align: center;
+}
+
+.ei-section-heading,
+.ei-page-heading {
+  color: var(--color-on-fill);
+}
+
+.ei-section-heading h2 {
+  font-size: inherit;
+}
+
+.ei-page-heading h3 {
+  font-size: 1.25rem;
+}
+
+.ei-card[data-reading='false'] .ei-section-heading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-inline: var(--space-2);
+  font-size: var(--text-xl);
+}
+
+.ei-card[data-reading='false'] .ei-section-title {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.ei-section-title > .icon {
+  width: clamp(38px, 12vw, 56px);
+  height: clamp(38px, 12vw, 56px);
+  color: var(--ei-green);
+}
+
+/* Preserve the reading viewport's height when showing the section title alone. */
+.ei-heading-space {
+  display: block;
+  visibility: hidden;
+}
+
+.ei-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ei-card-fill) 76%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ei-green) 32%, transparent);
+}
+
+.ei-card[data-reading='false'] :is(.ei-viewport, .ei-page-status .ei-progress) {
+  visibility: hidden;
+}
+
+.ei-track {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding-block: 8px;
+  column-count: 1;
+  column-fill: auto;
+  column-gap: 0;
+  visibility: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--text-base);
+  line-height: var(--leading);
+}
+
+.ei-track[data-active='true'] {
+  visibility: visible;
+}
+
+.ei-track > * {
+  margin-inline: 6px;
+}
+
+.ei-page-heading {
+  margin-block: 0 8px;
+  break-inside: avoid;
+  text-align: center;
+}
+
+.ei-track .reader-row {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.ei-track p.reader-row {
+  text-align: center;
+}
+
+.ei-track .reader-row + .reader-row {
+  margin-block-start: 0.375rem;
+}
+
+.ei-track :is(.reader-action, .reader-intro) {
+  padding: 6px;
+}
+
+.ei-track .reader-action {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ei-track .reader-frequency,
+.ei-track .reader-frequency h4 {
+  margin-block-start: 6px;
+}
+
+.ei-track .reader-frequency h4 {
+  padding-block: 0;
+  border: 0;
+}
+
+.ei-track .schedule {
+  display: block;
+}
+
+.ei-track .schedule__row {
+  display: block;
+  margin-block: 6px;
+  padding: 6px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ei-track .full-leaflet__text {
+  padding: 0;
+  white-space: pre-wrap;
+}
+
+.ei-track :is(button, a) {
+  break-inside: avoid;
+}
+
+.ei-controls {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 var(--space-4) calc(14px + var(--safe-bottom));
+  overflow-wrap: anywhere;
+}
+
+.ei-navigation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ei-layout :is(button, summary, a, .reader-view__option),
+.ei-controls button,
+.phone:has(.ei-layout) .top-bar button {
+  min-inline-size: 56px;
+  min-block-size: 56px;
+}
+
+.ei-layout :is(button, summary, a),
+.ei-controls button {
+  padding-inline: 8px;
+}
+
+.ei-layout a {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ei-navigation .btn {
+  min-block-size: 100px;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-sm);
+}
+
+.ei-controls .btn {
+  padding-block: 6px;
+  border: 2px solid var(--ei-green);
+  border-radius: 13px;
+  box-shadow: 0 1px 3px var(--shadow-contact);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ei-controls .btn--primary,
+.ei-controls .btn--primary:hover {
+  background: var(--ei-green);
+  color: var(--color-surface);
+}
+
+.ei-controls .btn--secondary,
+.ei-controls .btn--secondary:hover {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.ei-controls .ei-return {
+  border-color: var(--color-border-strong);
+}
+
+.ei-action-slot {
+  display: grid;
+}
+
+.ei-action-slot > button {
+  grid-area: 1 / 1;
+  min-block-size: 82px;
+  padding-block: 4px;
+  font-size: var(--text-sm);
+}
+
+.ei-action-slot[data-reading='false'] .ei-return,
+.ei-action-slot[data-reading='true'] .ei-open {
+  visibility: hidden;
+}
+
+.ei-controls button:focus-visible,
+.ei-layout :is(button, a):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px), (max-height: 620px) {
+  .ei-layout .leaflet-reader__header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ei-layout .leaflet-reader__brand {
+    padding: 56px 0 0;
+    font-size: 0.7rem;
+  }
+
+  .ei-layout .leaflet-reader__brand button {
+    inset: 0 auto auto 0;
+    margin: 0;
+  }
+
+  .ei-layout .reader-view__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-height: 600px) {
+  .ei-layout,
+  .ei-card {
+    gap: 5px;
+  }
+
+  .ei-status {
+    font-size: clamp(16px, 4.2vw, var(--text-sm));
+  }
+
+  .ei-section-status .ei-status {
+    font-size: clamp(14px, 3.8vw, 0.875rem);
+  }
+
+  .ei-progress > span {
+    height: 6px;
+  }
+
+  .ei-card {
+    padding: 6px;
+  }
+
+  .ei-section-heading,
+  .ei-heading-space {
+    font-size: var(--text-sm);
+  }
+
+  .ei-card[data-reading='false'] .ei-section-heading {
+    font-size: clamp(22px, 7.2vw, var(--text-xl));
+  }
+
+  .ei-page-heading h3 {
+    font-size: var(--text-base);
+  }
+
+  .phone:has(.ei-layout) .top-bar {
+    min-height: 56px;
+    padding-block: var(--safe-top) 0;
+  }
+
+  .phone:has(.ei-layout) .top-bar button {
+    width: 56px;
+    height: 56px;
+  }
+
+  .ei-controls {
+    grid-template-columns: minmax(0, 1.6fr) minmax(104px, 1fr);
+    gap: 8px;
+    padding-bottom: calc(9px + var(--safe-bottom));
+  }
+
+  .ei-controls .btn {
+    font-size: clamp(16px, 4.2vw, var(--text-sm));
+    padding-inline: 4px;
+  }
+
+  .ei-navigation .btn {
+    min-block-size: 84px;
+    gap: 2px;
+    padding-block: 4px;
+  }
+
+  .ei-navigation .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ei-action-slot .ei-return {
+    line-height: 1.2;
+  }
+
+  .ei-action-slot > button {
+    min-block-size: 72px;
+  }
+
+  :root[data-assistant-bubble] .ei-layout {
+    padding-bottom: 68px;
+  }
+
+  .phone__middle:has(.ei-layout) .assistant-bubble {
+    bottom: 4px;
+  }
+
+  .phone__middle:has(.ei-layout) .assistant-bubble__row > button {
+    min-height: 56px;
+  }
+}
+
+@media (max-height: 600px) and (max-width: 419px) {
+  .ei-action-slot .ei-return .icon {
+    display: none;
+  }
+}
