@@ -56,26 +56,29 @@ export function MyMedicinesPage() {
               className="my-med"
               data-voice-id={`medicine-${item.id}`}
               data-voice-label={item.medicine.brand}
-              onClick={() => navigate(`medicine/${encodeURIComponent(item.id)}`)}>
-              <span className="my-med__icon">
-                <PillIcon size={24} />
+              onClick={() => navigate(`medicine/${encodeURIComponent(item.id)}`)}
+            >
+              <span className="my-med__content">
+                <span className="my-med__icon">
+                  <PillIcon size={24} />
+                </span>
+                <span className="my-med__text">
+                  <span className="my-med__name">{item.medicine.brand}</span>
+                  <span className="my-med__meta">{packageLabel(item.pkg)}</span>
+                  {tags.length > 0 && (
+                    <span className="my-med__badges">
+                      {tags.map((tag) => (
+                        <span key={tag} className="my-med__badge">
+                          {tag}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+                <svg className="my-med__chevron" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
               </span>
-              <span className="my-med__text">
-                <span className="my-med__name">{item.medicine.brand}</span>
-                <span className="my-med__meta">{packageLabel(item.pkg)}</span>
-                {tags.length > 0 && (
-                  <span className="my-med__badges">
-                    {tags.map((tag) => (
-                      <span key={tag} className="my-med__badge">
-                        {tag}
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </span>
-              <svg className="my-med__chevron" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
             </button>
           </li>
         )
