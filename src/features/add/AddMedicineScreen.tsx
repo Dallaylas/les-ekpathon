@@ -10,6 +10,7 @@ import { MedicationSearch, SelectedMedicine } from '../medication/MedicationPick
 import { RegimenFields } from '../medication/RegimenFields'
 import { EMPTY_REGIMEN, type Regimen } from '../medication/regimen'
 import { addSavedMedicine } from '../myMedicines/savedMedicinesStore'
+import { hasLeafletDemo } from '../guidance/leafletDemo'
 import { ScanPage } from '../scan/ScanPage'
 import { MedicineQuestions } from './MedicineQuestions'
 import '../medication/medication.css'
@@ -55,6 +56,12 @@ export function AddMedicineScreen() {
   function goIdentify(how: 'scan' | 'search') {
     setIdentifyStep(how)
     setStep(how)
+  }
+
+  function openLeafletDemo(code: string) {
+    if (!hasLeafletDemo(code)) return false
+    navigate(`leaflet-demo/${encodeURIComponent(code)}`)
+    return true
   }
 
   function back() {
@@ -104,7 +111,12 @@ export function AddMedicineScreen() {
       footer={footer}
     >
       {step === 'scan' && (
-        <ScanPage active onFound={identified} onSearchInstead={() => goIdentify('search')} />
+        <ScanPage
+          active
+          onFound={identified}
+          onTypedCode={openLeafletDemo}
+          onSearchInstead={() => goIdentify('search')}
+        />
       )}
 
       {step !== 'scan' && (

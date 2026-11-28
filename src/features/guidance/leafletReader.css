@@ -1,0 +1,447 @@
+/* The reader uses the prototype's dimensions at the default ICF profile size. */
+body:has(.leaflet-reader) {
+  display: block;
+  background: #f4f5f3;
+}
+
+.leaflet-reader {
+  --reader-ink: #24372c;
+  --reader-chapter: #cce7d4;
+  --reader-chapter-border: #789782;
+  --reader-unit: #e7f4e9;
+  --reader-unit-border: #9bb6a3;
+  --reader-heading: #194c46;
+  min-height: 100dvh;
+  color: #222b30;
+  font: 1.375rem/1.7 var(--font-body);
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: auto;
+}
+
+:root[data-need-comprehension='2'] .leaflet-reader,
+:root[data-need-comprehension='3'] .leaflet-reader {
+  line-height: var(--leading);
+}
+
+:root[data-need-vision='3'] .leaflet-reader {
+  --reader-chapter-border: #365b41;
+  --reader-unit-border: #536d5c;
+}
+
+.leaflet-reader :is(button, summary, a):focus-visible {
+  outline: 3px solid #1268bb;
+  outline-offset: 4px;
+}
+
+.leaflet-reader__header,
+.leaflet-reader__layout {
+  width: 100%;
+  max-width: 58.75rem;
+  margin-inline: auto;
+}
+
+.leaflet-reader__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: calc(1.25rem + var(--safe-top)) 1.5rem 1.25rem;
+}
+
+.leaflet-reader__brand {
+  position: relative;
+  max-width: 100%;
+  padding-inline-end: calc(var(--target-min) + var(--tap-gap));
+  font-size: 1.625rem;
+  color: var(--reader-heading);
+}
+
+.leaflet-reader__brand button {
+  position: absolute;
+  inset-block-start: calc((100% - var(--target-min)) / 2);
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  background: #fff;
+  border: 1px solid #8a9d98;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.leaflet-reader__layout {
+  padding: 1.5rem;
+  padding-bottom: calc(1.5rem + var(--safe-bottom));
+}
+
+.leaflet-reader__hero {
+  padding: 0.75rem 0;
+  margin-bottom: 1.375rem;
+}
+
+.leaflet-reader__hero h1 {
+  font-size: 2.625rem;
+  line-height: 1.15;
+}
+
+.leaflet-reader__hero p { color: #53635e; }
+
+.leaflet-reader__hero .leaflet-reader__notice {
+  margin: 1rem 0;
+  padding: 0.875rem;
+  border-left: 5px solid #518564;
+  border-radius: 10px;
+  background: var(--reader-unit);
+  color: #284f38;
+  font-size: 1rem;
+}
+
+.leaflet-reader__hero .leaflet-reader__status {
+  margin: 0.875rem 0;
+  color: var(--reader-heading);
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.leaflet-reader svg {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.reader-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: min(100%, 24.375rem);
+  flex: 0 1 24.375rem;
+}
+
+.reader-view__label {
+  color: #52645e;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.reader-view__picker {
+  overflow: hidden;
+  border: 3px solid var(--reader-chapter-border);
+  border-radius: 16px;
+  background: var(--reader-chapter);
+  color: var(--reader-ink);
+  font-size: 1rem;
+}
+
+.reader-view__picker > summary,
+.reader-toggle > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+}
+
+.reader-view__picker > summary::-webkit-details-marker,
+.reader-toggle > summary::-webkit-details-marker { display: none; }
+
+.reader-view__picker > summary {
+  gap: 0.875rem;
+  min-height: max(3.25rem, var(--target-min));
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+}
+
+.reader-view__sign::before,
+.reader-toggle > summary::after {
+  content: '+';
+  flex-shrink: 0;
+}
+
+.reader-view__picker[open] .reader-view__sign::before,
+.reader-toggle[open] > summary::after { content: '−'; }
+
+.reader-view__sign::before {
+  font-size: 1.5625rem;
+  line-height: 1;
+}
+
+.reader-view__picker fieldset {
+  display: grid;
+  gap: max(0.4375rem, var(--tap-gap) - 0.0625rem);
+  padding: 0 0.625rem 0.625rem;
+}
+
+.reader-view__option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: max(3.4375rem, var(--target-min));
+  padding: 0.625rem;
+  border: 2px solid var(--reader-unit-border);
+  border-radius: 12px;
+  background: var(--reader-unit);
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.reader-view__option input {
+  width: 1.1875rem;
+  height: 1.1875rem;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: #28543b;
+}
+
+.reader-view__option svg {
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 0.3125rem;
+  border: 3px solid var(--reader-ink);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.reader-view__option:has(input:checked) {
+  border-color: #365b41;
+  background: #f1f9f2;
+}
+
+.reader-view__option:focus-within { outline: 2px solid #1268bb; }
+
+.reader-chapter {
+  overflow: hidden;
+  margin: 0.875rem 0;
+  border: 3px solid var(--reader-chapter-border);
+  border-radius: 20px;
+  background: var(--reader-chapter);
+}
+
+.reader-toggle > summary { gap: 1rem; }
+
+.reader-toggle > summary::after {
+  color: #365958;
+  font-size: 1.75rem;
+}
+
+.leaflet-reader :is(.reader-toggle, .reader-view__picker, .reader-source) > summary:focus-visible {
+  outline-offset: -4px;
+}
+
+.reader-toggle--chapter > summary {
+  min-height: 6rem;
+  padding: 1.5625rem 1.375rem;
+  background: var(--reader-chapter);
+}
+
+.reader-toggle h2,
+.reader-toggle h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.reader-toggle h2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.reader-toggle h3 {
+  color: #243237;
+  font-size: 1.375rem;
+  line-height: 1.4;
+}
+
+.reader-toggle > summary svg,
+.reader-row__icon {
+  border: 3px solid var(--reader-ink);
+  background: #fff;
+}
+
+.reader-toggle > summary svg {
+  padding: 0.3125rem;
+  border-radius: 12px;
+  stroke: var(--reader-ink);
+}
+
+.reader-toggle h2 svg {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.reader-toggle h3 svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+#ch4 .reader-toggle h3 svg {
+  width: 3.375rem;
+  height: 3.375rem;
+  padding: 0.1875rem;
+}
+
+.reader-chapter__body { padding: 0 1rem 1rem; }
+
+.reader-unit {
+  overflow: hidden;
+  margin: 0.625rem 0;
+  border: 2px solid var(--reader-unit-border);
+  border-radius: 16px;
+  background: var(--reader-unit);
+}
+
+.reader-toggle--unit > summary {
+  min-height: var(--target-min);
+  padding: 1.125rem 1.25rem;
+  background: var(--reader-unit);
+}
+
+.reader-unit__body {
+  padding: 0 1.25rem 1.25rem;
+  border-radius: 0 0 15px 15px;
+  background: #fff;
+}
+
+.reader-unit__label {
+  display: block;
+  margin-bottom: 0.75rem;
+  color: #65716c;
+  font-size: 0.875rem;
+}
+
+.reader-row {
+  display: grid;
+  grid-template-columns: 5.375rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 1.375rem 0;
+  border-bottom: 1px solid #d9ddda;
+  list-style: none;
+}
+
+.reader-row__icon {
+  display: grid;
+  place-items: center;
+  width: 5.375rem;
+  height: 5.375rem;
+  border-radius: 17px;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 3%);
+  color: var(--reader-ink);
+}
+
+.reader-row__icon svg {
+  width: 4rem;
+  height: 4rem;
+}
+
+.reader-row__text { max-width: 50ch; }
+
+.reader-row__line {
+  display: block;
+  margin: 0.5rem 0;
+}
+
+.reader-row__text::first-letter,
+.reader-row__line::first-letter { text-transform: uppercase; }
+
+.reader-action {
+  margin: 0.75rem 0;
+  padding: 0.875rem 1rem;
+  border-left: 4px solid #81968e;
+  background: #f1f5f2;
+}
+
+.reader-action--urgent {
+  padding: 1.25rem;
+  border-color: #a32a27;
+  border-radius: 8px;
+  background: #fff6f4;
+  color: #792622;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.reader-frequency { margin-top: 1.875rem; }
+
+.reader-frequency h4 {
+  margin: 0 0 0.75rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid #d9ddda;
+  color: #344d47;
+  font-size: 1.125rem;
+}
+
+.reader-source {
+  overflow: hidden;
+  margin-top: 1rem;
+  border: 1px solid #c9e2cf;
+  border-radius: 12px;
+  background: var(--reader-unit);
+  color: #284f38;
+  font-size: 0.9375rem;
+}
+
+.reader-source > summary {
+  min-height: max(2.75rem, var(--target-min) - 0.25rem);
+  padding: 0.8125rem 1rem;
+  cursor: pointer;
+  text-align: center;
+  font-weight: 600;
+}
+
+.reader-source__text {
+  padding: 1rem 1.25rem 1.25rem;
+  border-top: 1px solid #c9e2cf;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.leaflet-reader footer {
+  margin-top: 1rem;
+  color: #53635e;
+  font-size: 0.9375rem;
+  text-align: start;
+}
+
+@media (max-width: 47.5rem) {
+  .leaflet-reader { font-size: 1.25rem; }
+  .leaflet-reader__hero h1 { font-size: 2.125rem; }
+}
+
+@media (max-width: 37.5rem) {
+  .leaflet-reader__header { padding: calc(0.75rem + var(--safe-top)) 0.75rem 0.75rem; }
+  .leaflet-reader__layout { padding: 0.625rem; }
+  .reader-view { flex-basis: 100%; }
+  .reader-toggle--chapter > summary {
+    min-height: 5.25rem;
+    padding: 1.25rem 1rem;
+  }
+  .reader-toggle h2 { font-size: 1.25rem; }
+  .reader-toggle h2 svg {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+  #ch4 .reader-toggle h3 svg {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .reader-row {
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .reader-row__icon {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+  .reader-row__icon svg {
+    width: 3rem;
+    height: 3rem;
+  }
+}
+

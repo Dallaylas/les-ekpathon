@@ -6,6 +6,7 @@ import type { RouteId } from '../types'
 //   #profile          profile and settings      ┘ between them replaces history
 //   #add              add a medicine (pushed)
 //   #medicine/<id>    one saved medicine's card (pushed)
+//   #leaflet-demo/<barcode>  a demo leaflet opened from manual barcode entry
 //   #agent            voice assistant (blind mode opens it on launch)
 
 export interface Route {
@@ -14,14 +15,14 @@ export interface Route {
   param: string | null
 }
 
-const ROUTES: readonly RouteId[] = ['medicines', 'profile', 'add', 'medicine', 'agent']
+const ROUTES: readonly RouteId[] = ['medicines', 'profile', 'add', 'medicine', 'leaflet-demo', 'agent']
 export const DEFAULT_ROUTE: RouteId = 'medicines'
 
 function parse(hash: string): Route {
   const [id, ...rest] = hash.replace(/^#/, '').split('/')
   const param = rest.length ? decodeURIComponent(rest.join('/')) : null
   if (!(ROUTES as readonly string[]).includes(id)) return { id: DEFAULT_ROUTE, param: null }
-  if (id === 'medicine' && !param) return { id: DEFAULT_ROUTE, param: null }
+  if ((id === 'medicine' || id === 'leaflet-demo') && !param) return { id: DEFAULT_ROUTE, param: null }
   return { id: id as RouteId, param }
 }
 
