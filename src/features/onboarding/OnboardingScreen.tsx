@@ -30,18 +30,20 @@ import {
   QUESTIONS,
   SIGHT_CHOICES,
   YES,
+  contextFor,
   decideAnswer,
   micWanted,
   next,
   optionsFor,
   profileFrom,
   questionFor,
+  replyThenQuestion,
   routeAfter,
   spokenText,
+  visibleBlocks,
   type Action,
   type BlockId,
   type FlowState,
-  type Step,
 } from './onboardingFlow'
 import './onboarding.css'
 
@@ -105,8 +107,6 @@ export function OnboardingScreen() {
   }
   /** A spoken answer is being understood: further speech waits. */
   const choosing = useRef(false)
-  /** Screens whose question was already repeated after an answer that matched nothing. */
-  const repeated = useRef(new Set<Step>())
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const firstStep = useRef(true)
@@ -212,8 +212,9 @@ export function OnboardingScreen() {
     const step = flowRef.current.step
     trace.record('answer: step', step)
     try {
+      const state = flowRef.current
       const result = await chooseOption(
-        { question: questionFor(step), options: optionsFor(step), transcript },
+        { question: questionFor(step), options: optionsFor(step, state), transcript, context: contextFor(step, state) },
         { trace: trace.enabled ? trace.record : undefined },
       )
       trace.record('answer: result', result)
@@ -221,13 +222,12 @@ export function OnboardingScreen() {
         trace.record('answer: dropped', `screen changed to ${flowRef.current.step}`)
         return // answered by touch meanwhile
       }
-      const decision = decideAnswer(step, result, repeated.current.has(step))
+      const decision = decideAnswer(step, result, flowRef.current)
       trace.record('answer: decision', decision)
-      if (decision.do === 'repeat') {
-        // Not understood: ask once more, then wait.
-        repeated.current.add(step)
-        speaker.speak(spokenText(step, flowRef.current))
-      } else if (decision.do === 'apply') {
+      if (decision.do === 'say') {
+        // A question about the screen (or speech not made out): the reply, then the question again.
+        speaker.speak(replyThenQuestion(decision.text, step, flowRef.current))
+      } else {
         const { action } = decision
         if (action === 'continue') finish()
         else if (action.type === 'toggle') toggle(action.block)
@@ -304,7 +304,7 @@ export function OnboardingScreen() {
           {indicator}
           {debugPanel}
           <div className="onboarding-blocks">
-            {BLOCKS.map((block) => {
+            {visibleBlocks(flow).map((block) => {
               const on = flow.blocks.includes(block.id)
               return (
                 <button

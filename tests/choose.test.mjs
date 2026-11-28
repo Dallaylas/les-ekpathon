@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import handler, { MAX_BODY_BYTES, SYSTEM_PROMPT, parseChoice, validateChoose } from '../api/choose.js'
+import handler, { MAX_ANSWER_CHARS, MAX_BODY_BYTES, SYSTEM_PROMPT, cutAnswer, parseChoice, validateChoose } from '../api/choose.js'
 
 function makeReq({ method = 'POST', body, headers = {} } = {}) {
   return { method, body, headers }
@@ -59,7 +59,7 @@ test('choose: a valid request returns the chosen id; the model gets no tools and
   provider('{"option": "yes"}')
   const res = await call(valid)
   assert.equal(res.statusCode, 200)
-  assert.deepEqual(res.body, { option: 'yes' })
+  assert.deepEqual(res.body, { option: 'yes', answer: null })
   const sent = JSON.parse(fetchCalls[0].init.body)
   assert.equal(sent.tools, undefined)
   assert.deepEqual(sent.response_format, { type: 'json_object' })
@@ -73,7 +73,7 @@ test('choose: an id not in the options, null, or non-JSON from the model becomes
   for (const content of ['{"option": "delete_all"}', '{"option": null}', 'Ναι, θέλω', '```json\n{"option": 5}\n```']) {
     provider(content)
     const res = await call(valid)
-    assert.deepEqual(res.body, { option: null }, content)
+    assert.deepEqual(res.body, { option: null, answer: null }, content)
   }
   assert.equal(parseChoice('```json\n{"option":"no"}\n```', OPTIONS), 'no')
 })
@@ -123,4 +123,42 @@ test('choose: provider errors return a status only, never the provider body; rat
     throw Object.assign(new Error('aborted'), { name: 'AbortError' })
   }
   assert.equal((await call(valid)).statusCode, 504)
+})
+
+test('choose: a question gets a short answer and no option; a choice gets the option and no answer', async () => {
+  provider('{"option": null, "answer": "Με το Ναι, η εφαρμογή σας μιλά και σας ακούει."}')
+  const asked = await call({ ...valid, transcript: 'τι σημαίνει αυτό;', context: 'Πρώτη οθόνη: φωνητική βοήθεια.' })
+  assert.deepEqual(asked.body, { option: null, answer: 'Με το Ναι, η εφαρμογή σας μιλά και σας ακούει.' })
+  // The screen description reaches the model.
+  assert.match(JSON.parse(fetchCalls[0].init.body).messages[1].content, /Πρώτη οθόνη/)
+
+  provider('{"option": "no", "answer": "Εντάξει, χωρίς φωνή."}')
+  const chose = await call({ ...valid, transcript: 'όχι ευχαριστώ' })
+  assert.deepEqual(chose.body, { option: 'no', answer: null })
+})
+
+test('choose: an answer longer than 300 characters is cut at a sentence end', async () => {
+  const first = 'Η πρώτη επιλογή ενεργοποιεί τη φωνή.'
+  const long = `${first} ${'Η δεύτερη πρόταση είναι πολύ μεγάλη '.repeat(12)}τέλος.`
+  provider(JSON.stringify({ option: null, answer: long }))
+  const res = await call({ ...valid, transcript: 'εξήγησέ μου' })
+  assert.ok(res.body.answer.length <= MAX_ANSWER_CHARS)
+  assert.equal(res.body.answer, first)
+  assert.equal(cutAnswer('  Σύντομη απάντηση.  '), 'Σύντομη απάντηση.')
+})
+
+test('choose: the prompt keeps answers to the screen, in Greek, with no medical advice', () => {
+  assert.match(SYSTEM_PROMPT, /at most 2 sentences/)
+  assert.match(SYSTEM_PROMPT, /only what this screen offers/)
+  assert.match(SYSTEM_PROMPT, /Do not give medical advice, doses, or recommendations about medicines/)
+  assert.match(SYSTEM_PROMPT, /asked after the setup/)
+  assert.match(SYSTEM_PROMPT, /unclear/)
+})
+
+test('choose: a context longer than 300 characters is rejected', async () => {
+  provider('{"option":"yes"}')
+  assert.equal((await call({ ...valid, context: 'α'.repeat(301) })).statusCode, 400)
+  assert.equal((await call({ ...valid, context: 5 })).statusCode, 400)
+  assert.equal(fetchCalls.length, 0)
+  assert.equal((await call({ ...valid, context: 'α'.repeat(300) })).statusCode, 200)
 })

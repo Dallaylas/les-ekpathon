@@ -20,8 +20,8 @@ export default function App() {
   const { assistantMode } = useSettings()
   const [viewOverride, setViewOverride] = useState<ReaderViewId | null>(null)
 
-  // The saved profile applies to every screen, on every launch.
-  useApplyProfile(profile)
+  // The saved profile applies to every screen, on every launch (no vision text scale in blind mode).
+  useApplyProfile(profile, { blind: assistantMode === 'blind' })
 
   // On launch: blind mode opens the voice assistant, unless the user chose
   // normal mode earlier in this session (not persisted).

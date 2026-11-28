@@ -1,8 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chooseOption, fallbackChoice, type ChoiceOption } from '../src/features/onboarding/chooseClient.ts'
+import { AFTER_SETUP, chooseOption, fallbackChoice, type ChoiceOption } from '../src/features/onboarding/chooseClient.ts'
+import { EMERGENCY_REPLY } from '../src/features/agent/safety.ts'
 import { installFirstTouch, type SpeakHandlers } from '../src/features/onboarding/firstTouch.ts'
-import { actionFor, decideAnswer, optionsFor, questionFor, type Step } from '../src/features/onboarding/onboardingFlow.ts'
+import {
+  INITIAL,
+  UNCLEAR,
+  actionFor,
+  decideAnswer,
+  next,
+  optionsFor,
+  questionFor,
+  replyThenQuestion,
+  spokenText,
+  type Step,
+} from '../src/features/onboarding/onboardingFlow.ts'
 
 // --- First touch -----------------------------------------------------------------
 
@@ -114,14 +126,48 @@ test('a model answer outside the options, null, or bad JSON is ignored (no-match
   assert.deepEqual(await ask('voice', 'μάλλον', badJson), { kind: 'unavailable' })
 })
 
-test('an answer outside the options is ignored, and the question is repeated once, then the app waits', async () => {
-  const result = await ask('voice', 'ναι', modelFetch(() => 'delete_all'))
-  assert.deepEqual(decideAnswer('voice', result, false), { do: 'repeat' })
-  assert.deepEqual(decideAnswer('voice', result, true), { do: 'wait' })
-  assert.deepEqual(decideAnswer('voice', { kind: 'unavailable' }, false), { do: 'repeat' })
-  assert.deepEqual(decideAnswer('voice', { kind: 'chosen', id: 'yes' }, true), { do: 'apply', action: { type: 'voice-yes' } })
-  // A chosen id that is not on this screen is treated as no match.
-  assert.deepEqual(decideAnswer('sight', { kind: 'chosen', id: 'yes' }, false), { do: 'repeat' })
+test('a question gets an answer and no option; the step stays; the question is repeated after the answer', async () => {
+  const reply = 'Με το «Ναι, θέλω» η εφαρμογή σας μιλά και σας ακούει.'
+  const fetch = async () => ({ ok: true, status: 200, json: async () => ({ option: null, answer: reply }) })
+  const result = await ask('voice', 'τι κάνει το ναι;', fetch)
+  assert.deepEqual(result, { kind: 'answer', text: reply, via: 'model' })
+
+  const decision = decideAnswer('voice', result, INITIAL)
+  assert.deepEqual(decision, { do: 'say', text: reply }, 'no action, so the step does not change')
+  assert.equal(replyThenQuestion(reply, 'voice', INITIAL), `${reply} ${spokenText('voice', INITIAL)}`)
+})
+
+test('a choice gets the option and no answer', async () => {
+  const fetch = async () => ({ ok: true, status: 200, json: async () => ({ option: 'yes', answer: null }) })
+  const result = await ask('voice', 'ναι θέλω', fetch)
+  assert.deepEqual(result, { kind: 'chosen', id: 'yes', via: 'model' })
+  assert.deepEqual(decideAnswer('voice', result, INITIAL), { do: 'apply', action: { type: 'voice-yes' } })
+})
+
+test('a medicine question gets the "after setup" sentence, with no model call; an emergency gets the 112 reply', async () => {
+  let calls = 0
+  const fetch = async () => {
+    calls++
+    return { ok: true, status: 200, json: async () => ({ option: null, answer: 'Πάρτε δύο.' }) }
+  }
+  assert.deepEqual(await ask('voice', 'Πόσα χάπια να πάρω;', fetch), { kind: 'answer', text: AFTER_SETUP, via: 'local' })
+  assert.deepEqual(await ask('blocks', 'δεν αναπνέω', fetch), { kind: 'answer', text: EMERGENCY_REPLY, via: 'local' })
+  assert.equal(calls, 0)
+})
+
+test('unclear speech or no relay: one "not understood" sentence, then the question again (no waiting)', async () => {
+  assert.deepEqual(decideAnswer('voice', { kind: 'no-match' }, INITIAL), { do: 'say', text: UNCLEAR })
+  assert.deepEqual(decideAnswer('voice', { kind: 'unavailable' }, INITIAL), { do: 'say', text: UNCLEAR })
+  assert.deepEqual(decideAnswer('sight', { kind: 'chosen', id: 'yes' }, INITIAL), { do: 'say', text: UNCLEAR }, "another screen's id")
+  // Every time, not only once.
+  assert.deepEqual(decideAnswer('voice', { kind: 'no-match' }, INITIAL), { do: 'say', text: UNCLEAR })
+  // With "Καθόλου", the hidden contrast block cannot be chosen by voice either.
+  const blind = next(next(next(INITIAL, { type: 'voice-yes' }).state, { type: 'sight', sight: 'none' }).state, {
+    type: 'describe',
+    yes: false,
+  }).state
+  assert.deepEqual(decideAnswer('blocks', { kind: 'chosen', id: 'visibility' }, blind), { do: 'say', text: UNCLEAR })
+  assert.equal(actionFor('blocks', 'visibility', blind), null)
 })
 
 test('each screen maps a spoken answer to the right option (mocked model)', async () => {

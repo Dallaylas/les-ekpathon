@@ -1,10 +1,12 @@
-// Understands a spoken answer on a first-launch screen through the model
-// (/api/choose). The browser accepts only an id from the screen's own
-// options; when the relay cannot be reached, only the exact words "ναι",
-// "όχι" and "συνέχεια" still work. Pure module (fetch passed in) so
-// node:test can run it.
+// Understands what the user says on a first-launch screen through the model
+// (/api/choose): an answer picks one of the screen's options; a question
+// gets a short reply about the screen. The browser accepts only an id from
+// the screen's own options; when the relay cannot be reached, only the exact
+// words "ναι", "όχι" and "συνέχεια" still work. Medicine and emergency
+// questions are answered locally, before any model call (safety.ts). Pure
+// module (fetch passed in) so node:test can run it.
 
-import { normalizeForCheck } from '../agent/safety.ts'
+import { EMERGENCY_REPLY, normalizeForCheck, precheck } from '../agent/safety.ts'
 
 export interface ChoiceOption {
   id: string
@@ -13,12 +15,19 @@ export interface ChoiceOption {
 
 export type ChoiceResult =
   | { kind: 'chosen'; id: string; via: 'model' | 'fallback' }
+  /** The user asked something: a short reply to speak, then the question again. */
+  | { kind: 'answer'; text: string; via: 'model' | 'local' }
   /** The model answered, but with no option from the list (null, unknown id, bad JSON). */
   | { kind: 'no-match' }
   /** The relay could not be reached, and the words were not an exact fallback word either. */
   | { kind: 'unavailable' }
 
 export const MAX_TRANSCRIPT_CHARS = 200
+export const MAX_CONTEXT_CHARS = 300
+export const MAX_ANSWER_CHARS = 300
+
+/** A medicine or dose question during setup: never answered by the model. */
+export const AFTER_SETUP = 'Για τα φάρμακα μπορείτε να ρωτήσετε μόλις τελειώσει η ρύθμιση.'
 export const CHOOSE_CLIENT_TIMEOUT_MS = 9_000
 
 /** Offline fallback only: an answer that is exactly one of these words. */
@@ -32,7 +41,18 @@ export function fallbackChoice(transcript: string, options: readonly ChoiceOptio
 type Fetch = (input: string, init: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>
 
 export async function chooseOption(
-  { question, options, transcript }: { question: string; options: readonly ChoiceOption[]; transcript: string },
+  {
+    question,
+    options,
+    transcript,
+    context,
+  }: {
+    question: string
+    options: readonly ChoiceOption[]
+    transcript: string
+    /** A short description of the screen and its options (at most 300 characters). */
+    context?: string
+  },
   {
     fetch: doFetch = globalThis.fetch as Fetch,
     timeoutMs = CHOOSE_CLIENT_TIMEOUT_MS,
@@ -53,6 +73,14 @@ export async function chooseOption(
   }
   const said = transcript.trim().slice(0, MAX_TRANSCRIPT_CHARS)
   if (!said) return { kind: 'no-match' }
+
+  // Emergencies and medicine questions get the app's fixed replies, with no model call.
+  const safety = precheck(said)
+  if (safety) {
+    const text = safety.kind === 'emergency' ? EMERGENCY_REPLY : AFTER_SETUP
+    tr('answer: local safety reply', safety.kind)
+    return { kind: 'answer', text, via: 'local' }
+  }
   tr('answer: sent to /api/choose', said)
 
   const offline = (): ChoiceResult => {
@@ -69,16 +97,22 @@ export async function chooseOption(
       signal: controller.signal,
       headers: { 'Content-Type': 'application/json' },
       // Only these three things: no profile, no settings.
-      body: JSON.stringify({ question, options: options.map(({ id, label }) => ({ id, label })), transcript: said }),
+      body: JSON.stringify({
+        question,
+        options: options.map(({ id, label }) => ({ id, label })),
+        transcript: said,
+        ...(context ? { context: context.slice(0, MAX_CONTEXT_CHARS) } : {}),
+      }),
     })
     tr('answer: relay status', response.status)
     if (!response.ok) return offline()
-    const data = (await response.json()) as { option?: unknown }
+    const data = (await response.json()) as { option?: unknown; answer?: unknown }
     const id = data?.option
     tr('answer: parsed option', id === undefined ? 'missing' : id)
-    return typeof id === 'string' && options.some((o) => o.id === id)
-      ? { kind: 'chosen', id, via: 'model' }
-      : { kind: 'no-match' }
+    if (typeof id === 'string' && options.some((o) => o.id === id)) return { kind: 'chosen', id, via: 'model' }
+    const answer = typeof data?.answer === 'string' ? data.answer.replace(/\s+/g, ' ').trim().slice(0, MAX_ANSWER_CHARS) : ''
+    if (answer) tr('answer: reply', answer)
+    return answer ? { kind: 'answer', text: answer, via: 'model' } : { kind: 'no-match' }
   } catch (error) {
     tr('answer: relay failed', (error as Error)?.name ?? 'error')
     return offline() // network error, timeout, or a body that is not JSON

@@ -6,8 +6,10 @@ import {
   INITIAL,
   QUESTIONS,
   actionFor,
+  contextFor,
   micWanted,
   optionsFor,
+  visibleBlocks,
   next,
   profileFrom,
   routeAfter,
@@ -145,4 +147,53 @@ test('the microphone is on through every voice screen, off after "no", and close
   assert.equal(state.step, 'blocks')
 
   assert.equal(run({ type: 'mic-on' }, { type: 'voice-no' }).state.micOn, false)
+})
+
+const blindState = () =>
+  run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false }).state
+
+test('"Καθόλου": the contrast block is left out, and the blocks screen reads only the shown blocks', () => {
+  const state = blindState()
+  assert.deepEqual(
+    visibleBlocks(state).map((b) => b.name),
+    ['Κείμενο σε Απλή Μορφή', 'Αναγνώστης Οθόνης', 'Ευκολία Χειρισμού'],
+  )
+  const spoken = spokenText('blocks', state)
+  assert.ok(!spoken.includes('Υψηλή Αντίθεση'))
+  assert.ok(!spoken.includes('έντονα χρώματα'))
+  for (const name of ['Κείμενο σε Απλή Μορφή', 'Αναγνώστης Οθόνης', 'Ευκολία Χειρισμού']) assert.ok(spoken.includes(name))
+  assert.deepEqual(optionsFor('blocks', state).map((o) => o.id), ['easy-read', 'audio', 'interaction', 'continue'])
+  assert.ok(!contextFor('blocks', state).includes('Υψηλή Αντίθεση'))
+})
+
+test('"Κανονικά" (and "Λίγο", and no voice help): all four blocks, as before', () => {
+  for (const state of [
+    run({ type: 'voice-yes' }, { type: 'sight', sight: 'normal' }).state,
+    run({ type: 'voice-yes' }, { type: 'sight', sight: 'little' }).state,
+    run({ type: 'voice-no' }).state,
+  ]) {
+    assert.equal(visibleBlocks(state).length, 4)
+    assert.ok(spokenText('blocks', state).includes('Υψηλή Αντίθεση'))
+  }
+})
+
+test('a contrast block chosen before switching to "Καθόλου" does not count', () => {
+  const state = run(
+    { type: 'voice-yes' },
+    { type: 'sight', sight: 'normal' },
+    { type: 'toggle', block: 'visibility' },
+    { type: 'back' },
+    { type: 'sight', sight: 'none' },
+    { type: 'describe', yes: false },
+  ).state
+  assert.deepEqual(profileFrom(state).needs, { vision: 3 })
+})
+
+test('every screen description fits in 300 characters', () => {
+  for (const state of [INITIAL, blindState(), run({ type: 'voice-no' }).state]) {
+    for (const step of ['voice', 'sight', 'describe', 'blocks'] as const) {
+      const context = contextFor(step, state)
+      assert.ok(context.length > 0 && context.length <= 300, `${step}: ${context.length}`)
+    }
+  }
 })

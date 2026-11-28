@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { NEED_OPTIONS } from '../../data/placeholders'
 import { createLocalStore } from '../../lib/localStore'
 import type { Intensity, NeedId, Profile } from '../../types'
+import { appliedNeeds } from './appliedNeeds.ts'
 
 // The profile is set once, at first launch, and saved on the device. Every
 // later launch loads it and applies it automatically. It changes only from
@@ -42,9 +43,11 @@ const datasetKey = (id: NeedId) => `need${id[0].toUpperCase()}${id.slice(1)}`
  * line and word spacing; attention: no motion). Comprehension, attention and
  * memory also make the simple card the default (settingsStore).
  */
-export function useApplyProfile(profile: Profile | null) {
+export function useApplyProfile(profile: Profile | null, { blind = false }: { blind?: boolean } = {}) {
+  // Blind users: the vision need is recorded but does not scale the text (appliedNeeds).
+  const needs = appliedNeeds(profile, { blind })
   // A string key so the effect runs only when a level actually changes.
-  const levels = NEED_OPTIONS.map((need) => profile?.needs[need.id] ?? 0).join('')
+  const levels = NEED_OPTIONS.map((need) => needs[need.id] ?? 0).join('')
   useEffect(() => {
     const root = document.documentElement
     NEED_OPTIONS.forEach((need, i) => {

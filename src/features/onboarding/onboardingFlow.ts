@@ -165,7 +165,8 @@ export function profileFrom(state: FlowState): Profile {
   }
   if (state.sightVision) raise('vision', state.sightVision)
   const blind = state.assistantMode === 'blind'
-  for (const block of state.blocks) {
+  const shown = visibleBlocks(state).map((b) => b.id)
+  for (const block of state.blocks.filter((b) => shown.includes(b))) {
     if (block === 'easy-read') {
       raise('comprehension', 2)
       raise('memory', 2)
@@ -175,6 +176,14 @@ export function profileFrom(state: FlowState): Profile {
     else if (block === 'interaction') raise('dexterity', 2)
   }
   return { needs }
+}
+
+/** Blocks that help only by sight: left out for users who answered "Καθόλου". */
+const VISUAL_ONLY: readonly BlockId[] = ['visibility']
+
+/** The blocks shown (and read) on the blocks screen for this user. */
+export function visibleBlocks(state: FlowState): readonly Block[] {
+  return state.assistantMode === 'blind' ? BLOCKS.filter((b) => !VISUAL_ONLY.includes(b.id)) : BLOCKS
 }
 
 /** Where the app opens after first launch. */
@@ -187,7 +196,7 @@ export function spokenText(step: Step, state: FlowState): string {
   if (step === 'voice') return `${QUESTIONS.voice} ${YES}. ${NO}.`
   if (step === 'sight') return `${QUESTIONS.sight} ${SIGHT_CHOICES.map((c) => `${c.label}.`).join(' ')}`
   if (step === 'describe') return `${QUESTIONS.describe} ${YES}. ${NO}.`
-  const blocks = BLOCKS.map((b) => `${b.name}. ${b.text}${state.blocks.includes(b.id) ? ` ${b.on}` : ''}`)
+  const blocks = visibleBlocks(state).map((b) => `${b.name}. ${b.text}${state.blocks.includes(b.id) ? ` ${b.on}` : ''}`)
   return `${BLOCKS_TITLE} ${blocks.join(' ')} ${CONTINUE}.`
 }
 
@@ -202,7 +211,7 @@ export function questionFor(step: Step): string {
 }
 
 /** The options a spoken answer can choose on each screen. */
-export function optionsFor(step: Step): ChoiceOption[] {
+export function optionsFor(step: Step, state: FlowState = INITIAL): ChoiceOption[] {
   if (step === 'voice' || step === 'describe') {
     return [
       { id: 'yes', label: YES },
@@ -210,28 +219,56 @@ export function optionsFor(step: Step): ChoiceOption[] {
     ]
   }
   if (step === 'sight') return SIGHT_CHOICES.map(({ id, label }) => ({ id, label }))
-  return [...BLOCKS.map(({ id, name }) => ({ id, label: name })), { id: 'continue', label: CONTINUE }]
+  return [...visibleBlocks(state).map(({ id, name }) => ({ id, label: name })), { id: 'continue', label: CONTINUE }]
 }
 
 /** What a chosen option does on this screen. Null for an id that is not one of its options. */
-export function actionFor(step: Step, id: string): Action | 'continue' | null {
-  if (!optionsFor(step).some((o) => o.id === id)) return null
+export function actionFor(step: Step, id: string, state: FlowState = INITIAL): Action | 'continue' | null {
+  if (!optionsFor(step, state).some((o) => o.id === id)) return null
   if (step === 'voice') return id === 'yes' ? { type: 'voice-yes' } : { type: 'voice-no' }
   if (step === 'describe') return { type: 'describe', yes: id === 'yes' }
   if (step === 'sight') return { type: 'sight', sight: id as Sight }
   return id === 'continue' ? 'continue' : { type: 'toggle', block: id as BlockId }
 }
 
+/** Said when the model could not make out the answer (or could not be reached). */
+export const UNCLEAR = 'Δεν κατάλαβα την απάντησή σας.'
+
+export const MAX_CONTEXT_CHARS = 300
+
+/** A short description of the screen for the model (at most 300 characters): what it offers and what each option does. */
+export function contextFor(step: Step, state: FlowState): string {
+  const text =
+    step === 'voice'
+      ? `Πρώτη οθόνη: ο χρήστης επιλέγει αν θέλει φωνητική βοήθεια, δηλαδή η εφαρμογή να τον ακούει και να του μιλά. Επιλογές: ${YES} / ${NO}.`
+      : step === 'sight'
+        ? 'Ο χρήστης λέει πόσο βλέπει, για να προσαρμοστεί η εφαρμογή. Καθόλου: ο φωνητικός βοηθός ανοίγει σε όλη την οθόνη. Λίγο ή Κανονικά: ένα κουμπί «Βοηθός» μένει πάνω από την εφαρμογή.'
+        : step === 'describe'
+          ? `Ο χρήστης δεν βλέπει. Επιλέγει αν θέλει ο βοηθός να του περιγράφει τα κουμπιά και τα στοιχεία της οθόνης. Επιλογές: ${YES} / ${NO}.`
+          : `Ο χρήστης ενεργοποιεί όσα τον βοηθούν και λέει «${CONTINUE}». ${visibleBlocks(state)
+              .map((b) => `${b.name}: ${b.text}`)
+              .join(' ')}`
+  return text.slice(0, MAX_CONTEXT_CHARS)
+}
+
 /**
- * What to do with an understood answer: apply its action, or, when nothing
- * matched (or the relay was unreachable), repeat the question once and then wait.
+ * What to do with what the user said: apply a chosen option; or say the
+ * model's reply (a question about the screen) or, when nothing was made out,
+ * the one-sentence "not understood" — and then ask the screen's question again.
+ * The step never changes on a reply.
  */
 export function decideAnswer(
   step: Step,
-  result: { kind: 'chosen'; id: string } | { kind: 'no-match' | 'unavailable' },
-  alreadyRepeated: boolean,
-): { do: 'apply'; action: Action | 'continue' } | { do: 'repeat' } | { do: 'wait' } {
-  const action = result.kind === 'chosen' ? actionFor(step, result.id) : null
+  result: { kind: 'chosen'; id: string } | { kind: 'answer'; text: string } | { kind: 'no-match' | 'unavailable' },
+  state: FlowState = INITIAL,
+): { do: 'apply'; action: Action | 'continue' } | { do: 'say'; text: string } {
+  const action = result.kind === 'chosen' ? actionFor(step, result.id, state) : null
   if (action) return { do: 'apply', action }
-  return alreadyRepeated ? { do: 'wait' } : { do: 'repeat' }
+  if (result.kind === 'answer' && result.text.trim()) return { do: 'say', text: result.text.trim() }
+  return { do: 'say', text: UNCLEAR }
+}
+
+/** A reply, then the screen's question and buttons again. */
+export function replyThenQuestion(text: string, step: Step, state: FlowState): string {
+  return `${text} ${spokenText(step, state)}`
 }
