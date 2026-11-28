@@ -6,6 +6,7 @@ import { formLabel, packageOptions, strengthLabel, substanceLabel } from '../med
 import { loadLeaflet, pickPatientLeaflet, sectionText } from '../medicines/leaflet'
 import { loadMedicines } from '../medicines/medicineStore'
 import { searchMedicines } from '../medicines/search'
+import { sentenceChunkEnd } from '../medicines/text.ts'
 import type { Selection } from '../medicines/types'
 import { EMPTY_REGIMEN } from '../medication/regimen'
 import {
@@ -17,8 +18,8 @@ import type { ToolHandler } from './agent.ts'
 import { NOT_COVERED, matchLeaflet } from './leafletQa.ts'
 import type { ToolName } from './toolNames.ts'
 
-/** Characters of a leaflet section returned per read_section call. */
-export const SECTION_CHUNK = 600
+/** About this many characters of a leaflet section per read_section call (cut at a sentence end). */
+export const SECTION_CHUNK = 1200
 
 export type ScanOutcome =
   | { status: 'found'; selection: Selection }
@@ -118,12 +119,8 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
       if (!text) return { error: 'section_not_in_leaflet', section: number }
 
       const start = Math.max(0, Math.min(Number(from) || 0, text.length))
-      let end = Math.min(start + SECTION_CHUNK, text.length)
-      // End on a word boundary so speech doesn't stop mid-word.
-      if (end < text.length) {
-        const space = text.lastIndexOf(' ', end)
-        if (space > start + SECTION_CHUNK / 2) end = space
-      }
+      // Ends at a sentence boundary so no chunk stops mid-sentence.
+      const end = sentenceChunkEnd(text, start, SECTION_CHUNK)
       const more = end < text.length
       return {
         medicine: saved.medicine.brand,

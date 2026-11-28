@@ -42,7 +42,7 @@ test('router: bad JSON arguments and throwing handlers become error results', as
   assert.deepEqual(await router('list_my_medicines', ''), { count: 0 })
 })
 
-test('loop: at most 4 tool steps per user turn, then a fixed reply', async () => {
+test('loop: at most 6 tool steps per user turn, then a fixed reply', async () => {
   let relayCalls = 0
   let toolRuns = 0
   const relay = async (): Promise<ModelMessage> => {
@@ -58,8 +58,67 @@ test('loop: at most 4 tool steps per user turn, then a fixed reply', async () =>
   const result = await runAgentTurn({ history: [], userText: 'Ποια φάρμακα έχω;', relay, router })
   assert.equal(result.kind, 'step_limit')
   assert.equal(result.reply, STEP_LIMIT_REPLY)
+  assert.equal(MAX_TOOL_STEPS, 6)
   assert.equal(toolRuns, MAX_TOOL_STEPS)
   assert.equal(relayCalls, MAX_TOOL_STEPS + 1)
+})
+
+test('loop: list, then sections 1 and 3 together, then one follow-up read fits in the budget', async () => {
+  const steps: ModelMessage[] = [
+    { content: null, tool_calls: [call('list_my_medicines', '{}', 'l')] },
+    {
+      content: null,
+      tool_calls: [
+        call('read_section', '{"medicine_id":"m1","section":1}', 's1'),
+        call('read_section', '{"medicine_id":"m1","section":3}', 's3'),
+      ],
+    },
+    { content: null, tool_calls: [call('read_section', '{"medicine_id":"m1","section":3,"from":1200}', 's3b')] },
+    { content: 'Το DEPON είναι για τον πόνο και τον πυρετό.' },
+  ]
+  let n = 0
+  const relay = async (): Promise<ModelMessage> => steps[n++]
+  const router = createToolRouter({
+    list_my_medicines: () => ({ count: 1, medicines: [{ id: 'm1', brand: 'DEPON' }] }),
+    read_section: () => ({ text: '…', more: false }),
+  })
+  const result = await runAgentTurn({ history: [], userText: 'Πες μου για το Depon', relay, router })
+  assert.equal(result.kind, 'model')
+  assert.deepEqual(result.toolCalls, ['list_my_medicines', 'read_section', 'read_section', 'read_section'])
+})
+
+test('loop: an aborted turn ends as cancelled, with no reply and no further model calls', async () => {
+  const controller = new AbortController()
+  let relayCalls = 0
+  const relay = async (_messages: WireMessage[], signal?: AbortSignal): Promise<ModelMessage> => {
+    relayCalls++
+    assert.equal(signal, controller.signal)
+    return { content: null, tool_calls: [call('list_my_medicines', '{}', `c${relayCalls}`)] }
+  }
+  const router = createToolRouter({
+    list_my_medicines: () => {
+      controller.abort() // the user asked something new while this tool ran
+      return { count: 0 }
+    },
+  })
+  const result = await runAgentTurn({ history: [], userText: 'Ποια φάρμακα έχω;', relay, router, signal: controller.signal })
+  assert.equal(result.kind, 'cancelled')
+  assert.equal(result.reply, '')
+  assert.equal(relayCalls, 1)
+
+  // A relay call rejected by the abort is also "cancelled", not an error reply.
+  const aborted = new AbortController()
+  aborted.abort()
+  const early = await runAgentTurn({
+    history: [],
+    userText: 'γεια',
+    relay: async () => {
+      throw new DOMException('aborted', 'AbortError')
+    },
+    router,
+    signal: aborted.signal,
+  })
+  assert.equal(early.kind, 'cancelled')
 })
 
 test('loop: tool results go back as role "tool" messages, then the model answers', async () => {

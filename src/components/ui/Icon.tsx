@@ -42,6 +42,28 @@ const PATHS = {
       <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" />
     </>
   ),
+  micOff: (
+    <>
+      <path d="M15 9.5V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5" />
+      <path d="M19 11a7 7 0 0 1-1.1 3.8M5 11a7 7 0 0 0 10.4 6.1M12 18v3M9 21h6M3 3l18 18" />
+    </>
+  ),
+  /** Phone handset, tilted down: "end call". */
+  hangUp: (
+    <path d="M3.5 14.5c4.7-4.2 12.3-4.2 17 0l-1.8 2.6a1 1 0 0 1-1.2.4l-2.8-1.1a1 1 0 0 1-.6-.9v-2a12 12 0 0 0-4.2 0v2a1 1 0 0 1-.6.9l-2.8 1.1a1 1 0 0 1-1.2-.4z" />
+  ),
+  keyboard: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
+      <path d="M3 3v5h5M12 7v5l3 2" />
+    </>
+  ),
   chevron: <path d="M9 6l6 6-6 6" />,
   search: (
     <>

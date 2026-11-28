@@ -55,7 +55,7 @@ test('only POST is accepted', async () => {
   assert.equal(fetchCalls.length, 0)
 })
 
-test('bodies over 32 KB are rejected', async () => {
+test('bodies over 64 KB are rejected', async () => {
   const big = { messages: [user('α'.repeat(MAX_BODY_BYTES))] }
   const res = makeRes()
   await handler(makeReq({ body: big }), res)
@@ -82,10 +82,9 @@ test('message validation: roles, content types and counts', () => {
     { role: 'tool', tool_call_id: id, content: '{"count":0}' },
   ]
   assert.equal(validateMessages([user('ποια φάρμακα έχω;'), ...toolRound('a')]).ok, true)
-  assert.equal(
-    validateMessages([user('x'), ...toolRound('a'), ...toolRound('b'), ...toolRound('c'), ...toolRound('d'), ...toolRound('e')]).ok,
-    false,
-  )
+  const rounds = (n) => Array.from({ length: n }, (_, i) => toolRound(`r${i}`)).flat()
+  assert.equal(validateMessages([user('x'), ...rounds(6)]).ok, true)
+  assert.equal(validateMessages([user('x'), ...rounds(7)]).ok, false)
   assert.equal(
     validateMessages([user('x'), { role: 'assistant', content: null, tool_calls: [{ id: 'z', type: 'function', function: { name: 'rm_rf', arguments: '{}' } }] }]).ok,
     false,
@@ -190,6 +189,13 @@ test("the provider's 429 rate limit is passed on as 429", async () => {
   await handler(makeReq({ body: { messages: [user('γεια')] } }), res)
   assert.equal(res.statusCode, 429)
   assert.deepEqual(res.body, { error: 'model_rate_limited' })
+})
+
+test('system prompt carries the summary and "how to take" rules', () => {
+  assert.match(SYSTEM_PROMPT, /section 1 and section 3 right away/)
+  assert.match(SYSTEM_PROMPT, /Do not ask which section/)
+  assert.match(SYSTEM_PROMPT, /"How to take" questions: use section 3 and speak the main steps/)
+  assert.match(SYSTEM_PROMPT, /about 1,200 characters/)
 })
 
 test('system prompt carries the safety rules', () => {

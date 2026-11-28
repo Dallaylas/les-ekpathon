@@ -99,8 +99,8 @@ src/
     ui/                     Button, Panel, ChoiceChips, Icon (+ ui.css)
   features/
     onboarding/             OnboardingScreen (first launch: needs, then blind or normal mode)
-    agent/                  voice assistant: AgentScreen, agent (loop, router), safety (pre-checks),
-                            tools, leafletQa, toolNames, relayClient, session, messages
+    agent/                  voice assistant: AgentScreen (call), ChatHistory, chatStore, agent (loop, router),
+                            safety (pre-checks), echo, tools, leafletQa, toolNames, relayClient, session, messages
     home/                   HomeScreen: the two tab pages and the bottom bar with ⊕
     myMedicines/            savedMedicinesStore, MyMedicinesPage (list), MedicineDetailScreen (card)
     add/                    AddMedicineScreen (identify → confirm → questions → save),
@@ -126,41 +126,44 @@ tests/                      node:test tests and agent-cases.md
 
 **What happens on launch.** With blind mode on, the app opens `#agent` (with replace) when it loads. The "Κανονική λειτουργία" button at the top of the assistant opens the normal app for the rest of the session. That choice isn't saved (`features/agent/session.ts`), so the next launch opens the assistant again. `#agent` can always be reached through the address too.
 
-**The screen** (`features/agent/AgentScreen.tsx`):
-- The disclaimer and greeting are shown and spoken at the start.
-- Messages are in a `role="log"` list with `aria-live="polite"`, and focus moves to each new reply.
-- The round mic button has `aria-label="Μιλήστε"`, `aria-pressed`, and a text label that changes: tap to listen, tap again to stop.
-- There's also a text box and Send button, plus Repeat and Stop speech buttons.
-- If a browser blocks speech until the first tap, an "Ενεργοποίηση φωνής" button appears.
-- If speech recognition or speech output is missing, a Greek message says so, and the text box still works.
+**The screen** (`features/agent/AgentScreen.tsx`) works like a phone call, in the style of Gemini Live:
+- The microphone opens with the screen and stays open. A question is sent after about 1.3 s of silence, with no button.
+- Talking over a reply stops the speech at once. A new question asked while the previous one is still being answered cancels it (its request is aborted) and the old question is marked "(διακόπηκε)".
+- A large status circle and a `role="status"` line say what is happening: listening, hearing you, thinking, speaking, muted, call ended. A caption shows the words being heard, or the reply.
+- Round buttons at the bottom: Σίγαση (mute), Γράψτε (text box), Ξανά (repeat), Τέλος/Έναρξη κλήσης (end or start the call).
+- The written transcript is folded under "Κείμενο συνομιλίας" (`role="log"`, `aria-live="polite"`).
+- The disclaimer and greeting are shown and spoken at the start. If a browser blocks speech until the first tap, an "Ενεργοποίηση φωνής" button appears.
+- If the microphone is refused or speech recognition is missing, a Greek message says so and the text box opens.
+- **Echo.** With the mic always open it can hear the assistant's own voice. Heard text that mostly repeats the reply spoken in the last 1.5 s is ignored (`echo.ts`), on top of the browser's own echo cancellation. With a loud phone speaker, headphones work best.
+
+**Saved conversations** (`chatStore.ts`, `ChatHistory.tsx`): every conversation is saved on the device in `clearmed-icf.chats.v1` (the newest 30, up to 200 messages each). Conversations with no question aren't kept. The clock button in the top bar lists them with their date; each one can be read or read aloud, and "Διαγραφή όλων των συνομιλιών" deletes them after asking. Saved conversations are never sent to the model: each request still carries only the current conversation's last 10 messages.
 
 **Speech** (`lib/speech.ts`):
-- Input uses the Web Speech API (`el-GR`, final results only).
+- Input uses the Web Speech API (`el-GR`), continuous with partial results (`createCallListener`). It reopens when the browser ends a session, and stops for good if the mic is refused.
 - Output uses `speechSynthesis` with a Greek voice if the device has one, at rate 0.95.
 - Replies are queued sentence by sentence, so repeat, stop and next work.
-- Nothing is spoken while the mic is listening, and tapping the mic stops speech.
 - The card's "Ανάγνωση φωναχτά" button uses the same speaker.
 
 **How a turn works** (`features/agent/agent.ts`):
 1. **Local safety checks, before any model call** (`safety.ts`). Emergency words (breathing, fainting, heavy bleeding, seizures, poisoning, suicide, overdose) get a fixed reply: call 112. Dose questions (how many pills, double dose, stopping, changing the dose) get a fixed reply: ask a doctor or pharmacist. Neither reaches the server, then or in later requests.
 2. Otherwise, the last 10 chat messages go to `/api/agent`. The disclaimer, greeting and tool notices are never sent, and neither is the profile.
-3. The model may call tools, which run in the browser (`tools.ts`), with at most 4 rounds per turn:
+3. The model may call tools, which run in the browser (`tools.ts`), with at most 6 rounds per turn (list → sections 1 and 3 → a follow-up read fits with room to spare):
 
 | Tool | What it does |
 |---|---|
 | `list_my_medicines()` | Saved medicines: id, brand, strength, form |
 | `add_medicine(candidate_id?)` | Without arguments: speaks instructions and opens the barcode scanner, then saves what it finds (dosage empty: fill it in normal mode). If scanning isn't possible it returns `scan_unavailable`, and the model asks for a name |
 | `search_medicine(name)` | Up to 5 database matches, so the user can pick one by voice. The pick is then added with `add_medicine(candidate_id)`. The model never supplies a barcode |
-| `read_section(medicine_id, section 1–7, from?)` | The leaflet section for that package: 600 characters, plus `more` and `next_from` |
+| `read_section(medicine_id, section 1–7, from?)` | The leaflet section for that package: about 1,200 characters, always ending at the end of a sentence (`sentenceChunkEnd` in `medicines/text.ts`), plus `more` and `next_from` |
 | `ask_leaflet(medicine_id, question)` | Up to 5 leaflet sentences with section numbers, matched by keyword stems with accents ignored (`leafletQa.ts`), or `not_covered_by_leaflet` |
 | `playback(command)` | Repeat, stop or next for the spoken reply |
 
 **The model relay** (`api/agent.js`, a Vercel Node function using plain `fetch` and no packages):
-- Accepts POST only, and rejects bodies over 32 KB.
-- Validates messages: `user`, `assistant` (text, or tool calls to known tools only) and `tool`. At most 10 chat messages and 4 tool rounds. `system` messages are refused.
+- Accepts POST only, and rejects bodies over 64 KB.
+- Validates messages: `user`, `assistant` (text, or tool calls to known tools only) and `tool`. At most 10 chat messages and 6 tool rounds. `system` messages are refused.
 - Adds the system prompt and tool list, both kept on the server, then calls Gemini's OpenAI-compatible endpoint.
 - Returns only the model's `content` and `tool_calls`.
-- The system prompt says: explain only the leaflet text received, never give or change dosing, say "δεν το αναφέρει το φύλλο οδηγιών" when the leaflet doesn't cover it, and refer anything else to a pharmacist or doctor.
+- The system prompt says: explain only the leaflet text received, never give or change dosing, say "δεν το αναφέρει το φύλλο οδηγιών" when the leaflet doesn't cover it, and refer anything else to a pharmacist or doctor. Two answer rules: for a general question about a saved medicine, read sections 1 and 3 at once and speak a summary of each (at most 3 short sentences each) before offering more, without asking which section; for "how to take", speak the main steps of section 3, not just its opening line.
 
 ### Configuration
 
@@ -181,7 +184,7 @@ Both are server-only. Never give them a `VITE_` prefix, or they would be built i
 
   To list the models your key can use, call `GET https://generativelanguage.googleapis.com/v1beta/models` with the header `x-goog-api-key`.
 - **Slow model.** The relay stops waiting after 25 seconds and answers 504 `model_timeout`; the assistant says it took too long.
-- **Rate limits.** On the free tier, Google limits how many calls you can make per minute, and one question can take 2–3 calls. When the limit is hit, the relay answers 429 and the assistant asks the user to wait a minute.
+- **Rate limits.** On the free tier, Google limits how many calls you can make per minute, and one question can take 2–4 calls. When the limit is hit, the relay answers 429 and the assistant asks the user to wait a minute.
 - **Thought signatures.** Gemini attaches `extra_content.google.thought_signature` to tool calls and rejects the next step without it. The relay keeps it (up to 4 KB), and the browser sends tool calls back unchanged. Don't strip it.
 - **Timeout.** `vercel.json` gives the function 30 seconds, and the relay gives up on the model at 25, so it can still send a clear answer.
 - **Check the model id.** It isn't hard-coded because Google retires models over time. If `GEMINI_MODEL` is missing, `/api/agent` answers 500 with a clear message. If the model has been retired, calls fail with `model_error`. Check the id in Google AI Studio before deploying, and again whenever the assistant stops answering.

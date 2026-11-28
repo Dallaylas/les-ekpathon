@@ -6,7 +6,8 @@
 import { precheck, type PrecheckKind } from './safety.ts'
 import { isToolName } from './toolNames.ts'
 
-export const MAX_TOOL_STEPS = 4
+/** Room for list → read sections 1 and 3 → one follow-up read, with a step to spare. */
+export const MAX_TOOL_STEPS = 6
 /** Chat messages (user and assistant text) sent with each request. */
 export const MAX_HISTORY = 10
 /** Tool calls answered per model step; extra calls in one step are dropped. */
@@ -62,7 +63,7 @@ export interface ModelMessage {
   tool_calls?: ToolCall[]
 }
 
-export type Relay = (messages: WireMessage[]) => Promise<ModelMessage>
+export type Relay = (messages: WireMessage[], signal?: AbortSignal) => Promise<ModelMessage>
 export type ToolHandler = (args: Record<string, unknown>) => Promise<unknown> | unknown
 export type ToolRouter = (name: string, rawArguments: string) => Promise<unknown>
 
@@ -92,7 +93,7 @@ export function createToolRouter(handlers: Partial<Record<string, ToolHandler>>)
 export interface TurnResult {
   reply: string
   /** Where the reply came from. Pre-checks and errors never reached (or failed at) the model. */
-  kind: PrecheckKind | 'model' | 'step_limit' | 'error'
+  kind: PrecheckKind | 'model' | 'step_limit' | 'error' | 'cancelled'
   /** Don't speak the reply aloud (a playback command already handled speech). */
   silent: boolean
   /** Tool calls run this turn, in order (for tests and debugging). */
@@ -109,14 +110,18 @@ export async function runAgentTurn({
   relay,
   router,
   maxSteps = MAX_TOOL_STEPS,
+  signal,
 }: {
   history: ChatMessage[]
   userText: string
   relay: Relay
   router: ToolRouter
   maxSteps?: number
+  /** Aborted when the user asks something new mid-turn: the turn ends as 'cancelled'. */
+  signal?: AbortSignal
 }): Promise<TurnResult> {
   const toolCalls: string[] = []
+  const cancelled = (): TurnResult => ({ reply: '', kind: 'cancelled', silent: true, toolCalls })
 
   const safety = precheck(userText)
   if (safety) return { reply: safety.reply, kind: safety.kind, silent: false, toolCalls }
@@ -130,7 +135,9 @@ export async function runAgentTurn({
 
   try {
     for (;;) {
-      const message = await relay(wire)
+      if (signal?.aborted) return cancelled()
+      const message = await relay(wire, signal)
+      if (signal?.aborted) return cancelled()
       const calls = (message.tool_calls ?? []).slice(0, MAX_CALLS_PER_STEP)
       if (calls.length === 0) {
         return { reply: message.content?.trim() || EMPTY_REPLY, kind: 'model', silent, toolCalls }
@@ -147,6 +154,7 @@ export async function runAgentTurn({
       }
     }
   } catch (error) {
+    if (signal?.aborted) return cancelled()
     return { reply: errorReply(error), kind: 'error', silent: false, toolCalls }
   }
 }

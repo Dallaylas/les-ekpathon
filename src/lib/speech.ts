@@ -1,12 +1,12 @@
 // Voice input and output in Greek, for the voice assistant and the card's
 // "read aloud" button.
 //
-// Input:  window.SpeechRecognition / webkitSpeechRecognition, lang el-GR,
-//         final results only.
+// Input:  window.SpeechRecognition / webkitSpeechRecognition, lang el-GR.
+//         createCallListener: always open, like a call; an utterance ends
+//         after a pause, and partial results allow cutting a reply off.
 // Output: speechSynthesis with a Greek voice when the device has one, rate
 //         0.95. Replies are queued sentence by sentence so "next" can skip
 //         ahead, "repeat" replays the last reply and "stop" silences it.
-//         While the user is speaking, output is held and plays afterwards.
 
 import { useSyncExternalStore } from 'react'
 
@@ -50,51 +50,114 @@ export function speechSupport() {
   }
 }
 
-// --- Input -----------------------------------------------------------------
+// --- Call mode: an always-open microphone -----------------------------------
 
-export interface Recognizer {
+export interface CallListener {
+  /** Opens the microphone and keeps it open (restarting when the browser ends a session). */
   start(): void
+  /** Closes the microphone; a half-heard utterance is dropped. */
   stop(): void
 }
 
-export interface RecognizerHandlers {
-  /** The final transcript of one utterance. */
-  onResult: (text: string) => void
-  /** Listening ended (after a result, an error, or stop()). */
-  onEnd: () => void
-  /** Error code from the browser, e.g. "not-allowed", "no-speech". */
+export interface CallListenerHandlers {
+  /** Partial transcript of the utterance in progress (fires often). Use it to stop speech on barge-in. */
+  onInterim: (text: string) => void
+  /** The whole utterance, once the user has been silent for `silenceMs`. */
+  onUtterance: (text: string) => void
+  /** Error code from the browser, e.g. "not-allowed". After "not-allowed" the listener stops. */
   onError: (code: string) => void
 }
 
-/** One utterance per start(): listens until the user pauses, then ends. Null when unsupported. */
-export function createRecognizer(handlers: RecognizerHandlers): Recognizer | null {
-  const Recognition = recognitionClass()
-  if (!Recognition) return null
+/** Pause after the last word before an utterance counts as finished. */
+export const CALL_SILENCE_MS = 1300
+
+/**
+ * Like a phone call: listens continuously, sends an utterance after a pause,
+ * and reports partial speech as it comes so a reply can be cut off when the
+ * user starts talking. Null when speech recognition is unsupported.
+ */
+export function createCallListener(
+  handlers: CallListenerHandlers,
+  silenceMs = CALL_SILENCE_MS,
+): CallListener | null {
+  const Supported = recognitionClass()
+  if (!Supported) return null
+  const Recognition: RecognitionConstructor = Supported
+  let wanted = false
   let active: Recognition | null = null
+  /** Results of the current browser session already sent as utterances. */
+  let consumed = 0
+  let text = ''
+  let silenceTimer: number | undefined
+  let restartTimer: number | undefined
+
+  function flush() {
+    window.clearTimeout(silenceTimer)
+    const utterance = text.trim()
+    text = ''
+    if (utterance) handlers.onUtterance(utterance)
+  }
+
+  function open() {
+    if (!wanted) return
+    const recognition = new Recognition()
+    recognition.lang = LANG
+    recognition.interimResults = true
+    recognition.continuous = true
+    recognition.maxAlternatives = 1
+    consumed = 0
+    text = ''
+    recognition.onresult = (event) => {
+      if (active !== recognition) return
+      const parts: string[] = []
+      for (let i = consumed; i < event.results.length; i++) parts.push(event.results[i]?.[0]?.transcript ?? '')
+      text = parts.join(' ').replace(/\s+/g, ' ').trim()
+      if (!text) return
+      handlers.onInterim(text)
+      window.clearTimeout(silenceTimer)
+      silenceTimer = window.setTimeout(() => {
+        if (active !== recognition) return
+        // Results so far belong to this utterance, even if the browser later finalizes them.
+        consumed = event.results.length
+        flush()
+      }, silenceMs)
+    }
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed' || event.error === 'audio-capture') {
+        wanted = false
+      }
+      if (event.error !== 'no-speech' && event.error !== 'aborted') handlers.onError(event.error)
+    }
+    recognition.onend = () => {
+      if (active !== recognition) return
+      active = null
+      flush() // the browser ended the session mid-utterance: send what was heard
+      // Browsers end continuous sessions after a while: reopen while the call is on.
+      if (wanted) restartTimer = window.setTimeout(open, 250)
+    }
+    active = recognition
+    try {
+      recognition.start()
+    } catch {
+      active = null
+      if (wanted) restartTimer = window.setTimeout(open, 1000)
+    }
+  }
 
   return {
     start() {
-      active?.abort()
-      const recognition = new Recognition()
-      recognition.lang = LANG
-      recognition.interimResults = false
-      recognition.continuous = false
-      recognition.maxAlternatives = 1
-      recognition.onresult = (event) => {
-        const last = event.results[event.results.length - 1]
-        const text = last?.[0]?.transcript?.trim()
-        if (text && last.isFinal) handlers.onResult(text)
-      }
-      recognition.onerror = (event) => handlers.onError(event.error)
-      recognition.onend = () => {
-        if (active === recognition) active = null
-        handlers.onEnd()
-      }
-      active = recognition
-      recognition.start()
+      if (wanted) return
+      wanted = true
+      open()
     },
     stop() {
-      active?.stop()
+      wanted = false
+      window.clearTimeout(silenceTimer)
+      window.clearTimeout(restartTimer)
+      text = ''
+      const recognition = active
+      active = null
+      recognition?.abort()
     },
   }
 }
@@ -109,7 +172,9 @@ export interface SpeakerState {
 
 let state: SpeakerState = { speaking: false, blocked: false }
 const listeners = new Set<() => void>()
+let lastSpokeAt = -Infinity
 function setState(patch: Partial<SpeakerState>) {
+  if (state.speaking && patch.speaking === false) lastSpokeAt = performance.now()
   state = { ...state, ...patch }
   listeners.forEach((listener) => listener())
 }
@@ -119,8 +184,6 @@ let position = 0
 let lastText = ''
 /** Bumped on every cancel, so a cancelled utterance's late onend is ignored. */
 let generation = 0
-/** True while the user is speaking: output waits. */
-let held = false
 
 function greekVoice(): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices()
@@ -141,7 +204,7 @@ function playFrom(index: number) {
   generation++
   synth.cancel()
   position = index
-  if (held || position >= queue.length) {
+  if (position >= queue.length) {
     setState({ speaking: false })
     return
   }
@@ -165,7 +228,7 @@ function playFrom(index: number) {
 }
 
 export const speaker = {
-  /** Speaks text, replacing anything being spoken. Waits if the user is speaking. */
+  /** Speaks text, replacing anything being spoken. */
   speak(text: string) {
     lastText = text
     queue = chunks(text)
@@ -184,19 +247,16 @@ export const speaker = {
   next() {
     if (position < queue.length) playFrom(position + 1)
   },
-  /** While true (user speaking), nothing is spoken; on release the held reply plays. */
-  hold(on: boolean) {
-    held = on
-    if (on) {
-      generation++
-      if (speechSupport().synthesis) window.speechSynthesis.cancel()
-      setState({ speaking: false })
-    } else if (position < queue.length) {
-      playFrom(position)
-    }
-  },
   get state(): SpeakerState {
     return state
+  },
+  /** The reply spoken last (or being spoken): used to tell the assistant's own voice from the user's. */
+  get lastText(): string {
+    return lastText
+  },
+  /** Time (ms, performance.now) speech last stopped or is still going: now while speaking. */
+  get lastSpokeAt(): number {
+    return state.speaking ? performance.now() : lastSpokeAt
   },
 }
 
