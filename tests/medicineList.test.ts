@@ -43,3 +43,16 @@ test('display only: the database list is not changed', () => {
   firstAlphabetical(db.medicines)
   assert.deepEqual(db.medicines.map((m) => m.id), copy)
 })
+
+test('display only: the saved medicines are not touched by the list', () => {
+  const picker = readFileSync('src/features/medication/MedicationPicker.tsx', 'utf8')
+  // The list reads the database and only reports a tap (onSelect); it never writes the saved medicines.
+  assert.ok(!/savedMedicinesStore|addSavedMedicine|updateSavedMedicine|removeSavedMedicine/.test(picker))
+  const search = readFileSync('src/features/medicines/search.ts', 'utf8')
+  assert.ok(!/savedMedicines|localStorage/.test(search))
+  // The same medicine objects, unchanged: a sorted copy of the list, nothing rewritten.
+  const before = JSON.stringify(db.medicines)
+  const first = firstAlphabetical(db.medicines)
+  for (const medicine of first) assert.ok(db.medicines.includes(medicine))
+  assert.equal(JSON.stringify(db.medicines), before)
+})
