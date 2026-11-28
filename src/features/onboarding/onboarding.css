@@ -4,22 +4,87 @@
   gap: max(var(--space-4), var(--tap-gap));
 }
 
-/* Two large, easy-to-hit choices. */
+/* Large, easy-to-hit answers. */
 .mode-choice__button {
   min-height: max(5rem, calc(var(--target-min) * 1.5));
   font-size: var(--text-lg);
   white-space: normal;
 }
 
-.mode-choice__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+/* Question screens: the whole area counts as the first touch that starts speech. */
+.onboarding-question-screen {
+  min-height: 100%;
 }
 
-/* The question on the first-launch voice screens. */
-.onboarding-question {
-  font-size: var(--text-xl, var(--text-lg));
+/* ---- "Τι σας βοηθά;": four full-width blocks ---- */
+.onboarding-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: max(var(--space-3), var(--tap-gap));
+}
+
+.onboarding-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: max(48px, var(--target-min));
+  padding: var(--space-4) calc(var(--space-4) + 2.5rem) var(--space-4) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.onboarding-block__name {
+  font-size: var(--text-lg);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+}
+
+.onboarding-block__text {
+  color: var(--color-text-muted);
+}
+
+/* Selected: green fill, thick border and a check mark. */
+.onboarding-block[aria-pressed='true'] {
+  background: var(--color-primary-soft);
+  border: 3px solid var(--color-primary);
+}
+.onboarding-block::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  width: 1.75rem;
+  height: 1.75rem;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: 50%;
+  transform: translateY(-50%);
+}
+.onboarding-block[aria-pressed='true']::after {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: var(--weight-bold);
+}
+
+.onboarding-block:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.onboarding-readback {
+  min-height: 1.5em;
+  font-weight: var(--weight-bold);
+  color: var(--color-primary);
+}
+.onboarding-readback:empty {
+  min-height: 0;
 }

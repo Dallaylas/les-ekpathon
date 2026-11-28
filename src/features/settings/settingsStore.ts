@@ -13,16 +13,18 @@ export interface AppSettings {
   vibrate: boolean
   /** Voice help. Never sent to /api/agent. */
   assistantMode: AssistantMode
+  /** Blind users: the assistant describes the screen's buttons and contents (chosen at first launch). */
+  describeScreen: boolean
 }
 
-const DEFAULTS: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off' }
+const DEFAULTS: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off', describeScreen: false }
 
 const MODES: readonly AssistantMode[] = ['off', 'blind', 'low-vision']
 
 /** Strict: unknown or wrongly typed fields fall back to their defaults. */
 function parse(data: unknown): AppSettings | null {
   if (typeof data !== 'object' || data === null) return null
-  const { cardMode, vibrate, assistantMode, blindMode } = data as Partial<Record<keyof AppSettings | 'blindMode', unknown>>
+  const { cardMode, vibrate, assistantMode, describeScreen, blindMode } = data as Partial<Record<keyof AppSettings | 'blindMode', unknown>>
   return {
     cardMode: cardMode === 'simple' || cardMode === 'detailed' ? cardMode : 'auto',
     vibrate: typeof vibrate === 'boolean' ? vibrate : DEFAULTS.vibrate,
@@ -31,6 +33,7 @@ function parse(data: unknown): AppSettings | null {
       : blindMode === true // saved by older versions
         ? 'blind'
         : DEFAULTS.assistantMode,
+    describeScreen: typeof describeScreen === 'boolean' ? describeScreen : DEFAULTS.describeScreen,
   }
 }
 

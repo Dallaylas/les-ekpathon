@@ -1,49 +1,45 @@
-import { useEffect, useId, useRef, useState, type Ref } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
-import { Disclaimer } from '../../components/layout/Disclaimer'
 import { Button } from '../../components/ui/Button'
-import { speaker } from '../../lib/speech'
-import { ProfileEditor } from '../profile/ProfileEditor'
-import { saveProfile } from '../profile/profileStore'
-import { settingsStore, updateSettings, type AssistantMode } from '../settings/settingsStore'
+import { createCallListener, speaker, type CallListener } from '../../lib/speech'
 import { navigate } from '../../routing/useRoute'
-import type { Intensity, Profile } from '../../types'
+import { ECHO_TAIL_MS, isLikelyEcho } from '../agent/echo.ts'
+import { saveProfile } from '../profile/profileStore'
+import { updateSettings } from '../settings/settingsStore'
+import {
+  BLOCKS,
+  BLOCKS_TITLE,
+  CONTINUE,
+  INITIAL,
+  NO,
+  QUESTIONS,
+  SIGHT_CHOICES,
+  YES,
+  matchCommand,
+  next,
+  profileFrom,
+  routeAfter,
+  spokenText,
+  type Action,
+  type BlockId,
+  type FlowState,
+} from './onboardingFlow'
 import './onboarding.css'
 
-type Step = 'voice' | 'sight' | 'needs'
-
-const VOICE_QUESTION = 'Θέλετε η εφαρμογή να σας ακούει και να σας μιλά;'
-const SIGHT_QUESTION = 'Βλέπετε καθόλου;'
-
-/** What is read aloud on each question screen, once speech is allowed. */
-const SPOKEN: Record<Exclude<Step, 'needs'>, string> = {
-  voice: `${VOICE_QUESTION} Πατήστε «Ναι, θέλω» ή «Όχι, τώρα όχι».`,
-  sight: `${SIGHT_QUESTION} Πατήστε «Καθόλου» αν δεν βλέπετε, ή «Λίγο» αν βλέπετε λίγο.`,
-}
-
-/** Asks for the microphone inside the tap, so the browser shows its prompt now; the stream is closed at once. */
-function prepareMicrophone() {
-  navigator.mediaDevices
-    ?.getUserMedia?.({ audio: true })
-    .then((stream) => stream.getTracks().forEach((track) => track.stop()))
-    .catch(() => {
-      // Refused or no microphone: the assistant falls back to typing.
-    })
-}
-
 /**
- * First launch only: 1) voice help, yes or no; 2) if yes, how much the user
- * sees, which sets the assistant mode and a starting vision level; 3) the
- * profile form, built once (later changes go through Profile).
+ * First launch: 1) voice help, 2) sight (only after "Ναι, θέλω"), with the
+ * screen-description question for blind users, 3) the four blocks that set
+ * up the profile. Spoken text is exactly the visible text, and nothing is
+ * spoken before the user's first tap.
  */
 export function OnboardingScreen() {
-  const [draft, setDraft] = useState<Profile>({ needs: {} })
-  const [step, setStep] = useState<Step>('voice')
-  /** Speech was started from a tap, so the browser allows it from now on. */
-  const speechReady = useRef(false)
-  /** The vision level set by the sight question, to undo it if the user goes back and says no. */
-  const presetVision = useRef<Intensity | null>(null)
+  const [flow, setFlow] = useState<FlowState>(INITIAL)
+  const flowRef = useRef(flow)
+  const [readBack, setReadBack] = useState('')
+  const listenerRef = useRef<CallListener | null>(null)
+  /** Screen 1 has been touched once (its question has been read, or a button took over). */
+  const [touched, setTouched] = useState(false)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const firstStep = useRef(true)
@@ -51,166 +47,141 @@ export function OnboardingScreen() {
     // Not on page load: the screen reader starts at the top by itself.
     if (firstStep.current) firstStep.current = false
     else headingRef.current?.focus()
-  }, [step])
+  }, [flow.step])
 
-  // Stop reading a question when the screen changes or closes.
-  useEffect(() => () => speaker.stop(), [])
+  // Stop listening and speaking when first launch ends.
+  useEffect(
+    () => () => {
+      listenerRef.current?.stop()
+      speaker.stop()
+    },
+    [],
+  )
 
-  function go(next: Step) {
-    setStep(next)
-    if (next === 'needs') speaker.stop()
-    else if (speechReady.current) speaker.speak(SPOKEN[next])
+  /** Applies an answer: new state, its effects, and the next screen read aloud (after a tap only). */
+  function act(action: Action) {
+    const previous = flowRef.current
+    const result = next(previous, action)
+    flowRef.current = result.state
+    setFlow(result.state)
+    if (result.effects.includes('start-microphone')) startListening()
+    if (action.type !== 'toggle') setReadBack('')
+    if (result.state.voice && result.state.step !== previous.step) speaker.speak(spokenText(result.state.step, result.state))
+    else if (!result.state.voice) speaker.stop()
   }
 
-  function wantVoice() {
-    // Inside the tap: browsers allow speech and the microphone prompt only after one.
-    speechReady.current = true
-    prepareMicrophone()
-    go('sight')
-  }
-
-  function noVoice() {
-    updateSettings({ assistantMode: 'off' })
-    if (presetVision.current !== null && draft.needs.vision === presetVision.current) {
-      const { vision: _vision, ...needs } = draft.needs
-      setDraft({ needs })
-    }
-    presetVision.current = null
-    go('needs')
-  }
-
-  function chooseSight(mode: Extract<AssistantMode, 'blind' | 'low-vision'>, vision: Intensity) {
-    updateSettings({ assistantMode: mode })
-    presetVision.current = vision
-    setDraft((d) => ({ needs: { ...d.needs, vision } }))
-    go('needs')
+  function toggle(block: BlockId) {
+    act({ type: 'toggle', block })
+    const def = BLOCKS.find((b) => b.id === block)!
+    const text = flowRef.current.blocks.includes(block) ? def.on : def.off
+    setReadBack(text)
+    if (flowRef.current.voice) speaker.speak(text)
   }
 
   function finish() {
-    saveProfile(draft)
-    // Blind: the full-page assistant. Low vision or off: home (with the bubble in low-vision mode).
-    navigate(settingsStore.get().assistantMode === 'blind' ? 'agent' : 'medicines', { replace: true })
+    const state = flowRef.current
+    listenerRef.current?.stop()
+    speaker.stop()
+    updateSettings({ assistantMode: state.assistantMode, describeScreen: state.describeScreen })
+    navigate(routeAfter(state.assistantMode), { replace: true })
+    saveProfile(profileFrom(state)) // last: the app leaves first launch once a profile exists
   }
 
-  if (step === 'voice') {
+  // --- Voice commands on the blocks screen: "συνέχεια" or a block name ---
+  function startListening() {
+    listenerRef.current ??= createCallListener({
+      onInterim: () => {},
+      onUtterance: (heard) => {
+        const echo = performance.now() - speaker.lastSpokeAt < ECHO_TAIL_MS && isLikelyEcho(heard, speaker.lastText)
+        if (echo || flowRef.current.step !== 'blocks') return
+        const command = matchCommand(heard)
+        if (command?.type === 'toggle') toggle(command.block)
+        else if (command?.type === 'continue') finish()
+      },
+    })
+    listenerRef.current?.start()
+  }
+
+  /** Screen 1: the first touch anywhere except a button reads the question. */
+  function firstTouch(event: PointerEvent | KeyboardEvent) {
+    if (touched || flow.step !== 'voice') return
+    setTouched(true)
+    if ((event.target as HTMLElement).closest('button')) return // the button speaks (or stays silent) itself
+    speaker.speak(spokenText('voice', flow))
+  }
+
+  const back = flow.step === 'voice' ? undefined : () => act({ type: 'back' })
+
+  if (flow.step === 'blocks') {
     return (
-      <QuestionScreen
-        key="voice"
-        title="Φωνητική βοήθεια"
-        question={VOICE_QUESTION}
-        headingRef={headingRef}
-        choices={[
-          {
-            label: 'Ναι, θέλω',
-            hint: 'Η εφαρμογή θα σας μιλά και θα σας ακούει. Ίσως σας ζητηθεί άδεια για το μικρόφωνο.',
-            primary: true,
-            onClick: wantVoice,
-          },
-          { label: 'Όχι, τώρα όχι', hint: 'Μπορείτε να το ενεργοποιήσετε αργότερα από το Προφίλ.', onClick: noVoice },
-        ]}
-      />
-    )
-  }
-
-  if (step === 'sight') {
-    return (
-      <QuestionScreen
-        key="sight"
-        title="Φωνητική βοήθεια"
-        question={SIGHT_QUESTION}
-        headingRef={headingRef}
-        onBack={() => go('voice')}
-        choices={[
-          {
-            label: 'Καθόλου',
-            hint: 'Η εφαρμογή ανοίγει με τον φωνητικό βοηθό σε όλη την οθόνη.',
-            primary: true,
-            onClick: () => chooseSight('blind', 3),
-          },
-          {
-            label: 'Λίγο',
-            hint: 'Ένα μεγάλο κουμπί «Βοηθός» μένει πάνω από την εφαρμογή και σας ακούει.',
-            onClick: () => chooseSight('low-vision', 2),
-          },
-        ]}
-      />
-    )
-  }
-
-  return (
-    <MobileShell
-      key="needs"
-      header={
-        <TopBar
-          title="Καλώς ήρθατε"
-          headingRef={headingRef}
-          onBack={() => go(settingsStore.get().assistantMode === 'off' ? 'voice' : 'sight')}
-        />
-      }
-      footer={
-        <div className="bottom-bar">
-          <Button variant="primary" block onClick={finish}>
-            Συνέχεια
-          </Button>
+      <MobileShell
+        key="blocks"
+        header={<TopBar title={BLOCKS_TITLE} onBack={back} headingRef={headingRef} />}
+        footer={
+          <div className="bottom-bar">
+            <Button variant="primary" block className="onboarding-continue" onClick={finish}>
+              {CONTINUE}
+            </Button>
+          </div>
+        }
+      >
+        <div className="screen">
+          <div className="onboarding-blocks">
+            {BLOCKS.map((block) => {
+              const on = flow.blocks.includes(block.id)
+              return (
+                <button
+                  key={block.id}
+                  type="button"
+                  className="onboarding-block"
+                  aria-pressed={on}
+                  onClick={() => toggle(block.id)}
+                >
+                  <span className="onboarding-block__name">{block.name}</span>
+                  <span className="onboarding-block__text">{block.text}</span>
+                </button>
+              )
+            })}
+          </div>
+          <p className="onboarding-readback" role="status">
+            {readBack}
+          </p>
         </div>
-      }
-    >
-      <div className="screen">
-        <p className="screen__intro">
-          Πείτε μας τι σας δυσκολεύει, μία φορά. Η εφαρμογή θα προσαρμόζεται αυτόματα κάθε φορά
-          που την ανοίγετε. Μπορείτε να το αλλάξετε αργότερα από το Προφίλ.
-        </p>
-        <ProfileEditor profile={draft} onChange={setDraft} />
-        <Disclaimer />
-      </div>
-    </MobileShell>
-  )
-}
+      </MobileShell>
+    )
+  }
 
-interface Choice {
-  label: string
-  hint: string
-  primary?: boolean
-  onClick: () => void
-}
+  const choices: { label: string; primary?: boolean; onClick: () => void }[] =
+    flow.step === 'voice'
+      ? [
+          { label: YES, primary: true, onClick: () => act({ type: 'voice-yes' }) },
+          { label: NO, onClick: () => act({ type: 'voice-no' }) },
+        ]
+      : flow.step === 'sight'
+        ? SIGHT_CHOICES.map((choice, i) => ({
+            label: choice.label,
+            primary: i === 0,
+            onClick: () => act({ type: 'sight', sight: choice.id }),
+          }))
+        : [
+            { label: YES, primary: true, onClick: () => act({ type: 'describe', yes: true }) },
+            { label: NO, onClick: () => act({ type: 'describe', yes: false }) },
+          ]
 
-/** One question with two large answer buttons, each with a short explanation under it. */
-function QuestionScreen({
-  title,
-  question,
-  choices,
-  headingRef,
-  onBack,
-}: {
-  title: string
-  question: string
-  choices: Choice[]
-  headingRef: Ref<HTMLHeadingElement>
-  onBack?: () => void
-}) {
-  const id = useId()
   return (
-    <MobileShell header={<TopBar title={title} onBack={onBack} headingRef={headingRef} />}>
-      <div className="screen">
-        <p className="onboarding-question" id={`${id}-q`}>
-          {question}
-        </p>
-        <div className="mode-choice" role="group" aria-labelledby={`${id}-q`}>
-          {choices.map((choice, i) => (
-            <div key={choice.label} className="mode-choice__item">
-              <Button
-                variant={choice.primary ? 'primary' : 'secondary'}
-                block
-                className="mode-choice__button"
-                aria-describedby={`${id}-h${i}`}
-                onClick={choice.onClick}
-              >
-                {choice.label}
-              </Button>
-              <p className="field-hint" id={`${id}-h${i}`}>
-                {choice.hint}
-              </p>
-            </div>
+    <MobileShell key={flow.step} header={<TopBar title={QUESTIONS[flow.step]} onBack={back} headingRef={headingRef} />}>
+      <div className="screen onboarding-question-screen" onPointerDownCapture={firstTouch} onKeyDownCapture={firstTouch}>
+        <div className="mode-choice" role="group" aria-label={QUESTIONS[flow.step]}>
+          {choices.map((choice) => (
+            <Button
+              key={choice.label}
+              variant={choice.primary ? 'primary' : 'secondary'}
+              block
+              className="mode-choice__button"
+              onClick={choice.onClick}
+            >
+              {choice.label}
+            </Button>
           ))}
         </div>
       </div>
