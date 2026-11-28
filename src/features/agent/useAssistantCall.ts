@@ -49,6 +49,10 @@ interface Options {
   enabled?: boolean
   /** Reply style sent to the relay: "full" (blind page) or "short" (low-vision bubble). */
   style?: ReplyStyle
+  /** Saved medicine currently displayed while the user talks to the assistant. */
+  medicineId?: string | null
+  /** Speak the opening greeting when this assistant starts. */
+  greet?: boolean
   /** The microphone permission was refused (the screen can offer typing). */
   onMicDenied?: () => void
   /** "Φωνητικός έλεγχος παντού": spoken sentences can tap, fill, open, go back and scroll on any screen (the bubble). */
@@ -66,7 +70,15 @@ interface Options {
  * bubble (short replies); the agent loop, tools, safety checks and spoken
  * confirmations are the same for both.
  */
-export function useAssistantCall({ enabled = true, style = 'full', onMicDenied, voiceControl = false, onClose }: Options = {}) {
+export function useAssistantCall({
+  enabled = true,
+  style = 'full',
+  medicineId = null,
+  greet = true,
+  onMicDenied,
+  voiceControl = false,
+  onClose,
+}: Options = {}) {
   const support = useMemo(() => speechSupport(), [])
   const speakerState = useSpeakerState()
   const [chat] = useState(() => ({ id: newChatId(), startedAt: new Date().toISOString() }))
@@ -109,9 +121,9 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied, 
   // Speak the disclaimer and greeting on open. Browsers may block speech until
   // the first tap: then speakerState.blocked is set and the screen offers a button.
   useEffect(() => {
-    speaker.speak(`${DISCLAIMER} ${GREETING}`)
+    if (greet) speaker.speak(`${DISCLAIMER} ${GREETING}`)
     return () => speaker.stop()
-  }, [])
+  }, [greet])
 
   // --- Tools ---
   // Changes to the saved medicines wait here for the user's spoken yes.
@@ -123,6 +135,10 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied, 
   /** A new object per request, so the effect below re-runs for each one. */
   const [modeRequest, setModeRequest] = useState<object | null>(null)
   const routerRef = useRef<ReturnType<typeof createToolRouter> | null>(null)
+  const medicineIdRef = useRef(medicineId)
+  useLayoutEffect(() => {
+    medicineIdRef.current = medicineId
+  }, [medicineId])
 
   // --- Voice control of the screen (screenActions.ts): read by callbacks ---
   const screenControlRef = useRef(false)
@@ -140,6 +156,7 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied, 
     return (routerRef.current ??= createToolRouter(
       createAgentTools({
         confirmations,
+        currentMedicineId: () => medicineIdRef.current,
         assistantMode: () => pendingModeRef.current ?? settingsStore.get().assistantMode,
         setAssistantMode(mode) {
           pendingModeRef.current = mode

@@ -51,6 +51,8 @@ export type ScreenChange = { kind: 'screen'; command: ScreenCommand }
 export type PendingChange = MedicineChange | SettingsChange | ScreenChange
 
 export interface ToolContext {
+  /** Saved medicine whose card is currently displayed. */
+  currentMedicineId: () => string | null
   /** Holds each change until the user confirms it out loud (see confirmation.ts). */
   confirmations: Confirmations<PendingChange>
   /** The voice-help mode, including a change still waiting to apply. */
@@ -174,7 +176,9 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
 
     list_my_medicines() {
       const medicines = savedMedicinesStore.get().map(summary)
-      return { count: medicines.length, medicines }
+      const current = ctx.currentMedicineId()
+      const currentMedicineId = medicines.find(({ id }) => id === current)?.id
+      return { count: medicines.length, medicines, ...(currentMedicineId ? { current_medicine_id: currentMedicineId } : {}) }
     },
 
     async search_medicine({ name }) {

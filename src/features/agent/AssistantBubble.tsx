@@ -24,14 +24,16 @@ import './bubble.css'
  * panel over at most the lower half of the screen; a long press toggles
  * mute. Hidden (microphone closed) while `hidden`, e.g. on the full-page assistant.
  */
-export function AssistantBubble({ hidden, style = 'short' }: { hidden: boolean; medicineId?: string | null; style?: ReplyStyle }) {
+export function AssistantBubble({ hidden, medicineId, style = 'short' }: { hidden: boolean; medicineId: string | null; style?: ReplyStyle }) {
   const host = useOverlayHost()
   const [open, setOpen] = useState(false)
   const settings = useSettings()
-  // medicineId and greet (main) are not passed on yet: useAssistantCall does not take them on main either.
   const call = useAssistantCall({
     enabled: !hidden && host !== null,
     style,
+    // The medicine card on screen ("this medicine"); the full-reply assistant skips the greeting.
+    medicineId,
+    greet: style !== 'full',
     // "Φωνητικός έλεγχος παντού": spoken sentences act on the screen (short replies only).
     voiceControl: voiceControlOn(settings),
     onClose: () => setOpen(false),
