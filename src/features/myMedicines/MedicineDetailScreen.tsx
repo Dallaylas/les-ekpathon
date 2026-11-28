@@ -9,6 +9,7 @@ import { navigate, navigateBack } from '../../routing/useRoute'
 import type { Profile } from '../../types'
 import { answeredQuestions } from '../add/questions'
 import { CardToolbar } from '../guidance/CardToolbar'
+import { DosageSheet } from '../medication/DosageSheet'
 import { GuidanceCard } from '../guidance/GuidanceCard'
 import { LeafletDemoScreen } from '../guidance/LeafletDemoScreen'
 import type { CardMode } from '../guidance/cardContent'
@@ -23,7 +24,7 @@ import './myMedicines.css'
 
 const dateFormat = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'long', year: 'numeric' })
 
-/** One saved medicine: its guidance card, the answers, and delete. */
+/** One saved medicine: its instructions first; the dosage in a bottom sheet (DosageSheet); the answers and delete. */
 export function MedicineDetailScreen({ id, profile, readerView }: {
   id: string
   profile: Profile
@@ -109,7 +110,8 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
   if (demoBarcode) {
     return (
       <LeafletDemoScreen barcode={demoBarcode} regimen={saved.regimen} defaultView={readerView}>
-        <div className="reader-saved-details">{savedDetails}</div>
+        <div className="reader-saved-details has-dosage-handle">{savedDetails}</div>
+        <DosageSheet saved={saved} />
       </LeafletDemoScreen>
     )
   }
@@ -118,7 +120,7 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
     <MobileShell
       header={<TopBar title={saved.medicine.brand} onBack={navigateBack} headingRef={headingRef} />}
     >
-      <div className="screen">
+      <div className="screen has-dosage-handle">
         <CardToolbar mode={mode} onModeChange={setMode} />
         <GuidanceCard
           selection={{ medicine: saved.medicine, pkg: saved.pkg, via: saved.via }}
@@ -128,6 +130,7 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
           sourceUrl={SOURCE_URL}
         />
         {savedDetails}
+        <DosageSheet saved={saved} />
       </div>
     </MobileShell>
   )

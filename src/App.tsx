@@ -74,13 +74,6 @@ function Screen({
   if (route.id === 'medicine' && route.param) {
     return <MedicineDetailScreen key={route.param} id={route.param} profile={profile} readerView={readerView} />
   }
-  if (route.id === 'profile') return <ProfileScreen profile={profile} />
-  return (
-    <HomeScreen
-      view={readerView}
-      isAutomatic={viewOverride === null}
-      hasProfileNeeds={Object.keys(profile.needs).length > 0}
-      onViewChange={onViewChange}
-    />
-  )
+  if (route.id === 'profile') return <ProfileScreen profile={profile} viewOverride={viewOverride} onViewChange={onViewChange} />
+  return <HomeScreen />
 }

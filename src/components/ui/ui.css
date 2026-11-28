@@ -216,3 +216,29 @@
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
+
+/* Primary call to action (Home empty state, dosage sheet). */
+.cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 54px;
+  padding: 0 var(--space-5);
+  background: #8cc665;
+  color: #161b16;
+  border: 2px solid #2e7d32;
+  border-radius: 16px;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+.cta-primary:hover {
+  background: #7fbc56;
+}
+.cta-primary:focus-visible {
+  outline: 3px solid #2e7d32;
+  outline-offset: 3px;
+}
+

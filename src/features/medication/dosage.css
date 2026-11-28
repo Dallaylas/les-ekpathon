@@ -1,0 +1,314 @@
+/* Dosage: the handle on the instructions screen, the bottom sheet, and the touch editor. */
+
+/* ---- Handle: an upward chevron, pinned to the bottom of the instructions screen ---- */
+.dosage-handle {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--space-3) + var(--safe-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: 0 var(--space-5);
+  background: #fff;
+  color: #1b5e20;
+  border: 2px solid #2e7d32;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.dosage-handle:focus-visible {
+  outline: 3px solid #2e7d32;
+  outline-offset: 3px;
+}
+
+/* Room so the handle never covers the end of the instructions. */
+.has-dosage-handle {
+  padding-bottom: 6rem;
+}
+
+/* ---- Bottom sheet ---- */
+.dosage-sheet__layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.dosage-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.dosage-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--phone-width);
+  max-height: 88dvh;
+  padding: var(--space-2) var(--space-4) calc(var(--space-4) + var(--safe-bottom));
+  background: #f6f8f4;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.2);
+  overflow: hidden;
+}
+.dosage-sheet--editing {
+  height: 88dvh;
+  padding-bottom: 0;
+}
+
+.dosage-sheet__grip {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: #c6cbc0;
+}
+
+.dosage-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.dosage-sheet__title {
+  font-size: var(--text-lg);
+}
+.dosage-sheet__title:focus {
+  outline: none;
+}
+.dosage-sheet__close {
+  display: grid;
+  place-items: center;
+  width: max(48px, var(--target-min));
+  height: max(48px, var(--target-min));
+  flex: none;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  color: #1b5e20;
+  cursor: pointer;
+}
+.dosage-sheet__close:focus-visible {
+  outline: 3px solid #2e7d32;
+}
+
+.dosage-sheet__view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-y: auto;
+}
+
+.dosage-list {
+  display: flex;
+  flex-direction: column;
+}
+.dosage-list__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid #dcefd0;
+}
+.dosage-list__row dt {
+  color: var(--color-text-muted);
+}
+.dosage-list__row dd {
+  font-weight: var(--weight-bold);
+  text-align: right;
+}
+
+.dosage-empty {
+  color: var(--color-text-muted);
+}
+
+.dosage-toast:empty {
+  display: none;
+}
+.dosage-toast {
+  padding: var(--space-2) var(--space-3);
+  background: #1b5e20;
+  color: #fff;
+  border-radius: 12px;
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+
+/* ---- Editor ---- */
+.dose-editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.dose-editor__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: var(--space-4);
+}
+
+/* Sticky save, with a soft shadow above. */
+.dose-editor__save {
+  flex: none;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + var(--safe-bottom));
+  background: #f6f8f4;
+  box-shadow: 0 -6px 14px rgb(0 0 0 / 0.08);
+}
+
+.dose-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 0;
+}
+.dose-group__title {
+  margin-bottom: var(--space-2);
+  font-weight: var(--weight-bold);
+}
+
+.dose-chips {
+  display: grid;
+  gap: var(--space-2);
+}
+.dose-chips--two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.dose-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: 0 var(--space-3);
+  background: #fff;
+  color: var(--color-text);
+  border: 2px solid #dcefd0;
+  border-radius: 12px;
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  text-align: left;
+  cursor: pointer;
+}
+.dose-chip svg {
+  flex: none;
+  color: #1b5e20;
+}
+.dose-chip__label {
+  flex: 1;
+}
+.dose-chip[aria-pressed='true'] {
+  background: #ebf6e2;
+  border-color: #2e7d32;
+}
+.dose-chip__check {
+  display: grid;
+  place-items: center;
+}
+.dose-chip:focus-visible,
+.dose-stepper__button:focus-visible,
+.dose-select:focus-visible,
+.dose-time__input:focus-visible,
+.dose-time__remove:focus-visible,
+.dose-add-time:focus-visible {
+  outline: 3px solid #2e7d32;
+  outline-offset: 2px;
+}
+
+.dose-times {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dose-time {
+  display: flex;
+  gap: var(--space-2);
+}
+.dose-time__input {
+  flex: 1;
+  min-height: 56px;
+  padding: 0 var(--space-3);
+  background: #fff;
+  border: 2px solid #dcefd0;
+  border-radius: 12px;
+  font-size: var(--text-lg);
+}
+.dose-time__remove {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  min-height: 56px;
+  flex: none;
+  background: #fff;
+  color: #1b5e20;
+  border: 2px solid #dcefd0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.dose-add-time {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  background: transparent;
+  color: #1b5e20;
+  border: 2px dashed #8cc665;
+  border-radius: 12px;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.dose-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.dose-stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dose-stepper__button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  background: #ebf6e2;
+  color: #1b5e20;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.dose-stepper__value {
+  min-width: 4.5ch;
+  font-size: 1.6em;
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+.dose-select {
+  min-height: 56px;
+  padding: 0 var(--space-3);
+  background: #fff;
+  border: 2px solid #dcefd0;
+  border-radius: 12px;
+  font-size: var(--text-base);
+}
+.dose-current {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

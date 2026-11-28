@@ -188,3 +188,12 @@
 .wave-header__title:focus {
   outline: none;
 }
+.wave-header--large .wave-header__title {
+  flex: 1;
+  font-size: 1.35em;
+}
+.wave-header__actions {
+  position: relative;
+  display: flex;
+  margin-left: auto;
+}

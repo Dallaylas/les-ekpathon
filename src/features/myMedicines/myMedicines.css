@@ -1,9 +1,14 @@
-/* ---- List ---- */
+/* ---- List: plain rows on the page background, thin dividers ---- */
 .my-meds {
   display: flex;
   flex-direction: column;
-  gap: max(var(--space-3), var(--tap-gap));
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-6);
   list-style: none;
+  background: #f6f8f4;
+}
+.my-meds > li + li {
+  border-top: 1px solid #dcefd0;
 }
 
 .my-med {
@@ -12,26 +17,27 @@
   gap: var(--space-3);
   width: 100%;
   min-height: max(4.75rem, var(--target-min));
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  background: var(--color-primary-soft);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  padding: var(--space-3) 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-text);
   text-align: left;
   cursor: pointer;
 }
-.my-med:hover {
-  border-color: var(--color-primary);
+.my-med:focus-visible {
+  outline: 3px solid #2e7d32;
+  outline-offset: 2px;
+  border-radius: 12px;
 }
 
 .my-med__icon {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: 48px;
+  height: 48px;
   flex: none;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  background: #ebf6e2;
+  color: #1b5e20;
   border-radius: 50%;
 }
 
@@ -40,46 +46,66 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  gap: 4px;
   line-height: var(--leading-tight);
-  gap: 2px;
 }
 
 .my-med__name {
-  font-size: var(--text-lg);
+  font-size: 1.1em;
   font-weight: var(--weight-bold);
 }
 
-.my-med__meta,
-.my-med__schedule {
+.my-med__meta {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
-.my-med__schedule {
-  color: var(--color-primary);
+.my-med__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: 2px;
+}
+.my-med__badge {
+  padding: 6px 12px;
+  background: #ebf6e2;
+  color: #1b5e20;
+  border-radius: 999px;
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
 }
 
 .my-med__chevron {
   flex: none;
-  color: var(--color-text-muted);
+  color: #1b5e20;
 }
 
-/* ---- Empty state ---- */
+/* ---- Empty state: centred, clear of the bottom bar ---- */
 .my-meds-empty {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  padding-top: var(--space-7);
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100%;
+  padding: var(--space-6) var(--space-5) 110px;
   text-align: center;
+  background: #f6f8f4;
 }
-
 .my-meds-empty__icon {
   display: grid;
   place-items: center;
-  width: 5.5rem;
-  height: 5.5rem;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  width: 72px;
+  height: 72px;
+  background: #ebf6e2;
+  color: #1b5e20;
   border-radius: 50%;
+}
+.my-meds-empty__title {
+  font-size: 1.3em;
+}
+.my-meds-empty__cta {
+  max-width: 22rem;
 }
 
 /* ---- Detail: answers and delete ---- */
