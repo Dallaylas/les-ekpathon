@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } fr
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
 import { Button } from '../../components/ui/Button'
-import { createCallListener, speaker, type CallListener } from '../../lib/speech'
+import { createCallListener, speaker, type CallListener, type ListenerState } from '../../lib/speech'
+import { MicIndicator } from './MicIndicator'
 import { navigate } from '../../routing/useRoute'
 import { ECHO_TAIL_MS, isLikelyEcho } from '../agent/echo.ts'
 import { saveProfile } from '../profile/profileStore'
@@ -37,6 +38,10 @@ export function OnboardingScreen() {
   const [flow, setFlow] = useState<FlowState>(INITIAL)
   const flowRef = useRef(flow)
   const [readBack, setReadBack] = useState('')
+  /** The microphone's real state and what it is picking up, for the indicator. */
+  const [micState, setMicState] = useState<ListenerState>('idle')
+  const [blockedReason, setBlockedReason] = useState<string | null>(null)
+  const [heard, setHeard] = useState('')
   const listenerRef = useRef<CallListener | null>(null)
   /** Screen 1 has been touched once (its question has been read, or a button took over). */
   const [touched, setTouched] = useState(false)
@@ -65,7 +70,10 @@ export function OnboardingScreen() {
     flowRef.current = result.state
     setFlow(result.state)
     if (result.effects.includes('start-microphone')) startListening()
-    if (action.type !== 'toggle') setReadBack('')
+    if (action.type !== 'toggle') {
+      setReadBack('')
+      setHeard('')
+    }
     if (result.state.voice && result.state.step !== previous.step) speaker.speak(spokenText(result.state.step, result.state))
     else if (!result.state.voice) speaker.stop()
   }
@@ -87,13 +95,24 @@ export function OnboardingScreen() {
     saveProfile(profileFrom(state)) // last: the app leaves first launch once a profile exists
   }
 
+  /** The app's own voice picked up by the microphone. */
+  const isEcho = (text: string) =>
+    performance.now() - speaker.lastSpokeAt < ECHO_TAIL_MS && isLikelyEcho(text, speaker.lastText)
+
   // --- Voice commands on the blocks screen: "συνέχεια" or a block name ---
   function startListening() {
     listenerRef.current ??= createCallListener({
-      onInterim: () => {},
+      onInterim: (text) => {
+        if (!isEcho(text)) setHeard(text)
+      },
+      onStateChange: (state, reason) => {
+        setMicState(state)
+        setBlockedReason(reason)
+      },
       onUtterance: (heard) => {
-        const echo = performance.now() - speaker.lastSpokeAt < ECHO_TAIL_MS && isLikelyEcho(heard, speaker.lastText)
-        if (echo || flowRef.current.step !== 'blocks') return
+        if (isEcho(heard)) return
+        setHeard(heard)
+        if (flowRef.current.step !== 'blocks') return
         const command = matchCommand(heard)
         if (command?.type === 'toggle') toggle(command.block)
         else if (command?.type === 'continue') finish()
@@ -126,6 +145,9 @@ export function OnboardingScreen() {
         }
       >
         <div className="screen">
+          {flow.voice && (
+            <MicIndicator state={micState} heard={heard} blockedReason={blockedReason} onRetry={() => listenerRef.current?.retry()} />
+          )}
           <div className="onboarding-blocks">
             {BLOCKS.map((block) => {
               const on = flow.blocks.includes(block.id)
@@ -171,6 +193,9 @@ export function OnboardingScreen() {
   return (
     <MobileShell key={flow.step} header={<TopBar title={QUESTIONS[flow.step]} onBack={back} headingRef={headingRef} />}>
       <div className="screen onboarding-question-screen" onPointerDownCapture={firstTouch} onKeyDownCapture={firstTouch}>
+        {flow.voice && (
+          <MicIndicator state={micState} heard={heard} blockedReason={blockedReason} onRetry={() => listenerRef.current?.retry()} />
+        )}
         <div className="mode-choice" role="group" aria-label={QUESTIONS[flow.step]}>
           {choices.map((choice) => (
             <Button

@@ -88,3 +88,71 @@
 .onboarding-readback:empty {
   min-height: 0;
 }
+
+/* ---- Microphone indicator (after "Ναι, θέλω") ---- */
+.mic-indicator {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.mic-indicator__state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-bold);
+}
+
+/* On: green, with a pulsing dot. */
+.mic-indicator--on {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-surface);
+}
+.mic-indicator--on .mic-indicator__state::after {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--color-surface);
+  animation: mic-pulse 1.4s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-indicator--on .mic-indicator__state::after {
+    animation: none;
+  }
+}
+:root[data-need-attention] .mic-indicator--on .mic-indicator__state::after {
+  animation: none;
+}
+
+.mic-indicator--blocked {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+/* The words being picked up. */
+.mic-indicator__heard {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-md);
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.mic-indicator__reason {
+  color: var(--color-text);
+}
