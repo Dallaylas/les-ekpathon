@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { WaveHeader } from '../../components/layout/WaveHeader'
 import { Button } from '../../components/ui/Button'
 import { speaker } from '../../lib/speech'
 import { chatStore, deleteAllChats, type Chat } from './chatStore'
@@ -21,7 +20,7 @@ export function ChatHistory({ currentId, onClose }: { currentId: string; onClose
 
   if (open) {
     return (
-      <MobileShell header={<WaveHeader title="Συνομιλία" onBack={() => setOpenId(null)} />}>
+      <MobileShell header={{ title: 'Συνομιλία', onBack: () => setOpenId(null) }}>
         <div className="chat-history">
           <p className="chat-history__date">{dateFormat.format(new Date(open.startedAt))}</p>
           <Button
@@ -49,15 +48,13 @@ export function ChatHistory({ currentId, onClose }: { currentId: string; onClose
 
   return (
     <MobileShell
-      header={
-        <WaveHeader
-          title="Προηγούμενες συνομιλίες"
-          onBack={() => {
-            speaker.stop()
-            onClose()
-          }}
-        />
-      }
+      header={{
+        title: 'Προηγούμενες συνομιλίες',
+        onBack: () => {
+          speaker.stop()
+          onClose()
+        },
+      }}
     >
       <div className="chat-history">
         <p className="agent-note">Οι συνομιλίες αποθηκεύονται μόνο σε αυτή τη συσκευή.</p>

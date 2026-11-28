@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { WaveHeader } from '../../components/layout/WaveHeader'
 import { Button } from '../../components/ui/Button'
 import { speaker } from '../../lib/speech'
 import { navigate, navigateBack } from '../../routing/useRoute'
@@ -70,7 +69,7 @@ export function ProfileScreen({ profile, readerView }: { profile: Profile; reade
   }
 
   return (
-    <MobileShell header={<WaveHeader title="Ρυθμίσεις" onBack={navigateBack} headingRef={headingRef} />}>
+    <MobileShell header={{ title: 'Ρυθμίσεις', onBack: navigateBack, headingRef }}>
       <div className="screen settings-screen">
         <ViewPicker
           view={readerView}

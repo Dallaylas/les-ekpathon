@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { WaveHeader } from '../../components/layout/WaveHeader'
 import { speaker } from '../../lib/speech'
 import { SCAN_SPOKEN, voiceEnabled } from '../scan/scanText'
 import { settingsStore } from '../settings/settingsStore'
@@ -120,14 +119,12 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
       // A new shell per step starts each step scrolled to the top.
       key={step}
       live={step === 'scan'}
-      header={
-        <WaveHeader
-          title={TITLES[step]}
-          onBack={back}
-          backLabel={step === 'scan' ? 'Πίσω στην αρχική' : undefined}
-          headingRef={headingRef}
-        />
-      }
+      header={{
+        title: TITLES[step],
+        onBack: back,
+        backLabel: step === 'scan' ? 'Πίσω στην αρχική' : undefined,
+        headingRef,
+      }}
       footer={footer}
     >
       {step === 'scan' && (

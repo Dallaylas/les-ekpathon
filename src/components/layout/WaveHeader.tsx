@@ -1,7 +1,6 @@
 import { useId, type ReactNode, type Ref } from 'react'
 
-interface WaveHeaderProps {
-  title: string
+export interface WaveHeaderProps {
   /** Shows a chevron back button. */
   onBack?: () => void
   /** What going back does, e.g. "Πίσω στην αρχική". */
@@ -9,17 +8,14 @@ interface WaveHeaderProps {
   backRef?: Ref<HTMLButtonElement>
   /** Controls at the right end, e.g. the Profile button. */
   actions?: ReactNode
-  /** Shows the Medor wordmark in place of the screen heading. */
-  branded?: boolean
-  headingRef?: Ref<HTMLHeadingElement>
 }
 
 /** Header with soft green waves and an accent line (no flat bar, no grey divider). */
-export function WaveHeader({ title, onBack, backLabel = 'Πίσω', backRef, actions, branded, headingRef }: WaveHeaderProps) {
+export function WaveHeader({ onBack, backLabel = 'Πίσω', backRef, actions }: WaveHeaderProps) {
   const gradientId = useId()
 
   return (
-    <header className={branded ? 'wave-header wave-header--branded' : 'wave-header'}>
+    <header className="wave-header">
       <svg className="wave-header__bg" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
@@ -42,17 +38,11 @@ export function WaveHeader({ title, onBack, backLabel = 'Πίσω', backRef, act
           </svg>
         </button>
       )}
-      {branded ? (
-        <div className="wave-header__title wave-header__brand">
-          <span className="wave-header__logo">
-            <img src={`${import.meta.env.BASE_URL}medor-wordmark.png`} alt={title} lang="en" width="1375" height="768" />
-          </span>
-        </div>
-      ) : (
-        <h1 ref={headingRef} tabIndex={-1} className="wave-header__title">
-          {title}
-        </h1>
-      )}
+      <div className="wave-header__brand">
+        <span className="wave-header__logo">
+          <img src={`${import.meta.env.BASE_URL}medor-wordmark.png`} alt="Medor" lang="en" width="1375" height="768" />
+        </span>
+      </div>
       {actions && <div className="wave-header__actions">{actions}</div>}
     </header>
   )

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { WaveHeader } from '../../components/layout/WaveHeader'
 import '../../components/ui/rowButton.css'
 import { navigateBack } from '../../routing/useRoute'
 import { RegimenSummary } from '../medication/RegimenSummary'
@@ -156,14 +155,7 @@ export function LeafletDemoScreen({ barcode, regimen, view, children }: {
     return () => { cancelled = true }
   }, [barcode])
 
-  const header = (
-    <WaveHeader
-      title="Medor"
-      branded
-      onBack={navigateBack}
-      backRef={back}
-    />
-  )
+  const header = { onBack: navigateBack, backRef: back }
   const medicineHeading = loaded && (
     <>
       <h1>{loaded.details.brand} {strengthLabel(loaded.details.strength)}</h1>

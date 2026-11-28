@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { WaveHeader } from '../../components/layout/WaveHeader'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
@@ -53,10 +52,9 @@ export function AgentScreen() {
   return (
     <MobileShell
       scroll={false}
-      header={
-        <WaveHeader
-          title="Φωνητικός βοηθός"
-          actions={
+      header={{
+        title: 'Φωνητικός βοηθός',
+        actions: (
             <button
               type="button"
               className="icon-button"
@@ -65,9 +63,8 @@ export function AgentScreen() {
             >
               <Icon name="history" size={28} />
             </button>
-          }
-        />
-      }
+        ),
+      }}
       footer={
         <div className="call-controls">
           {showTyping && (

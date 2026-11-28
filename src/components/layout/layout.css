@@ -94,6 +94,16 @@
 }
 
 /* ---- Screen content ---- */
+.phone__title {
+  flex: none;
+  padding: var(--space-2) var(--space-4) 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+.phone__title:focus {
+  outline: none;
+}
+
 .screen {
   display: flex;
   flex-direction: column;
@@ -115,8 +125,9 @@
 .wave-header {
   position: relative;
   isolation: isolate;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  /* Reserve the navigation columns so the wordmark stays in place. */
+  grid-template-columns: max(3.5rem, var(--target-min)) minmax(0, 1fr) max(4rem, var(--target-min));
   align-items: center;
   gap: var(--space-2);
   flex: none;
@@ -136,6 +147,7 @@
 }
 .wave-header__back {
   position: relative;
+  grid-area: 1 / 1;
   display: grid;
   place-items: center;
   width: max(48px, var(--target-min));
@@ -155,26 +167,9 @@
   outline: 3px solid #2e7d32;
   outline-offset: 2px;
 }
-.wave-header__title {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  overflow-wrap: anywhere;
-}
-.wave-header__title:focus {
-  outline: none;
-}
-.wave-header--branded {
-  display: grid;
-  /* Keep the same space for navigation whether or not the controls are present. */
-  grid-template-columns: max(3.5rem, var(--target-min)) minmax(0, 1fr) max(4rem, var(--target-min));
-}
-.wave-header--branded .wave-header__back {
-  grid-area: 1 / 1;
-}
 .wave-header__brand {
+  position: relative;
+  min-width: 0;
   display: flex;
   align-items: center;
   grid-area: 1 / 2;
@@ -199,8 +194,6 @@
   position: relative;
   display: flex;
   margin-left: auto;
-}
-.wave-header--branded .wave-header__actions {
   grid-area: 1 / 3;
 }
 

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
-import { WaveHeader } from '../../components/layout/WaveHeader'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { RowButton } from '../../components/ui/RowButton'
@@ -310,7 +309,7 @@ export function OnboardingScreen() {
     return (
       <MobileShell
         key="blocks"
-        header={<WaveHeader title={BLOCKS_TITLE} onBack={back} headingRef={headingRef} />}
+        header={{ title: BLOCKS_TITLE, onBack: back, headingRef }}
         footer={
           <div className="bottom-bar">
             <RowButton className="row-button--primary" icon={<Icon name="arrowRight" />} title={CONTINUE} onClick={finish} />
@@ -346,7 +345,6 @@ export function OnboardingScreen() {
     return (
       <MobileShell
         key="voice"
-        header={<WaveHeader title={VOICE_SCREEN.title} headingRef={headingRef} />}
       >
         <div className="screen onboarding-question-screen onboarding-voice">
           {indicator}
@@ -357,6 +355,7 @@ export function OnboardingScreen() {
             </p>
           )}
           <div className="onboarding-voice__text">
+            <h1 ref={headingRef} tabIndex={-1} className="onboarding-voice__title">{VOICE_SCREEN.title}</h1>
             <p className="onboarding-voice__greeting">{VOICE_SCREEN.greeting}</p>
             <p className="onboarding-voice__question" id="voice-question">
               {VOICE_SCREEN.question}
@@ -400,7 +399,7 @@ export function OnboardingScreen() {
   return (
     <MobileShell
       key={flow.step}
-      header={<WaveHeader title={describing ? 'Περιγραφή οθόνης' : question} onBack={back} headingRef={headingRef} />}
+      header={{ title: describing ? 'Περιγραφή οθόνης' : question, onBack: back, headingRef }}
     >
       <div className="screen onboarding-question-screen">
         {indicator}

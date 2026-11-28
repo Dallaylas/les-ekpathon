@@ -1,5 +1,4 @@
 import { MobileShell } from '../../components/layout/MobileShell'
-import { WaveHeader } from '../../components/layout/WaveHeader'
 import { navigate } from '../../routing/useRoute'
 import { MyMedicinesPage } from '../myMedicines/MyMedicinesPage'
 import './home.css'
@@ -25,20 +24,16 @@ const USER = 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'
 export function HomeScreen() {
   return (
     <MobileShell
-      header={
-        <WaveHeader
-          title="Medor"
-          branded
-          actions={
-            <button type="button" className="home-profile" aria-label="Προφίλ και ρυθμίσεις" onClick={() => navigate('profile')}>
-              <span className="home-profile__content">
-                <LineIcon d={USER} size={28} stroke={2.2} />
-                <span>Προφίλ</span>
-              </span>
-            </button>
-          }
-        />
-      }
+      header={{
+        actions: (
+          <button type="button" className="home-profile" aria-label="Προφίλ και ρυθμίσεις" onClick={() => navigate('profile')}>
+            <span className="home-profile__content">
+              <LineIcon d={USER} size={28} stroke={2.2} />
+              <span>Προφίλ</span>
+            </span>
+          </button>
+        ),
+      }}
       footer={
         <nav className="tab-bar" aria-label="Κύρια πλοήγηση">
           <button type="button" className="tab-bar__tab" aria-current="page" aria-label="Τα φάρμακά μου">
