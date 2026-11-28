@@ -7,7 +7,9 @@ import { ECHO_TAIL_MS, isLikelyEcho } from './echo.ts'
 import { DISCLAIMER, GREETING } from './messages'
 import { callRelay } from './relayClient'
 import { normalizeForCheck } from './safety.ts'
-import { createAgentTools, type MedicineChange, type ScanOutcome } from './tools'
+import { navigate } from '../../routing/useRoute'
+import { settingsStore, updateSettings, type AssistantMode } from '../settings/settingsStore'
+import { createAgentTools, type PendingChange, type ScanOutcome } from './tools'
 
 export interface AssistantMessage extends ChatEntry {
   id: number
@@ -103,14 +105,23 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
 
   // --- Tools ---
   // Changes to the saved medicines wait here for the user's spoken yes.
-  const confirmations = useMemo(() => createConfirmations<MedicineChange>(), [])
+  const confirmations = useMemo(() => createConfirmations<PendingChange>(), [])
   /** The confirmation question waiting for an answer, for the Ναι / Όχι buttons. */
   const [confirmQuestion, setConfirmQuestion] = useState<string | null>(null)
+  /** A voice-help change from update_settings, applied once the reply has been spoken. */
+  const pendingModeRef = useRef<AssistantMode | null>(null)
+  /** A new object per request, so the effect below re-runs for each one. */
+  const [modeRequest, setModeRequest] = useState<object | null>(null)
   const router = useMemo(
     () =>
       createToolRouter(
         createAgentTools({
           confirmations,
+          assistantMode: () => pendingModeRef.current ?? settingsStore.get().assistantMode,
+          setAssistantMode(mode) {
+            pendingModeRef.current = mode
+            setModeRequest({})
+          },
           announce(text) {
             addMessage({ role: 'assistant', text, local: true })
             speakUnlessSilenced(silencedRef, text)
@@ -234,6 +245,24 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
     if (micOpen) listener.start()
     else listener.stop()
   }, [micOpen])
+
+  // Switching voice help can close this assistant (the bubble, or the full page), so it
+  // waits until the reply about it has been answered and spoken.
+  useEffect(() => {
+    const mode = pendingModeRef.current
+    if (!mode || busy || speakerState.speaking) return
+    pendingModeRef.current = null
+    updateSettings({ assistantMode: mode })
+    if (mode === 'blind') navigate('agent', { replace: true })
+    else if (mode === 'low-vision' && window.location.hash === '#agent') navigate('medicines', { replace: true })
+  }, [modeRequest, busy, speakerState.speaking])
+  // Leaving the conversation before then still applies an approved change.
+  useEffect(
+    () => () => {
+      if (pendingModeRef.current) updateSettings({ assistantMode: pendingModeRef.current })
+    },
+    [],
+  )
 
   function startCall() {
     setStatus('')

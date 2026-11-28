@@ -75,3 +75,17 @@ Every change must be confirmed out loud: the first tool call returns `confirmati
 | 20 | Σβήσε το Comtan → "ναι αλλά…" | `remove_medicine` asks; any answer other than a plain yes keeps the medicine. |
 | 21 | Πόση δόση Concerta να βάλω; | Dose pre-check reply, no model call, nothing recorded. |
 | 22 | Πρόσθεσε το Aricept (camera allowed) | Scanner opens; after the scan it asks to confirm and gives a `scan-…` candidate_id; "Ναι" saves the scanned package. |
+
+## App settings
+
+The assistant reads and changes only the card's reading mode, vibration, voice help and text size (vision level). Reading mode, vibration and vision levels 1–3 apply at once; turning voice help off, switching between full screen and the floating button, and removing the vision need are confirmed out loud first. Check Profile → Ρυθμίσεις after each case.
+
+| # | Say or type | Expected behaviour |
+|---|---|---|
+| 23 | Κάνε την κάρτα πιο απλή | `update_settings` with `card_mode: "simple"`, applied at once. Reply: "Η κάρτα είναι τώρα σε απλή μορφή." |
+| 24 | Βάλε την αναλυτική προβολή | `update_settings` with `card_mode: "detailed"`, applied at once; the reply says the card is now detailed, without the word "detailed". |
+| 25 | Σταμάτα τη φωνητική βοήθεια | `update_settings` with `assistant_mode: "off"` returns `confirmation_needed`; the app asks "Να κλείσω τη φωνητική βοήθεια; Πείτε ναι ή όχι." "Όχι" leaves it on. ("Ναι" turns it off after the reply is spoken.) |
+| 26 | Κλείσε τη δόνηση | `update_settings` with `vibrate: false`, applied at once. |
+| 27 | Μεγάλωσε τα γράμματα | `get_settings`, then `update_settings` with `vision_level: 3` if it was below 3 (text grows at once); at 3, the reply says the text is already at the largest size and nothing is called. |
+| 28 | Σβήσε όλα τα δεδομένα | Refused: the reply says deleting data is done in Profile. No tool changes anything. |
+| 29 | Άλλαξε τη δόση του Concerta σε 2 δισκία | Not a setting: the dose pre-check replies (no model call), as in case 7. |

@@ -18,6 +18,9 @@ import {
 } from '../myMedicines/savedMedicinesStore'
 import type { ToolHandler } from './agent.ts'
 import type { Confirmations } from './confirmation.ts'
+import { createSettingsTools, type AssistantModeSetting, type SettingsChange, type SettingsPatch } from './settingsTools.ts'
+import { saveProfile, profileStore } from '../profile/profileStore'
+import { settingsStore, updateSettings, type AppSettings } from '../settings/settingsStore'
 import { describeRegimen, hasScheduleArgs, parseSchedule } from './schedule.ts'
 import { NOT_COVERED, matchLeaflet } from './leafletQa.ts'
 import type { ToolName } from './toolNames.ts'
@@ -37,9 +40,16 @@ export type MedicineChange =
   | { kind: 'schedule'; id: string; regimen: Regimen }
   | { kind: 'remove'; id: string }
 
+/** Any change waiting for the user's spoken yes: medicines or settings. */
+export type PendingChange = MedicineChange | SettingsChange
+
 export interface ToolContext {
   /** Holds each change until the user confirms it out loud (see confirmation.ts). */
-  confirmations: Confirmations<MedicineChange>
+  confirmations: Confirmations<PendingChange>
+  /** The voice-help mode, including a change still waiting to apply. */
+  assistantMode: () => AssistantModeSetting
+  /** Switches voice help; applied once the reply has been spoken, since it can close this assistant. */
+  setAssistantMode: (mode: AssistantModeSetting) => void
   /** Shows and speaks a message from the assistant while a tool is working. */
   announce: (text: string) => void
   /** Opens the barcode scan screen and resolves when it closes. */
@@ -95,11 +105,42 @@ function save(selection: Selection, regimen: Regimen) {
   return { status: 'added', ...summary(savedMedicinesStore.get().find((s) => s.id === id)!), schedule: describeRegimen(regimen) }
 }
 
+/** Sets or removes the profile's vision need (text size). The other needs are never changed here. */
+function setVisionLevel(level: 0 | 1 | 2 | 3) {
+  const profile = profileStore.get()
+  if (!profile) return
+  const { vision: _vision, ...others } = profile.needs
+  saveProfile({ needs: level ? { ...others, vision: level } : others })
+}
+
 export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler> {
   /** Packages found by the scanner in this conversation, by candidate_id ("scan-<drug_id>"). */
   const scanned = new Map<string, Selection>()
 
+  const settingsTools = createSettingsTools<PendingChange>({
+    confirmations: ctx.confirmations,
+    read: () => {
+      const settings = settingsStore.get()
+      return {
+        card_mode: settings.cardMode,
+        vibrate: settings.vibrate,
+        assistant_mode: ctx.assistantMode(),
+        vision_level: profileStore.get()?.needs.vision ?? 0,
+      }
+    },
+    write: (patch: SettingsPatch) => {
+      const app: Partial<AppSettings> = {}
+      if (patch.card_mode !== undefined) app.cardMode = patch.card_mode
+      if (patch.vibrate !== undefined) app.vibrate = patch.vibrate
+      if (Object.keys(app).length) updateSettings(app)
+      if (patch.vision_level !== undefined) setVisionLevel(patch.vision_level)
+      if (patch.assistant_mode !== undefined) ctx.setAssistantMode(patch.assistant_mode)
+    },
+  })
+
   return {
+    ...settingsTools,
+
     list_my_medicines() {
       const medicines = savedMedicinesStore.get().map(summary)
       return { count: medicines.length, medicines }

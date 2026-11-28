@@ -127,7 +127,7 @@ test('valid request: system prompt and tools added, key in the header, only the 
   assert.equal(sent.tool_choice, 'auto')
   assert.deepEqual(sent.messages[0], { role: 'system', content: SYSTEM_PROMPT })
   assert.deepEqual(sent.messages[1], user('γεια'))
-  assert.ok(Array.isArray(sent.tools) && sent.tools.length === 8)
+  assert.ok(Array.isArray(sent.tools) && sent.tools.length === 10)
 })
 
 test("Gemini's thought signature (extra_content) survives the round trip", async () => {
