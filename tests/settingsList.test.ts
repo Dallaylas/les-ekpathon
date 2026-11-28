@@ -2,7 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   DELETE_ALL_LABEL,
+  SETTINGS_ORDER,
   SWITCHES,
+  TEXT_SIZES,
+  TEXT_SIZE_ROW,
+  textSizePatch,
+  textSizeState,
   deleteAllData,
   rootAttributes,
   switchPatch,
@@ -13,11 +18,13 @@ import type { AppSettings } from '../src/features/settings/settingsStore.ts'
 const base: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off', describeScreen: false }
 const noNeeds = { needs: {} }
 
-test('the screen shows exactly six switches, in order, and the delete button', () => {
+test('the screen shows six rows, in order (five switches and the three-step text size), and the delete button', () => {
+  const label = (id: string) => (id === 'textSize' ? TEXT_SIZE_ROW.label : SWITCHES.find((s) => s.id === id)!.label)
   assert.deepEqual(
-    SWITCHES.map((s) => s.label),
-    ['Φωνητική βοήθεια', 'Μεγάλα γράμματα', 'Υψηλή αντίθεση', 'Εύκολη ανάγνωση', 'Απλή κάρτα οδηγιών', 'Δόνηση στη σάρωση'],
+    SETTINGS_ORDER.map(label),
+    ['Φωνητική βοήθεια', 'Μέγεθος γραμμάτων', 'Υψηλή αντίθεση', 'Εύκολη ανάγνωση', 'Απλή κάρτα οδηγιών', 'Δόνηση στη σάρωση'],
   )
+  assert.deepEqual(TEXT_SIZES.map((o) => o.label), ['Κανονικό', 'Μεγάλο', 'Τεράστιο'])
   assert.ok(SWITCHES.every((s) => s.hint.length > 0 && !s.hint.includes('\n')), 'one-line hints')
   assert.equal(DELETE_ALL_LABEL, 'Διαγραφή όλων των δεδομένων')
 })
@@ -28,8 +35,8 @@ test('each switch writes its setting, and the shown state follows at once', () =
     settings = { ...settings, ...switchPatch(id, on, settings) }
     return switchStates(settings, noNeeds)[id]
   }
-  assert.equal(flip('largeText', true), true)
-  assert.equal(settings.largeText, true)
+  settings = { ...settings, ...textSizePatch('gigantic') }
+  assert.equal(textSizeState(settings, noNeeds), 'gigantic')
   assert.equal(flip('highContrast', true), true)
   assert.equal(settings.highContrast, true)
   assert.equal(flip('easyRead', true), true)
@@ -42,22 +49,26 @@ test('each switch writes its setting, and the shown state follows at once', () =
   assert.equal(settings.vibrate, false)
 })
 
-test('large text on sets the largest size; off restores the base size', () => {
-  const on = rootAttributes({ ...base, largeText: true }, noNeeds)
-  assert.deepEqual(on, { needVision: 0, largeText: true, highContrast: false })
-  const off = rootAttributes({ ...base, largeText: false }, { needs: { vision: 2 } })
-  assert.deepEqual(off, { needVision: 0, largeText: false, highContrast: false }, 'base size, even with a vision need')
-  // Never touched: the profile applies as before.
-  assert.deepEqual(rootAttributes(base, { needs: { vision: 2 } }), { needVision: 2, largeText: false, highContrast: false })
-  assert.deepEqual(rootAttributes({ ...base, assistantMode: 'blind' }, { needs: { vision: 3 } }).needVision, 0, 'no scale in blind mode')
+test('text size: an explicit choice wins; unset follows the profile (vision 2: large, 3: gigantic)', () => {
+  assert.equal(textSizeState(base, noNeeds), 'normal')
+  assert.equal(textSizeState(base, { needs: { vision: 1 } }), 'normal')
+  assert.equal(textSizeState(base, { needs: { vision: 2 } }), 'large')
+  assert.equal(textSizeState(base, { needs: { vision: 3 } }), 'gigantic')
+  assert.equal(textSizeState({ ...base, textSize: 'normal' }, { needs: { vision: 3 } }), 'normal', 'explicit choice wins')
+  assert.equal(textSizeState({ ...base, textSize: 'gigantic' }, noNeeds), 'gigantic')
+  assert.equal(textSizeState({ ...base, assistantMode: 'blind' }, { needs: { vision: 3 } }), 'normal', 'blind: base size as before')
+
+  assert.deepEqual(rootAttributes({ ...base, textSize: 'large' }, noNeeds), { needVision: 0, textSize: 'large', highContrast: false })
+  assert.deepEqual(rootAttributes(base, { needs: { vision: 2 } }), { needVision: 2, textSize: 'large', highContrast: false })
+  assert.deepEqual(rootAttributes({ ...base, textSize: 'normal' }, { needs: { vision: 3 } }).textSize, 'normal')
 })
 
 test('high contrast is its own switch', () => {
-  assert.deepEqual(rootAttributes({ ...base, highContrast: true }, noNeeds), { needVision: 0, largeText: false, highContrast: true })
-  // An unset switch keeps what the profile gave: vision 3 had large text and contrast.
+  assert.deepEqual(rootAttributes({ ...base, highContrast: true }, noNeeds), { needVision: 0, textSize: 'normal', highContrast: true })
+  // Unset text size keeps the profile's suggestion: vision 3 is gigantic.
   assert.deepEqual(rootAttributes({ ...base, highContrast: false }, { needs: { vision: 3 } }), {
     needVision: 0,
-    largeText: true,
+    textSize: 'gigantic',
     highContrast: false,
   })
 })
@@ -76,7 +87,7 @@ test('voice help off sets assistantMode to off and keeps the first-launch sight 
 
 test('unset switches show what the profile does today', () => {
   const states = switchStates(base, { needs: { vision: 3, comprehension: 2 } })
-  assert.equal(states.largeText, true)
+  assert.equal(textSizeState(base, { needs: { vision: 3, comprehension: 2 } }), 'gigantic')
   assert.equal(states.highContrast, true)
   assert.equal(states.simpleCard, true)
   assert.equal(states.easyRead, false)

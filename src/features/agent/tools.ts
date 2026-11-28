@@ -144,7 +144,7 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
       if (patch.vision_level !== undefined) {
         setVisionLevel(patch.vision_level)
         // The vision level decides text size and contrast again (not the Settings switches).
-        updateSettings({ largeText: undefined, highContrast: undefined })
+        updateSettings({ textSize: undefined, highContrast: undefined })
       }
       if (patch.assistant_mode !== undefined) ctx.setAssistantMode(patch.assistant_mode)
     },

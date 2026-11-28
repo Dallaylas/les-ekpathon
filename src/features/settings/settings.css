@@ -145,3 +145,52 @@
 .settings-credit {
   margin-top: var(--space-2);
 }
+
+/* ---- "Μέγεθος γραμμάτων": three options ---- */
+.size-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) 0;
+}
+.size-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.size-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  flex: 1 1 6rem;
+  min-height: max(48px, var(--target-min));
+  padding: var(--space-1) var(--space-3);
+  background: #fff;
+  color: var(--color-text);
+  border: 2px solid #dcefd0;
+  border-radius: 12px;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+.size-option[aria-checked='true'] {
+  background: #ebf6e2;
+  border-color: #2e7d32;
+  color: #1b5e20;
+}
+.size-option:focus-visible {
+  outline: 3px solid #2e7d32;
+  outline-offset: 2px;
+}
+.size-option__check {
+  min-width: 1em;
+  text-align: center;
+}
+/* A hint of each size on its own button (relative to the current root size). */
+.size-option__label--large {
+  font-size: 1.15em;
+}
+.size-option__label--gigantic {
+  font-size: 1.3em;
+}

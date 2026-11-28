@@ -83,7 +83,7 @@ test('the small button is 56px, in the bottom-right corner, and off the bars', (
   // The CSS draws it from the same numbers, anchored bottom-right.
   const css = readFileSync('src/features/agent/bubble.css', 'utf8')
   const dot = css.slice(css.indexOf('.assistant-dot {'), css.indexOf('}', css.indexOf('.assistant-dot {')))
-  for (const rule of ['right: var(--bubble-inset', 'bottom: var(--bubble-inset', 'width: var(--bubble-size', 'height: var(--bubble-size']) {
+  for (const rule of ['right: var(--bubble-inset', 'bottom: var(--bubble-inset', 'width: max(var(--bubble-size', 'height: max(var(--bubble-size']) {
     assert.ok(dot.includes(rule), rule)
   }
 })

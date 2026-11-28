@@ -24,13 +24,13 @@ export default function App() {
   /** The reading view picked on a medicine screen, with the route it belongs to. */
   const [medicineView, setMedicineView] = useState<{ route: string; view: ReaderViewId } | null>(null)
 
-  // The saved profile applies to every screen, on every launch. Text size and contrast follow the
-  // "Μεγάλα γράμματα" / "Υψηλή αντίθεση" switches once set; until then the profile (none in blind mode).
+  // The saved profile applies to every screen, on every launch. Text size follows "Μέγεθος γραμμάτων"
+  // (or the profile's suggestion); contrast follows "Υψηλή αντίθεση" once set (none in blind mode).
   const attributes = rootAttributes(settings, profile)
   useApplyProfile(profile, {
     blind: assistantMode === 'blind',
     vision: attributes.needVision,
-    largeText: attributes.largeText,
+    textSize: attributes.textSize,
   })
 
   // On launch: blind mode opens the voice assistant, unless the user chose

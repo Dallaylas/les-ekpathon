@@ -3,7 +3,7 @@ import { NEED_OPTIONS } from '../../data/placeholders'
 import { createLocalStore } from '../../lib/localStore'
 import type { Intensity, NeedId, Profile } from '../../types'
 import { appliedNeeds } from './appliedNeeds.ts'
-import { applyLargeText } from '../../lib/rootFlags.ts'
+import { applyTextSize, type TextSize } from '../../lib/rootFlags.ts'
 
 // The profile is set once, at first launch, and saved on the device. Every
 // later launch loads it and applies it automatically. It changes only from
@@ -49,13 +49,13 @@ export function useApplyProfile(
   {
     blind = false,
     vision,
-    largeText = false,
+    textSize = 'normal',
   }: {
     blind?: boolean
     /** The vision level to apply, when the settings decide it (settingsList.rootAttributes). */
     vision?: 0 | 1 | 2 | 3
-    /** data-large-text, from the "Μεγάλα γράμματα" switch. (Contrast: App, applyHighContrastToDocument only.) */
-    largeText?: boolean
+    /** data-text-size, from "Μέγεθος γραμμάτων" (or the profile's suggestion). (Contrast: App, applyHighContrastToDocument only.) */
+    textSize?: TextSize
   } = {},
 ) {
   // Blind users: the vision need is recorded but does not scale the text (appliedNeeds).
@@ -75,8 +75,8 @@ export function useApplyProfile(
     })
   }, [levels])
   useEffect(() => {
-    applyLargeText(document.documentElement, largeText)
-  }, [largeText])
+    applyTextSize(document.documentElement, textSize)
+  }, [textSize])
 }
 
 export function profilesEqual(a: Profile, b: Profile): boolean {

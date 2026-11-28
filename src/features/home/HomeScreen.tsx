@@ -45,7 +45,7 @@ export function HomeScreen() {
             </span>
             <span className="tab-bar__label--full">Τα φάρμακά μου</span>
             <span className="tab-bar__label--short" aria-hidden="true">
-              Φάρμακα
+              {'Φάρ­μα­κα'}
             </span>
           </button>
           <button type="button" className="tab-bar__main" aria-label="Βοηθός" onClick={() => navigate('agent')}>
@@ -53,14 +53,14 @@ export function HomeScreen() {
               <LineIcon d={MIC} size={32} />
             </span>
             <span className="tab-bar__main-label" aria-hidden="true">
-              Βοηθός
+              {'Βοη­θός'}
             </span>
           </button>
           <button type="button" className="tab-bar__tab" aria-label="Προσθήκη φαρμάκου" onClick={() => navigate('add')}>
             <span className="tab-bar__pill">
               <LineIcon d={PLUS} />
             </span>
-            <span>Προσθήκη</span>
+            <span>{'Προσ­θή­κη'}</span>
           </button>
         </nav>
       }

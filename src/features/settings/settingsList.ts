@@ -1,12 +1,13 @@
-// The settings screen as data: six on/off switches in a fixed order, what
-// each one shows (from the settings and the profile) and what it writes,
-// and how large text and high contrast reach the page. The profile's needs
+// The settings screen as data: five on/off switches and the three-step text
+// size, in a fixed order, what each shows (from the settings and the
+// profile) and what it writes, and how text size and high contrast reach
+// the page. The profile's needs
 // are not edited here. Pure module (type-only imports) so node:test can run it.
 
-import type { AppSettings } from './settingsStore'
+import type { AppSettings, TextSize } from './settingsStore'
 import type { Profile } from '../../types'
 
-export type SwitchId = 'voice' | 'largeText' | 'highContrast' | 'easyRead' | 'simpleCard' | 'vibrate'
+export type SwitchId = 'voice' | 'highContrast' | 'easyRead' | 'simpleCard' | 'vibrate'
 
 export interface SwitchDef {
   id: SwitchId
@@ -14,15 +15,29 @@ export interface SwitchDef {
   hint: string
 }
 
-/** In this order on the screen. */
+/** The on/off switches. */
 export const SWITCHES: readonly SwitchDef[] = [
   { id: 'voice', label: 'Φωνητική βοήθεια', hint: 'Η εφαρμογή σας ακούει και σας μιλά.' },
-  { id: 'largeText', label: 'Μεγάλα γράμματα', hint: 'Όλο το κείμενο στο μεγαλύτερο μέγεθος.' },
   { id: 'highContrast', label: 'Υψηλή αντίθεση', hint: 'Πιο έντονα χρώματα και περιγράμματα.' },
   { id: 'easyRead', label: 'Εύκολη ανάγνωση', hint: 'Πιο απλές λέξεις και μικρότερες προτάσεις στις οδηγίες.' },
   { id: 'simpleCard', label: 'Απλή κάρτα οδηγιών', hint: 'Μόνο τα βασικά της κάρτας. Ανενεργό: αναλυτική κάρτα.' },
   { id: 'vibrate', label: 'Δόνηση στη σάρωση', hint: 'Το κινητό δονείται όταν αναγνωριστεί το barcode.' },
 ]
+
+/** "Μέγεθος γραμμάτων": one control, three options. */
+export const TEXT_SIZE_ROW = {
+  id: 'textSize',
+  label: 'Μέγεθος γραμμάτων',
+  hint: 'Όλο το κείμενο σε κανονικό, μεγάλο ή τεράστιο μέγεθος.',
+} as const
+export const TEXT_SIZES: readonly { id: TextSize; label: string }[] = [
+  { id: 'normal', label: 'Κανονικό' },
+  { id: 'large', label: 'Μεγάλο' },
+  { id: 'gigantic', label: 'Τεράστιο' },
+]
+
+/** The rows of the settings screen, in this order. */
+export const SETTINGS_ORDER = ['voice', 'textSize', 'highContrast', 'easyRead', 'simpleCard', 'vibrate'] as const
 
 export const DELETE_ALL_LABEL = 'Διαγραφή όλων των δεδομένων'
 
@@ -30,8 +45,10 @@ export const DELETE_ALL_LABEL = 'Διαγραφή όλων των δεδομέν
 function fromProfile(profile: Profile | null, blind: boolean) {
   const vision = profile?.needs.vision ?? 0
   const needs = profile?.needs ?? {}
+  // Vision 2 suggests "Μεγάλο", vision 3 "Τεράστιο"; blind mode keeps the base size.
+  const textSize: TextSize = blind ? 'normal' : vision >= 3 ? 'gigantic' : vision === 2 ? 'large' : 'normal'
   return {
-    largeText: !blind && vision >= 2,
+    textSize,
     highContrast: !blind && vision === 3,
     simpleCard: Boolean(needs.comprehension || needs.attention || needs.memory),
   }
@@ -42,12 +59,21 @@ export function switchStates(settings: AppSettings, profile: Profile | null): Re
   const derived = fromProfile(profile, settings.assistantMode === 'blind')
   return {
     voice: settings.assistantMode !== 'off',
-    largeText: settings.largeText ?? derived.largeText,
     highContrast: settings.highContrast ?? derived.highContrast,
     easyRead: settings.easyRead ?? false,
     simpleCard: settings.cardMode === 'auto' ? derived.simpleCard : settings.cardMode === 'simple',
     vibrate: settings.vibrate,
   }
+}
+
+/** The text size shown now: the user's choice, else the profile's suggestion. */
+export function textSizeState(settings: AppSettings, profile: Profile | null): TextSize {
+  return settings.textSize ?? fromProfile(profile, settings.assistantMode === 'blind').textSize
+}
+
+/** The settings change for choosing a text size. */
+export function textSizePatch(size: TextSize): Partial<AppSettings> {
+  return { textSize: size }
 }
 
 /** The settings change for turning a switch on or off. Voice help never changes the first-launch sight answer (voiceMode). */
@@ -56,8 +82,6 @@ export function switchPatch(id: SwitchId, on: boolean, settings: AppSettings): P
     case 'voice':
       // On: the mode chosen at first launch; a user who said "no" then gets the floating button.
       return { assistantMode: on ? (settings.voiceMode ?? 'low-vision') : 'off' }
-    case 'largeText':
-      return { largeText: on }
     case 'highContrast':
       return { highContrast: on }
     case 'easyRead':
@@ -70,28 +94,28 @@ export function switchPatch(id: SwitchId, on: boolean, settings: AppSettings): P
 }
 
 export interface RootAttributes {
-  /** data-need-vision: the profile's text scale, used only while both switches are unset. */
+  /** data-need-vision: the profile's vision need (its contrast at level 3), used only while size and contrast are unset. */
   needVision: 0 | 1 | 2 | 3
-  /** data-large-text: the largest text size. */
-  largeText: boolean
+  /** data-text-size: the one attribute that sets the root text size. */
+  textSize: TextSize
   /** data-high-contrast: stronger colours and borders. */
   highContrast: boolean
 }
 
 /**
- * How text size and contrast reach <html>. While neither switch was ever
- * touched, the profile's vision need applies exactly as before (none in
- * blind mode). Once one is set, the two switches decide; an unset one shows
- * and keeps what the profile gave.
+ * How text size and contrast reach <html>. The text size is always the one
+ * shown in Settings (chosen, or suggested by the profile). While neither the
+ * size nor the contrast was ever set, the profile's vision need also applies
+ * as before (none in blind mode).
  */
 export function rootAttributes(settings: AppSettings, profile: Profile | null): RootAttributes {
   const blind = settings.assistantMode === 'blind'
   const vision = profile?.needs.vision ?? 0
-  if (settings.largeText === undefined && settings.highContrast === undefined) {
-    return { needVision: blind ? 0 : vision, largeText: false, highContrast: false }
+  const textSize = textSizeState(settings, profile)
+  if (settings.textSize === undefined && settings.highContrast === undefined) {
+    return { needVision: blind ? 0 : vision, textSize, highContrast: false }
   }
-  const states = switchStates(settings, profile)
-  return { needVision: 0, largeText: states.largeText, highContrast: states.highContrast }
+  return { needVision: 0, textSize, highContrast: switchStates(settings, profile).highContrast }
 }
 
 /** "Διαγραφή όλων": clears every store (after the user has confirmed). */

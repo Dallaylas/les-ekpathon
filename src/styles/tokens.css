@@ -77,16 +77,14 @@
  * data-need-<need>="1|2|3" on <html> for each need in the profile.
  * ------------------------------------------------------------------------ */
 
-/* Vision: everything larger (all sizes are rem). Level 3 also raises contrast. */
-:root[data-need-vision='1'] {
-  font-size: 112.5%;
-}
-:root[data-need-vision='2'] {
-  font-size: 125%;
-}
-:root[data-need-vision='3'],
-:root[data-large-text] {
+/* Text size: one attribute, data-text-size (rootFlags.applyTextSize), sets the root
+   size; everything else is rem, so it all grows with it. The profile's vision
+   need suggests the size (Settings, "Μέγεθος γραμμάτων"). */
+:root[data-text-size='large'] {
   font-size: 137.5%;
+}
+:root[data-text-size='gigantic'] {
+  font-size: 175%;
 }
 /* Level 3, or the "Υψηλή αντίθεση" switch: stronger colours and borders. */
 :root[data-need-vision='3'],

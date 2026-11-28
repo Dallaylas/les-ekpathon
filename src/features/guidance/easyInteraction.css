@@ -35,8 +35,8 @@
 .ei-layout .leaflet-reader__brand button {
   inset-block-start: 50%;
   margin-block-start: -28px;
-  width: 56px;
-  height: 56px;
+  width: max(56px, 3.5rem);
+  height: max(56px, 3.5rem);
 }
 
 .ei-layout .reader-view__picker {
@@ -87,7 +87,7 @@
 }
 
 .ei-medicine h1 {
-  font-size: clamp(var(--text-lg), 7.5vw, var(--text-2xl));
+  font-size: max(var(--text-lg), var(--text-2xl));
   line-height: 1.15;
 }
 
@@ -170,7 +170,7 @@
 .ei-section-heading,
 .ei-heading-space {
   padding-inline: 6px;
-  font-size: clamp(var(--text-base), 6vw, var(--text-lg));
+  font-size: max(var(--text-base), var(--text-lg));
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
   text-align: center;
@@ -205,8 +205,8 @@
 }
 
 .ei-section-title > .icon {
-  width: clamp(44px, 14vw, 64px);
-  height: clamp(44px, 14vw, 64px);
+  width: max(44px, 3.5rem);
+  height: max(44px, 3.5rem);
   color: var(--ei-green);
 }
 
@@ -443,20 +443,20 @@
 
 @media (max-width: 360px), (max-height: 600px) {
   .ei-medicine small {
-    font-size: clamp(12px, 3.5vw, 0.875rem);
+    font-size: max(12px, 0.875rem);
   }
 
   .ei-medicine h1 {
-    font-size: clamp(22px, 7.5vw, var(--text-lg));
+    font-size: max(22px, var(--text-lg));
   }
 
   .ei-medicine p {
-    font-size: clamp(14px, 3.65vw, var(--text-sm));
+    font-size: max(14px, var(--text-sm));
     line-height: 1.2;
   }
 
   .ei-card[data-reading='false'] .ei-section-heading {
-    font-size: clamp(22px, 7.2vw, var(--text-xl));
+    font-size: max(22px, var(--text-xl));
   }
 }
 
@@ -479,11 +479,11 @@
   }
 
   .ei-status {
-    font-size: clamp(16px, 4.2vw, var(--text-sm));
+    font-size: max(16px, var(--text-sm));
   }
 
   .ei-section-status .ei-status {
-    font-size: clamp(14px, 3.8vw, 0.875rem);
+    font-size: max(14px, 0.875rem);
   }
 
   .ei-progress > span {
@@ -509,8 +509,8 @@
   }
 
   .phone:has(.ei-layout) .top-bar button {
-    width: 56px;
-    height: 56px;
+    width: max(56px, 3.5rem);
+    height: max(56px, 3.5rem);
   }
 
   .ei-controls {
@@ -520,7 +520,7 @@
   }
 
   .ei-controls .btn {
-    font-size: clamp(16px, 4.2vw, var(--text-sm));
+    font-size: max(16px, var(--text-sm));
     padding-inline: 4px;
   }
 
@@ -531,8 +531,8 @@
   }
 
   .ei-navigation .icon {
-    width: 22px;
-    height: 22px;
+    width: max(22px, 1.375rem);
+    height: max(22px, 1.375rem);
   }
 
   .ei-action-slot .ei-return {
@@ -546,7 +546,7 @@
 
   .ei-action-slot .ei-open {
     min-block-size: 96px;
-    font-size: clamp(17px, 4.2vw, var(--text-base));
+    font-size: max(17px, var(--text-base));
   }
 
   :root[data-assistant-bubble] .ei-layout {
@@ -570,11 +570,10 @@
 
 @media (max-width: 390px) {
   .ei-page-status .ei-status {
-    font-size: clamp(13px, 4.1vw, 0.875rem);
-    white-space: nowrap;
+    font-size: max(13px, 0.875rem);
   }
 
   .ei-section-status .ei-status {
-    font-size: clamp(12px, 3.8vw, 0.8125rem);
+    font-size: max(12px, 0.8125rem);
   }
 }

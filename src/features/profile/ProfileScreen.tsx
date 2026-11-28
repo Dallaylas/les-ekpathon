@@ -8,13 +8,27 @@ import type { Profile } from '../../types'
 import { chatStore } from '../agent/chatStore'
 import { SOURCE_URL } from '../medicines/medicineStore'
 import { savedMedicinesStore } from '../myMedicines/savedMedicinesStore'
-import { DELETE_ALL_LABEL, SWITCHES, deleteAllData, switchPatch, switchStates, type SwitchDef } from '../settings/settingsList'
+import {
+  DELETE_ALL_LABEL,
+  SETTINGS_ORDER,
+  SWITCHES,
+  TEXT_SIZES,
+  TEXT_SIZE_ROW,
+  deleteAllData,
+  switchPatch,
+  switchStates,
+  textSizePatch,
+  textSizeState,
+  type SwitchDef,
+} from '../settings/settingsList'
+import type { TextSize } from '../settings/settingsStore'
 import { settingsStore, updateSettings, useSettings } from '../settings/settingsStore'
 import { profileStore } from './profileStore'
 import '../settings/settings.css'
 
 /**
- * Settings, from the Profile button on Home: six on/off switches and
+ * Settings, from the Profile button on Home: on/off switches, the three-step
+ * text size ("Μέγεθος γραμμάτων"), and
  * "Διαγραφή όλων των δεδομένων". The functioning profile is set at first
  * launch and is not edited here.
  */
@@ -23,6 +37,17 @@ export function ProfileScreen({ profile }: { profile: Profile }) {
   useEffect(() => headingRef.current?.focus(), [])
   const settings = useSettings()
   const states = switchStates(settings, profile)
+  const textSize = textSizeState(settings, profile)
+
+  /** "Μέγεθος γραμμάτων": saves the choice and, with voice help on, says it. */
+  function chooseSize(size: TextSize) {
+    updateSettings(textSizePatch(size))
+    speakSize(size)
+  }
+  function speakSize(size: TextSize) {
+    const label = TEXT_SIZES.find((option) => option.id === size)!.label
+    if (settingsStore.get().assistantMode !== 'off') speaker.speak(`${TEXT_SIZE_ROW.label}: ${label}.`)
+  }
   const [confirmReset, setConfirmReset] = useState(false)
 
   /** With voice help on, the switch and its state are spoken (screen readers announce them anyway). */
@@ -45,11 +70,21 @@ export function ProfileScreen({ profile }: { profile: Profile }) {
     <MobileShell header={<TopBar title="Ρυθμίσεις" onBack={navigateBack} headingRef={headingRef} />}>
       <div className="screen settings-screen">
         <ul className="switch-list">
-          {SWITCHES.map((item) => (
-            <li key={item.id}>
-              <SwitchRow item={item} on={states[item.id]} onChange={(on) => toggle(item, on)} onFocus={() => speakState(item, states[item.id])} />
-            </li>
-          ))}
+          {SETTINGS_ORDER.map((id) => {
+            if (id === 'textSize') {
+              return (
+                <li key={id}>
+                  <TextSizeRow value={textSize} onChange={chooseSize} onFocus={speakSize} />
+                </li>
+              )
+            }
+            const item = SWITCHES.find((s) => s.id === id)!
+            return (
+              <li key={id}>
+                <SwitchRow item={item} on={states[item.id]} onChange={(on) => toggle(item, on)} onFocus={() => speakState(item, states[item.id])} />
+              </li>
+            )
+          })}
         </ul>
 
         <div className="settings-delete">
@@ -107,5 +142,56 @@ function SwitchRow({ item, on, onChange, onFocus }: { item: SwitchDef; on: boole
         onFocus={onFocus}
       />
     </label>
+  )
+}
+
+/**
+ * "Μέγεθος γραμμάτων": three options as a radio group. Each is at least 48px
+ * and shows its state with a check mark and text, not only colour; the arrow
+ * keys move between them, as in any radio group.
+ */
+function TextSizeRow({ value, onChange, onFocus }: { value: TextSize; onChange: (size: TextSize) => void; onFocus: (size: TextSize) => void }) {
+  const id = useId()
+  function onKeyDown(event: React.KeyboardEvent, index: number) {
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
+    if (!step) return
+    event.preventDefault()
+    const next = TEXT_SIZES[(index + step + TEXT_SIZES.length) % TEXT_SIZES.length]
+    onChange(next.id)
+    document.getElementById(`${id}-${next.id}`)?.focus()
+  }
+  return (
+    <div className="size-row">
+      <span className="switch-row__label" id={`${id}-label`}>
+        {TEXT_SIZE_ROW.label}
+      </span>
+      <span className="switch-row__hint" id={`${id}-hint`}>
+        {TEXT_SIZE_ROW.hint}
+      </span>
+      <div className="size-options" role="radiogroup" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`}>
+        {TEXT_SIZES.map((option, index) => {
+          const checked = option.id === value
+          return (
+            <button
+              key={option.id}
+              id={`${id}-${option.id}`}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              tabIndex={checked ? 0 : -1}
+              className="size-option"
+              onClick={() => onChange(option.id)}
+              onFocus={() => onFocus(option.id)}
+              onKeyDown={(e) => onKeyDown(e, index)}
+            >
+              <span className="size-option__check" aria-hidden="true">
+                {checked ? '✓' : ''}
+              </span>
+              <span className={`size-option__label size-option__label--${option.id}`}>{option.label}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }

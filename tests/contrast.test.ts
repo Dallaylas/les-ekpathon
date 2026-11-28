@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { contrastValue, rootAttributes, switchStates } from '../src/features/settings/settingsList.ts'
 import type { AppSettings } from '../src/features/settings/settingsStore.ts'
 import { applyHighContrastToDocument, isHighContrastActive } from '../src/lib/highContrast.ts'
-import { applyLargeText } from '../src/lib/rootFlags.ts'
+import { applyTextSize } from '../src/lib/rootFlags.ts'
 
 const base: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off', describeScreen: false }
 const vision3 = { needs: { vision: 3 as const } }
@@ -55,15 +55,15 @@ test('opening a medicine in the enhanced-visibility view with the switch off add
   assert.equal(isHighContrastActive(), false)
 })
 
-test('toggling large text while high contrast is on leaves data-high-contrast set', () => {
+test('changing the text size while high contrast is on leaves data-high-contrast set', () => {
   const { root, attrs } = fakeDocument()
   applyHighContrastToDocument(contrastValue({ ...base, highContrast: true }, none, null))
   assert.equal(attrs.get('data-high-contrast'), 'true')
-  applyLargeText(root, true)
-  applyLargeText(root, false)
-  applyLargeText(root, true)
+  applyTextSize(root, 'gigantic')
+  applyTextSize(root, 'normal')
+  applyTextSize(root, 'large')
   assert.equal(attrs.get('data-high-contrast'), 'true')
-  assert.equal(root.dataset.largeText, '')
+  assert.equal(root.dataset.textSize, 'large')
 })
 
 test('one writer: only highContrast.ts sets data-high-contrast; the profile hook no longer does', () => {

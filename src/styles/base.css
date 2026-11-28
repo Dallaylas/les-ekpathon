@@ -88,3 +88,10 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* Large and gigantic text: a long word breaks onto the next line rather than
+   pushing its box off the screen (flex and grid items can then shrink). */
+:root[data-text-size='large'] body,
+:root[data-text-size='gigantic'] body {
+  overflow-wrap: anywhere;
+}

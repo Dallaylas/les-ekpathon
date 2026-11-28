@@ -3,7 +3,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: end;
   flex: none;
   padding: 0 var(--space-2) var(--safe-bottom);
@@ -12,6 +12,7 @@
 }
 
 .tab-bar__tab {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -34,11 +35,13 @@
   display: none;
 }
 :root[data-need-vision='3'] .tab-bar__label--short,
-:root[data-large-text] .tab-bar__label--short {
+:root[data-text-size='large'] .tab-bar__label--short,
+:root[data-text-size='gigantic'] .tab-bar__label--short {
   display: inline;
 }
 :root[data-need-vision='3'] .tab-bar__label--full,
-:root[data-large-text] .tab-bar__label--full {
+:root[data-text-size='large'] .tab-bar__label--full,
+:root[data-text-size='gigantic'] .tab-bar__label--full {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -119,8 +122,8 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-width: 56px;
-  min-height: 56px;
+  min-width: max(56px, 3.5rem);
+  min-height: max(56px, 3.5rem);
   padding: var(--space-1);
   background: transparent;
   border: 0;
@@ -133,4 +136,16 @@
 .home-profile:focus-visible {
   outline: 3px solid #2e7d32;
   outline-offset: 2px;
+}
+
+/* Large text sizes: slightly smaller tab labels, so the three tabs keep fitting. */
+:root[data-text-size='large'] .tab-bar,
+:root[data-text-size='gigantic'] .tab-bar {
+  font-size: 0.8rem;
+}
+:root[data-text-size='large'] .tab-bar__tab,
+:root[data-text-size='large'] .tab-bar__main,
+:root[data-text-size='gigantic'] .tab-bar__tab,
+:root[data-text-size='gigantic'] .tab-bar__main {
+  font-size: inherit;
 }

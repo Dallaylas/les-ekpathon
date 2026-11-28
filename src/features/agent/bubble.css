@@ -24,8 +24,8 @@
   bottom: var(--bubble-inset, 12px);
   display: grid;
   place-items: center;
-  width: var(--bubble-size, 56px);
-  height: var(--bubble-size, 56px);
+  width: max(var(--bubble-size, 56px), 3.5rem);
+  height: max(var(--bubble-size, 56px), 3.5rem);
   padding: 0;
   background: var(--assistant-blue);
   color: #fff;
@@ -101,9 +101,9 @@
 /* The state as text beside the button, for sighted users (aria-hidden). */
 .assistant-label {
   position: absolute;
-  right: calc(var(--bubble-inset, 12px) + var(--bubble-size, 56px) + 8px);
-  bottom: calc(var(--bubble-inset, 12px) + var(--bubble-size, 56px) / 2);
-  transform: translateY(50%);
+  right: var(--bubble-inset, 12px);
+  bottom: calc(var(--bubble-inset, 12px) + max(var(--bubble-size, 56px), 3.5rem) + 10px);
+  max-width: calc(100% - 2 * var(--bubble-inset, 12px));
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -115,7 +115,6 @@
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  white-space: nowrap;
   pointer-events: none;
 }
 .assistant-label--listening {
@@ -205,7 +204,9 @@
   border-top: 3px solid #1b5e20;
   border-radius: 20px 20px 0 0;
   box-shadow: 0 -6px 18px rgb(0 0 0 / 0.18);
-  overflow: hidden;
+  /* At large text sizes the panel scrolls rather than clipping its controls. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .assistant-panel__head {
@@ -245,8 +246,8 @@
 }
 
 .assistant-panel .agent__log {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
+  min-height: 6rem;
   padding: var(--space-2) 0;
 }
 
@@ -320,7 +321,7 @@
 
 /* Room under the content so the small button never hides the last item or a main action. */
 :root[data-assistant-bubble] .phone__body--scroll {
-  padding-bottom: calc(var(--bubble-size, 56px) + 2 * var(--bubble-inset, 12px));
+  padding-bottom: calc(max(var(--bubble-size, 56px), 3.5rem) + 2 * var(--bubble-inset, 12px));
 }
 
 /* The scanner fills the whole panel; "Άκυρο" stays at the top. */
