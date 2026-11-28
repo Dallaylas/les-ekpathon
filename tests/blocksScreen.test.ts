@@ -26,19 +26,27 @@ const onboardingTsx = readFileSync('src/features/onboarding/OnboardingScreen.tsx
 const profileTsx = readFileSync('src/features/profile/ProfileScreen.tsx', 'utf8')
 const css = readFileSync('src/features/settings/settings.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
-test('five rows, in order, with the right labels and emojis', () => {
+test('five rows, in order, with the right labels and no emojis', () => {
   const state = run({ type: 'voice-no' })
   assert.equal(showsTextSize(state), true)
   const rows = [TEXT_SIZE_LABEL, ...visibleBlocks(state).map((b) => `${b.emoji ? `${b.emoji} ` : ''}${b.name}`)]
   assert.deepEqual(rows, [
     'Μέγεθος γραμμάτων',
     'Υψηλή αντίθεση',
-    '🔊 Αναγνώστης οθόνης',
-    '👆 Ευκολία χειρισμού',
+    'Αναγνώστης οθόνης',
+    'Ευκολία χειρισμού',
     'Απλοποιημένο κείμενο',
   ])
   assert.ok(!BLOCKS.some((b) => /Κείμενο σε απλή μορφή/i.test(b.name)), '"Κείμενο σε απλή μορφή" is replaced')
   assert.deepEqual(TEXT_SIZE_OPTIONS.map((o) => o.label), ['Κανονικό', 'Μεγάλο', 'Τεράστιο'])
+  // The 🔊 and 👆 emojis are gone from both rows, here and in Ρυθμίσεις; the hints are unchanged.
+  for (const block of BLOCKS) assert.equal(block.emoji, undefined, block.id)
+  for (const setting of SWITCHES) assert.equal(setting.emoji, undefined, setting.id)
+  for (const file of ['src/features/onboarding/onboardingFlow.ts', 'src/features/settings/settingsList.ts']) {
+    assert.ok(!/🔊|👆/u.test(readFileSync(file, 'utf8')), file)
+  }
+  assert.equal(BLOCKS.find((b) => b.id === 'audio')!.text, 'Οι οδηγίες διαβάζονται φωναχτά.')
+  assert.equal(BLOCKS.find((b) => b.id === 'interaction')!.text, 'Μεγαλύτερα κουμπιά και περισσότερος χώρος ανάμεσά τους.')
 })
 
 test('the emoji is decoration: aria-hidden, before the label', () => {
