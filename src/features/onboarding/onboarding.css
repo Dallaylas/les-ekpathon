@@ -273,3 +273,13 @@
 .onboarding-voice__caption {
   text-align: center;
 }
+
+/* An answer with its short explanation under it (the describe question's "Όχι"). */
+.mode-choice__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.mode-choice__hint {
+  font-size: var(--text-sm);
+}

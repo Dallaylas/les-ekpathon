@@ -46,7 +46,7 @@ test('"Ναι, θέλω" is the tap that unlocks speech and starts the microphon
   assert.deepEqual(effects, ['unlock-speech', 'start-microphone'])
 })
 
-test('"Καθόλου": blind, vision 3, and the screen-description question', () => {
+test('"Δεν βλέπω καθόλου": blind, vision 3, and the screen-description question', () => {
   const asked = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' })
   assert.equal(asked.state.assistantMode, 'blind')
   assert.equal(asked.state.step, 'describe')
@@ -54,9 +54,10 @@ test('"Καθόλου": blind, vision 3, and the screen-description question', (
 
   const yes = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: true })
   assert.equal(yes.state.describeScreen, true)
-  assert.equal(yes.state.step, 'blocks')
+  assert.deepEqual(yes.effects.at(-1), 'finish', '"Ναι, θέλω περιγραφή": straight to the assistant')
   const no = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false })
   assert.equal(no.state.describeScreen, false)
+  assert.equal(no.state.step, 'blocks')
 })
 
 test('"Λίγο" and "Κανονικά": low-vision, vision 2, no screen-description question', () => {
@@ -97,14 +98,14 @@ test('back goes to the screen before, skipping screens that were not shown', () 
   assert.equal(run({ type: 'voice-no' }, { type: 'back' }).state.step, 'voice')
   assert.equal(run({ type: 'voice-yes' }, { type: 'sight', sight: 'little' }, { type: 'back' }).state.step, 'sight')
   assert.equal(
-    run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: true }, { type: 'back' }).state.step,
+    run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false }, { type: 'back' }).state.step,
     'describe',
   )
 })
 
 test('spoken text is the visible text: question, then the buttons', () => {
   assert.equal(spokenText('voice', INITIAL), VOICE_SPOKEN)
-  assert.equal(spokenText('sight', INITIAL), `${QUESTIONS.sight} Καθόλου. Λίγο. Κανονικά.`)
+  assert.equal(spokenText('sight', INITIAL), `${QUESTIONS.sight} Δεν βλέπω καθόλου. Βλέπω λίγο. Βλέπω κανονικά.`)
   const blocks = spokenText('blocks', INITIAL)
   assert.ok(blocks.startsWith(BLOCKS_TITLE))
   for (const block of BLOCKS) assert.ok(blocks.includes(`${block.name}. ${block.text}`))
@@ -139,7 +140,7 @@ test('the microphone is on through every voice screen, off after "no", and close
   for (const action of [
     { type: 'voice-yes' },
     { type: 'sight', sight: 'none' },
-    { type: 'describe', yes: true },
+    { type: 'describe', yes: false },
     { type: 'toggle', block: 'audio' },
   ] as Action[]) {
     state = next(state, action).state

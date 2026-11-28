@@ -31,11 +31,32 @@ export const AFTER_SETUP = 'Για τα φάρμακα μπορείτε να ρ�
 export const CHOOSE_CLIENT_TIMEOUT_MS = 9_000
 
 /** Offline fallback only: an answer that is exactly one of these words. */
-const FALLBACK_WORDS: Record<string, string> = { ναι: 'yes', οχι: 'no', συνεχεια: 'continue' }
+/**
+ * Offline fallback only: the screens' own words, accent- and case-insensitive.
+ * Checked in this order; an id counts only if the screen offers it. Old and
+ * new labels both work ("καθόλου" and "δεν βλέπω καθόλου", "όχι" and "όχι,
+ * θα είμαι μόνο ο βοηθός σας").
+ */
+const FALLBACK_RULES: readonly [RegExp, string][] = [
+  [/(^| )μονο ο βοηθοσ( |$)/, 'no'],
+  [/(^| )οχι( |$)/, 'no'],
+  [/(^| )καθολου( |$)/, 'none'],
+  [/(^| )λιγο( |$)/, 'little'],
+  [/(^| )κανονικα( |$)/, 'normal'],
+  [/(^| )(ναι|θελω)( |$)/, 'yes'],
+  [/(^| )συνεχεια( |$)/, 'continue'],
+]
+
+/** Words that accept the offline fallback: shown in the trace and the docs. */
+export const FALLBACK_PHRASES = ['ναι', 'θέλω', 'όχι', 'μόνο ο βοηθός', 'καθόλου', 'λίγο', 'κανονικά', 'συνέχεια'] as const
 
 export function fallbackChoice(transcript: string, options: readonly ChoiceOption[]): string | null {
-  const id = FALLBACK_WORDS[normalizeForCheck(transcript)]
-  return id && options.some((o) => o.id === id) ? id : null
+  const said = normalizeForCheck(transcript)
+  if (!said) return null
+  for (const [pattern, id] of FALLBACK_RULES) {
+    if (pattern.test(said) && options.some((o) => o.id === id)) return id
+  }
+  return null
 }
 
 type Fetch = (input: string, init: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>

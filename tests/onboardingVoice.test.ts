@@ -110,13 +110,14 @@ test('"Ναι" and "θέλω" on the voice screen choose yes through the model; 
   assert.equal(sent.at(-1)!.body.transcript.length, 200)
 })
 
-test('relay down: only the exact words "ναι", "όχι", "συνέχεια" still work', async () => {
+test('relay down: only the screens’ own words still work (old and new labels)', async () => {
   assert.deepEqual(await ask('voice', 'ναι', relayDown), { kind: 'chosen', id: 'yes', via: 'fallback' })
   assert.deepEqual(await ask('describe', 'Όχι!', relay500), { kind: 'chosen', id: 'no', via: 'fallback' })
   assert.deepEqual(await ask('blocks', 'Συνέχεια', relayDown), { kind: 'chosen', id: 'continue', via: 'fallback' })
-  assert.deepEqual(await ask('voice', 'θέλω', relayDown), { kind: 'unavailable' })
+  assert.deepEqual(await ask('voice', 'θέλω', relayDown), { kind: 'chosen', id: 'yes', via: 'fallback' })
+  assert.deepEqual(await ask('voice', 'μάλλον', relayDown), { kind: 'unavailable' })
   assert.deepEqual(await ask('sight', 'ναι', relayDown), { kind: 'unavailable' }, 'no "yes" option on this screen')
-  assert.equal(fallbackChoice('ναι βεβαίως', optionsFor('voice')), null, 'exact words only')
+  assert.equal(fallbackChoice('ίσως αύριο', optionsFor('voice')), null, 'other words are not guessed')
 })
 
 test('a model answer outside the options, null, or bad JSON is ignored (no-match)', async () => {

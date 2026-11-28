@@ -4,8 +4,9 @@
 // node:test can run it; OnboardingScreen.tsx draws it and speaks it.
 //
 //   voice    "Θέλετε η εφαρμογή να σας ακούει και να σας μιλά;"
-//   sight    "Βλέπετε καθόλου;"             only after "Ναι, θέλω"
-//   describe "Θέλετε να σας περιγράφω…"      only after "Καθόλου"
+//   sight    "Πόσο καλά βλέπετε;"           only after "Ναι, θέλω"
+//   describe "Θέλετε να σας περιγράφω…"      only after "Δεν βλέπω καθόλου"
+//            ("Ναι, θέλω περιγραφή" there skips the blocks: straight to the assistant)
 //   blocks   "Τι σας βοηθά;"                 the four blocks, then "Συνέχεια"
 
 import type { ChoiceOption } from './chooseClient.ts'
@@ -22,10 +23,16 @@ export const CONTINUE = 'Συνέχεια'
 
 export const QUESTIONS: Record<Exclude<Step, 'blocks'>, string> = {
   voice: 'Θέλετε η εφαρμογή να σας ακούει και να σας μιλά;',
-  sight: 'Βλέπετε καθόλου;',
+  sight: 'Πόσο καλά βλέπετε;',
   describe: 'Θέλετε να σας περιγράφω τα κουμπιά και τα στοιχεία της οθόνης;',
 }
 export const BLOCKS_TITLE = 'Τι σας βοηθά;'
+
+/** The describe question's answers (screen and speech use these same constants). */
+export const DESCRIBE_YES = 'Ναι, θέλω περιγραφή'
+export const DESCRIBE_NO = 'Όχι, θα είμαι μόνο ο βοηθός σας'
+/** Shown under "Όχι" (and linked to it), and spoken after the question. */
+export const DESCRIBE_NO_HINT = 'Θα σας βοηθώ με τα φάρμακά σας και με ό,τι ρωτήσετε. Δεν θα περιγράφω την οθόνη.'
 
 /** Screen 1, as shown: small title, large greeting, the question, two buttons, a caption. */
 export const VOICE_SCREEN = {
@@ -39,9 +46,9 @@ export const VOICE_SCREEN = {
 export const VOICE_SPOKEN = `${VOICE_SCREEN.greeting} ${QUESTIONS.voice} Πείτε «ναι» για να ενεργοποιηθεί η φωνή, ή «όχι» για να συνεχίσετε σιωπηλά.`
 
 export const SIGHT_CHOICES: readonly { id: Sight; label: string }[] = [
-  { id: 'none', label: 'Καθόλου' },
-  { id: 'little', label: 'Λίγο' },
-  { id: 'normal', label: 'Κανονικά' },
+  { id: 'none', label: 'Δεν βλέπω καθόλου' },
+  { id: 'little', label: 'Βλέπω λίγο' },
+  { id: 'normal', label: 'Βλέπω κανονικά' },
 ]
 
 export interface Block {
@@ -98,7 +105,8 @@ export interface FlowState {
 }
 
 /** Side effects an answer asks for; the screen performs them. */
-export type Effect = 'unlock-speech' | 'start-microphone'
+/** 'finish': first launch is complete (skipping the blocks): save and open the assistant. */
+export type Effect = 'unlock-speech' | 'start-microphone' | 'finish'
 
 export const INITIAL: FlowState = {
   step: 'voice',
@@ -143,8 +151,13 @@ export function next(state: FlowState, action: Action): { state: FlowState; effe
       return action.sight === 'none'
         ? { state: { ...state, step: 'describe', assistantMode: 'blind', sightVision: 3 }, effects: [] }
         : { state: { ...state, step: 'blocks', assistantMode: 'low-vision', sightVision: 2, describeScreen: false }, effects: [] }
-    case 'describe':
-      return { state: { ...state, step: 'blocks', describeScreen: action.yes }, effects: [] }
+    case 'describe': {
+      const answered = { ...state, describeScreen: action.yes }
+      // Blind and wants the screen described: no blocks question. The blocks keep their
+      // defaults (none chosen), and first launch finishes here; the step never becomes "blocks".
+      if (skipsBlocks(answered)) return { state: { ...answered, blocks: [] }, effects: ['finish'] }
+      return { state: { ...answered, step: 'blocks' }, effects: [] }
+    }
     case 'toggle': {
       const on = state.blocks.includes(action.block)
       return {
@@ -168,6 +181,15 @@ export function next(state: FlowState, action: Action): { state: FlowState; effe
   }
 }
 
+/**
+ * The one rule for skipping "Τι σας βοηθά;": the sight answer was "Δεν βλέπω
+ * καθόλου" (blind mode) and the describe answer "Ναι, θέλω περιγραφή".
+ * Every other combination asks the blocks question.
+ */
+export function skipsBlocks(state: FlowState): boolean {
+  return state.assistantMode === 'blind' && state.describeScreen
+}
+
 /** The profile from the answers and the blocks. Hearing is never set here. */
 export function profileFrom(state: FlowState): Profile {
   const needs: Partial<Record<NeedId, Intensity>> = {}
@@ -189,7 +211,7 @@ export function profileFrom(state: FlowState): Profile {
   return { needs }
 }
 
-/** Blocks that help only by sight: left out for users who answered "Καθόλου". */
+/** Blocks that help only by sight: left out for users who answered "Δεν βλέπω καθόλου". */
 const VISUAL_ONLY: readonly BlockId[] = ['visibility']
 
 /** The blocks shown (and read) on the blocks screen for this user. */
@@ -206,7 +228,7 @@ export function routeAfter(mode: AssistantMode): 'agent' | 'medicines' {
 export function spokenText(step: Step, state: FlowState): string {
   if (step === 'voice') return VOICE_SPOKEN
   if (step === 'sight') return `${QUESTIONS.sight} ${SIGHT_CHOICES.map((c) => `${c.label}.`).join(' ')}`
-  if (step === 'describe') return `${QUESTIONS.describe} ${YES}. ${NO}.`
+  if (step === 'describe') return `${QUESTIONS.describe} ${DESCRIBE_YES}. ${DESCRIBE_NO}. ${DESCRIBE_NO_HINT}`
   const blocks = visibleBlocks(state).map((b) => `${b.name}. ${b.text}${state.blocks.includes(b.id) ? ` ${b.on}` : ''}`)
   return `${BLOCKS_TITLE} ${blocks.join(' ')} ${CONTINUE}.`
 }
@@ -223,10 +245,16 @@ export function questionFor(step: Step): string {
 
 /** The options a spoken answer can choose on each screen. */
 export function optionsFor(step: Step, state: FlowState = INITIAL): ChoiceOption[] {
-  if (step === 'voice' || step === 'describe') {
+  if (step === 'voice') {
     return [
       { id: 'yes', label: YES },
       { id: 'no', label: NO },
+    ]
+  }
+  if (step === 'describe') {
+    return [
+      { id: 'yes', label: DESCRIBE_YES },
+      { id: 'no', label: DESCRIBE_NO },
     ]
   }
   if (step === 'sight') return SIGHT_CHOICES.map(({ id, label }) => ({ id, label }))
@@ -253,9 +281,9 @@ export function contextFor(step: Step, state: FlowState): string {
     step === 'voice'
       ? `Πρώτη οθόνη: ο χρήστης επιλέγει αν θέλει φωνητική βοήθεια, δηλαδή η εφαρμογή να τον ακούει και να του μιλά. Επιλογές: ${YES} / ${NO}.`
       : step === 'sight'
-        ? 'Ο χρήστης λέει πόσο βλέπει, για να προσαρμοστεί η εφαρμογή. Καθόλου: ο φωνητικός βοηθός ανοίγει σε όλη την οθόνη. Λίγο ή Κανονικά: ένα κουμπί «Βοηθός» μένει πάνω από την εφαρμογή.'
+        ? `Ο χρήστης λέει πόσο καλά βλέπει. ${SIGHT_CHOICES[0].label}: ο βοηθός ανοίγει σε όλη την οθόνη. ${SIGHT_CHOICES[1].label} ή ${SIGHT_CHOICES[2].label}: ένα κουμπί «Βοηθός» μένει πάνω από την εφαρμογή.`
         : step === 'describe'
-          ? `Ο χρήστης δεν βλέπει. Επιλέγει αν θέλει ο βοηθός να του περιγράφει τα κουμπιά και τα στοιχεία της οθόνης. Επιλογές: ${YES} / ${NO}.`
+          ? `Ο χρήστης δεν βλέπει. Επιλέγει αν ο βοηθός θα του περιγράφει την οθόνη. ${DESCRIBE_YES}. ${DESCRIBE_NO}: ${DESCRIBE_NO_HINT}`
           : `Ο χρήστης ενεργοποιεί όσα τον βοηθούν και λέει «${CONTINUE}». ${visibleBlocks(state)
               .map((b) => `${b.name}: ${b.text}`)
               .join(' ')}`

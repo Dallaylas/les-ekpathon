@@ -29,6 +29,9 @@ import {
   NO,
   QUESTIONS,
   SIGHT_CHOICES,
+  DESCRIBE_NO,
+  DESCRIBE_NO_HINT,
+  DESCRIBE_YES,
   VOICE_SCREEN,
   YES,
   contextFor,
@@ -81,7 +84,8 @@ function speakWithEvents(text: string, handlers: SpeakHandlers) {
 
 /**
  * First launch, by touch or by voice: 1) voice help, 2) sight (only after
- * "Ναι, θέλω"), with the screen-description question for blind users, 3) the
+ * "Ναι, θέλω"), with the screen-description question for blind users ("Ναι, θέλω
+ * περιγραφή" there skips step 3 and opens the assistant), 3) the
  * four blocks that set up the profile. The first touch anywhere reads the
  * question and then opens the microphone; spoken answers are understood by
  * the model (/api/choose), and the browser applies only an option from the
@@ -139,6 +143,11 @@ export function OnboardingScreen() {
     flowRef.current = result.state
     setFlow(result.state)
     if (result.effects.includes('unlock-speech')) speaker.unlock()
+    // Blind and wants the screen described: no blocks question; first launch ends here (onboardingFlow.skipsBlocks).
+    if (result.effects.includes('finish')) {
+      finish()
+      return
+    }
     if (action.type !== 'toggle' && action.type !== 'mic-on') {
       setReadBack('')
       setHeard('', `act ${action.type}`)
@@ -377,7 +386,7 @@ export function OnboardingScreen() {
     )
   }
 
-  const choices: { label: string; primary?: boolean; onClick: () => void }[] =
+  const choices: { label: string; primary?: boolean; hint?: string; onClick: () => void }[] =
     flow.step === 'sight'
         ? SIGHT_CHOICES.map((choice, i) => ({
             label: choice.label,
@@ -385,8 +394,8 @@ export function OnboardingScreen() {
             onClick: () => act({ type: 'sight', sight: choice.id }),
           }))
         : [
-            { label: YES, primary: true, onClick: () => act({ type: 'describe', yes: true }) },
-            { label: NO, onClick: () => act({ type: 'describe', yes: false }) },
+            { label: DESCRIBE_YES, primary: true, onClick: () => act({ type: 'describe', yes: true }) },
+            { label: DESCRIBE_NO, hint: DESCRIBE_NO_HINT, onClick: () => act({ type: 'describe', yes: false }) },
           ]
 
   return (
@@ -395,17 +404,28 @@ export function OnboardingScreen() {
         {indicator}
         {debugPanel}
         <div className="mode-choice" role="group" aria-label={QUESTIONS[flow.step]}>
-          {choices.map((choice) => (
-            <Button
-              key={choice.label}
-              variant={choice.primary ? 'primary' : 'secondary'}
-              block
-              className="mode-choice__button"
-              onClick={choice.onClick}
-            >
-              {choice.label}
-            </Button>
-          ))}
+          {choices.map((choice, i) => {
+            const hintId = choice.hint ? `choice-hint-${flow.step}-${i}` : undefined
+            return (
+              <div key={choice.label} className="mode-choice__item">
+                <Button
+                  variant={choice.primary ? 'primary' : 'secondary'}
+                  block
+                  className="mode-choice__button"
+                  aria-describedby={hintId}
+                  onClick={choice.onClick}
+                >
+                  {choice.label}
+                </Button>
+                {/* The explanation of this answer, announced with it. */}
+                {choice.hint && (
+                  <p className="field-hint mode-choice__hint" id={hintId}>
+                    {choice.hint}
+                  </p>
+                )}
+              </div>
+            )
+          })}
         </div>
       </div>
     </MobileShell>
