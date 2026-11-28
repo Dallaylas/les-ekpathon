@@ -91,16 +91,29 @@ export function MedicineDetailScreen({ id, profile, view }: {
               Να αφαιρεθεί το {saved.medicine.brand} από τα φάρμακά σας;
             </p>
             <div className="delete-zone__actions">
-              <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+              <Button variant="secondary" data-voice-id="remove-cancel" data-voice-label="Άκυρο" onClick={() => setConfirmDelete(false)}>
                 Άκυρο
               </Button>
-              <button type="button" className="btn btn--danger" onClick={remove}>
+              <button
+                type="button"
+                className="btn btn--danger"
+                data-voice-id="remove-medicine-yes"
+                data-voice-label="Ναι, αφαίρεση"
+                data-voice-destructive=""
+                onClick={remove}
+              >
                 Ναι, αφαίρεση
               </button>
             </div>
           </>
         ) : (
-          <Button variant="ghost" onClick={() => setConfirmDelete(true)}>
+          <Button
+            variant="ghost"
+            data-voice-id="remove-medicine"
+            data-voice-label="Αφαίρεση από τα φάρμακά μου"
+            data-voice-destructive=""
+            onClick={() => setConfirmDelete(true)}
+          >
             <Icon name="trash" size={22} />
             Αφαίρεση από τα φάρμακά μου
           </Button>

@@ -18,12 +18,13 @@ import type { AppSettings } from '../src/features/settings/settingsStore.ts'
 const base: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off', describeScreen: false }
 const noNeeds = { needs: {} }
 
-test('the screen shows eight rows, in order (seven switches and the three-step text size), and the delete button', () => {
+test('the screen shows nine rows, in order (eight switches and the three-step text size), and the delete button', () => {
   const label = (id: string) => (id === 'textSize' ? TEXT_SIZE_ROW.label : SWITCHES.find((s) => s.id === id)!.label)
   assert.deepEqual(
     SETTINGS_ORDER.map(label),
     [
       'Φωνητική βοήθεια',
+      'Φωνητικός έλεγχος παντού',
       'Μέγεθος γραμμάτων',
       'Υψηλή αντίθεση',
       'Αναγνώστης οθόνης',

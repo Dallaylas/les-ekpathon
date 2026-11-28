@@ -127,7 +127,7 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
 
         {cameraFailed ? (
           // No camera access: only this button, nothing else.
-          <button type="button" className="scan__enable" onClick={retry}>
+          <button type="button" className="scan__enable" data-voice-id="enable-camera" data-voice-label={ENABLE_CAMERA} onClick={retry}>
             {ENABLE_CAMERA}
           </button>
         ) : (
@@ -166,6 +166,8 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
         type="button"
         className="scan__search"
         aria-label="Αναζήτηση φαρμάκου με πληκτρολόγηση ή φωνή"
+        data-voice-id="search-by-name"
+        data-voice-label={SEARCH_LABEL}
         onClick={onSearchInstead}
       >
         <Icon name="mic" size={26} />

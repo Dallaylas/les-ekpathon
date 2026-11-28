@@ -41,6 +41,8 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
           id={inputId}
           className="input"
           type="search"
+          data-voice-id="search-field"
+          data-voice-label="Πεδίο αναζήτησης"
           placeholder="π.χ. Concerta ή Aricept"
           autoComplete="off"
           value={query}
@@ -49,7 +51,7 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
       </div>
 
       {onScanInstead && (
-        <button type="button" className="scan-link" onClick={onScanInstead}>
+        <button type="button" className="scan-link" data-voice-id="scan-instead" data-voice-label="Σάρωση barcode" onClick={onScanInstead}>
           <Icon name="camera" size={28} />
           <span>
             <span className="scan-link__label">Σάρωση barcode αντί για αναζήτηση</span>
@@ -82,7 +84,13 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
           <ul className="med-list">
             {results.map((medicine) => (
               <li key={medicine.id}>
-                <button type="button" className="med-option" onClick={() => choose(medicine)}>
+                <button
+                  type="button"
+                  className="med-option"
+                  data-voice-id={`result-${medicine.id}`}
+                  data-voice-label={medicine.brand}
+                  onClick={() => choose(medicine)}
+                >
                   <span className="med-option__name">{medicine.brand}</span>
                   <span className="med-option__meta">{substanceLabel(medicine)}</span>
                 </button>

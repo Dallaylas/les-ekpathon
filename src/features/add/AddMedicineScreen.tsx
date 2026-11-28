@@ -98,16 +98,17 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
   const footer =
     step === 'confirm' ? (
       <div className="bottom-bar bottom-bar--stack">
-        <Button variant="primary" block onClick={() => setStep('questions')}>
+        {/* Confirms the medicine: by voice, it always asks first. */}
+        <Button variant="primary" block data-voice-id="confirm-medicine" data-voice-label="Συνέχεια, είναι αυτό το φάρμακο" data-voice-destructive="" onClick={() => setStep('questions')}>
           Συνέχεια
         </Button>
-        <Button variant="ghost" block onClick={() => setStep(identifyStep)}>
+        <Button variant="ghost" block data-voice-id="not-this" data-voice-label="Δεν είναι αυτό, άλλο φάρμακο" onClick={() => setStep(identifyStep)}>
           Δεν είναι αυτό, άλλο φάρμακο
         </Button>
       </div>
     ) : step === 'questions' ? (
       <div className="bottom-bar">
-        <Button variant="primary" block onClick={save}>
+        <Button variant="primary" block data-voice-id="save-medicine" data-voice-label="Αποθήκευση φαρμάκου" data-voice-destructive="" onClick={save}>
           Αποθήκευση φαρμάκου
         </Button>
       </div>

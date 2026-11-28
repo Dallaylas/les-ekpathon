@@ -16,7 +16,7 @@ export function TopBar({ title, onBack, actions, headingRef }: TopBarProps) {
     // No logo: a "+" mark here would look like a second Add button.
     <header className={`top-bar${onBack ? '' : ' top-bar--plain'}`}>
       {onBack && (
-        <button type="button" className="icon-button" onClick={onBack} aria-label="Πίσω">
+        <button type="button" className="icon-button" onClick={onBack} aria-label="Πίσω" data-voice-id="back" data-voice-label="Πίσω">
           <Icon name="back" size={28} />
         </button>
       )}

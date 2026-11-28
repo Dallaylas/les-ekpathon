@@ -12,6 +12,8 @@ export const TOOL_NAMES = [
   'playback',
   'get_settings',
   'update_settings',
+  'screen_actions',
+  'screen_action',
 ] as const
 
 export type ToolName = (typeof TOOL_NAMES)[number]

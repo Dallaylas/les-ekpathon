@@ -30,7 +30,7 @@ export function HomeScreen() {
           title="Τα φάρμακά μου"
           large
           actions={
-            <button type="button" className="home-profile" aria-label="Προφίλ και ρυθμίσεις" onClick={() => navigate('profile')}>
+            <button type="button" className="home-profile" aria-label="Προφίλ και ρυθμίσεις" data-voice-id="open-profile" data-voice-label="Προφίλ και ρυθμίσεις" onClick={() => navigate('profile')}>
               <LineIcon d={USER} size={28} stroke={2.2} />
               <span>Προφίλ</span>
             </button>
@@ -39,7 +39,7 @@ export function HomeScreen() {
       }
       footer={
         <nav className="tab-bar" aria-label="Κύρια πλοήγηση">
-          <button type="button" className="tab-bar__tab" aria-current="page" aria-label="Τα φάρμακά μου">
+          <button type="button" className="tab-bar__tab" aria-current="page" aria-label="Τα φάρμακά μου" data-voice-id="tab-medicines" data-voice-label="Τα φάρμακά μου" data-voice-kind="tab">
             <span className="tab-bar__pill">
               <LineIcon d={PILL} />
             </span>
@@ -48,7 +48,7 @@ export function HomeScreen() {
               {'Φάρ­μα­κα'}
             </span>
           </button>
-          <button type="button" className="tab-bar__main" aria-label="Βοηθός" onClick={() => navigate('agent')}>
+          <button type="button" className="tab-bar__main" aria-label="Βοηθός" data-voice-id="tab-assistant" data-voice-label="Βοηθός" data-voice-kind="tab" onClick={() => navigate('agent')}>
             <span className="tab-bar__main-circle" aria-hidden="true">
               <LineIcon d={MIC} size={32} />
             </span>
@@ -56,7 +56,7 @@ export function HomeScreen() {
               {'Βοη­θός'}
             </span>
           </button>
-          <button type="button" className="tab-bar__tab" aria-label="Προσθήκη φαρμάκου" onClick={() => navigate('add')}>
+          <button type="button" className="tab-bar__tab" aria-label="Προσθήκη φαρμάκου" data-voice-id="tab-add" data-voice-label="Προσθήκη φαρμάκου" data-voice-kind="tab" onClick={() => navigate('add')}>
             <span className="tab-bar__pill">
               <LineIcon d={PLUS} />
             </span>

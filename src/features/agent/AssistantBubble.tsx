@@ -6,6 +6,8 @@ import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
 import { navigate } from '../../routing/useRoute'
 import { bubbleScan } from '../scan/scanRequest'
+import { voiceControlOn } from '../settings/settingsList'
+import { useSettings } from '../settings/settingsStore'
 import { AssistantLog, ConfirmButtons, MUTE_LABEL, STOP_LABEL } from './AssistantParts'
 import { BUBBLE_STYLE, LONG_PRESS_MS, STATE_LABELS, bubbleState, createIdlePulse, panelView } from './bubbleLayout'
 import { setMicListening } from './micStatus'
@@ -25,7 +27,14 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
   const host = useOverlayHost()
   const [open, setOpen] = useState(false)
   // Short replies that point to the screen; the user can see it. No microphone without a screen to draw on.
-  const call = useAssistantCall({ enabled: !hidden && host !== null, style: 'short' })
+  const settings = useSettings()
+  const call = useAssistantCall({
+    enabled: !hidden && host !== null,
+    style: 'short',
+    // "Φωνητικός έλεγχος παντού": spoken sentences act on the screen.
+    voiceControl: voiceControlOn(settings),
+    onClose: () => setOpen(false),
+  })
   const { support, speakerState, phase, status, busy, listening, listenerState, muted } = call
 
   // Tell other screens (e.g. the scanner's "Ακούω") whether this microphone is really listening.

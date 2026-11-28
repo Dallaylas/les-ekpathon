@@ -27,6 +27,8 @@ import { START_NAME_SEARCH, chooseOption, nameQuestion, searchByName, type NameS
 import { loadMedicines } from '../medicines/medicineStore'
 import { strengthLabel } from '../medicines/format'
 import { isAlreadySaved } from './tools'
+import { CANCELLED, confirmAnswer, doneText, interpretCommand, type ScreenAction, type ScreenCommand } from '../voice/screenActions.ts'
+import { performCommand, screenActions } from '../voice/domActions'
 
 export interface AssistantMessage extends ChatEntry {
   id: number
@@ -49,6 +51,10 @@ interface Options {
   style?: ReplyStyle
   /** The microphone permission was refused (the screen can offer typing). */
   onMicDenied?: () => void
+  /** "Φωνητικός έλεγχος παντού": spoken sentences can tap, fill, open, go back and scroll on any screen (the bubble). */
+  voiceControl?: boolean
+  /** Closes the assistant's panel ("κλείσε" with nothing else to close). */
+  onClose?: () => void
 }
 
 /**
@@ -60,7 +66,7 @@ interface Options {
  * bubble (short replies); the agent loop, tools, safety checks and spoken
  * confirmations are the same for both.
  */
-export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }: Options = {}) {
+export function useAssistantCall({ enabled = true, style = 'full', onMicDenied, voiceControl = false, onClose }: Options = {}) {
   const support = useMemo(() => speechSupport(), [])
   const speakerState = useSpeakerState()
   const [chat] = useState(() => ({ id: newChatId(), startedAt: new Date().toISOString() }))
@@ -118,6 +124,17 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
   const [modeRequest, setModeRequest] = useState<object | null>(null)
   const routerRef = useRef<ReturnType<typeof createToolRouter> | null>(null)
 
+  // --- Voice control of the screen (screenActions.ts): read by callbacks ---
+  const screenControlRef = useRef(false)
+  const onCloseRef = useRef(onClose)
+  useLayoutEffect(() => {
+    screenControlRef.current = style === 'short' && voiceControl
+    onCloseRef.current = onClose
+  }, [style, voiceControl, onClose])
+  /** A destructive screen action asked about, waiting for the user's spoken yes or no. */
+  const pendingScreenRef = useRef<{ command: ScreenCommand; actions: ScreenAction[] } | null>(null)
+  const doScreen = (command: ScreenCommand) => performCommand(command, { closeAssistant: () => onCloseRef.current?.() })
+
   /** The tool router, made once on first use. */
   function getRouter() {
     return (routerRef.current ??= createToolRouter(
@@ -142,6 +159,11 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
           nameRef.current = START_NAME_SEARCH
           addFirstSayRef.current = say
           setNamePrompt(say)
+        },
+        screen: {
+          enabled: () => screenControlRef.current,
+          actions: () => screenActions(),
+          perform: doScreen,
         },
       }),
     ))
@@ -251,6 +273,53 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
     setBusy(false)
   }
 
+  /** A short local reply (screen control): shown, spoken, never sent to the model. */
+  function localReply(said: string, reply: string) {
+    addMessage({ role: 'user', text: said, local: true })
+    addMessage({ role: 'assistant', text: reply, local: true })
+    speakUnlessSilenced(silencedRef, reply)
+  }
+
+  /**
+   * Voice control: a sentence that is a screen command is done here, checked
+   * against the screen's actions; a destructive one waits for a spoken yes.
+   * Returns false for anything else (the assistant answers as usual).
+   */
+  function handleScreenCommand(said: string): boolean {
+    const pending = pendingScreenRef.current
+    if (pending) {
+      pendingScreenRef.current = null
+      setConfirmQuestion(null)
+      const answer = confirmAnswer(said)
+      if (answer === 'yes') {
+        const done = doScreen(pending.command)
+        localReply(said, done ? doneText(pending.command, pending.actions) : 'Αυτό δεν υπάρχει πια στην οθόνη.')
+        return true
+      }
+      if (answer === 'no') {
+        localReply(said, CANCELLED)
+        return true
+      }
+      // Anything else drops the question; the sentence is handled as new.
+    }
+    const actions = screenActions()
+    const decision = interpretCommand(said, actions)
+    trace.record('voice control', { said, decision })
+    if (decision.kind === 'not-command') return false
+    speaker.stop()
+    if (decision.kind === 'do') {
+      const done = doScreen(decision.command)
+      localReply(said, done ? decision.say : 'Αυτό δεν υπάρχει πια στην οθόνη.')
+    } else if (decision.kind === 'confirm') {
+      pendingScreenRef.current = { command: decision.command, actions }
+      setConfirmQuestion(decision.question)
+      localReply(said, decision.question)
+    } else {
+      localReply(said, decision.say)
+    }
+    return true
+  }
+
   async function send(text: string) {
     const question = text.trim()
     if (!question) return
@@ -262,6 +331,8 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
       void answerAdd(question)
       return
     }
+    // Emergencies always reach the safety check; screen commands are handled locally.
+    if (screenControlRef.current && precheck(question)?.kind !== 'emergency' && handleScreenCommand(question)) return
     speaker.stop()
     setInterim('')
 

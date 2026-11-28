@@ -108,16 +108,30 @@ export function ProfileScreen({ profile, readerView }: { profile: Profile; reade
             <div className="setting__confirm" role="alert">
               <p className="setting__label">Να διαγραφούν το προφίλ, τα φάρμακα και οι ρυθμίσεις; Δεν αναιρείται.</p>
               <div className="setting__confirm-actions">
-                <Button variant="secondary" onClick={() => setConfirmReset(false)}>
+                <Button variant="secondary" data-voice-id="delete-all-cancel" data-voice-label="Άκυρο" onClick={() => setConfirmReset(false)}>
                   Άκυρο
                 </Button>
-                <button type="button" className="btn btn--danger" onClick={deleteEverything}>
+                <button
+                  type="button"
+                  className="btn btn--danger"
+                  data-voice-id="delete-all-yes"
+                  data-voice-label="Διαγραφή όλων"
+                  data-voice-destructive=""
+                  onClick={deleteEverything}
+                >
                   Διαγραφή όλων
                 </button>
               </div>
             </div>
           ) : (
-            <Button variant="secondary" block onClick={() => setConfirmReset(true)}>
+            <Button
+              variant="secondary"
+              block
+              data-voice-id="delete-all"
+              data-voice-label={DELETE_ALL_LABEL}
+              data-voice-destructive=""
+              onClick={() => setConfirmReset(true)}
+            >
               {DELETE_ALL_LABEL}
             </Button>
           )}

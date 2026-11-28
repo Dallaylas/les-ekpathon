@@ -26,6 +26,8 @@ import { settingsStore, updateSettings, type AppSettings } from '../settings/set
 import { describeRegimen, hasScheduleArgs, parseSchedule } from './schedule.ts'
 import { NOT_COVERED, matchLeaflet } from './leafletQa.ts'
 import type { ToolName } from './toolNames.ts'
+import { createScreenTools } from '../voice/screenTools.ts'
+import type { ScreenAction, ScreenCommand } from '../voice/screenActions.ts'
 
 /** About this many characters of a leaflet section per read_section call (cut at a sentence end). */
 export const SECTION_CHUNK = 1200
@@ -42,8 +44,11 @@ export type MedicineChange =
   | { kind: 'schedule'; id: string; regimen: Regimen }
   | { kind: 'remove'; id: string }
 
-/** Any change waiting for the user's spoken yes: medicines or settings. */
-export type PendingChange = MedicineChange | SettingsChange
+/** A destructive screen action (voice control), waiting for the user's spoken yes. */
+export type ScreenChange = { kind: 'screen'; command: ScreenCommand }
+
+/** Any change waiting for the user's spoken yes: medicines, settings or a screen action. */
+export type PendingChange = MedicineChange | SettingsChange | ScreenChange
 
 export interface ToolContext {
   /** Holds each change until the user confirms it out loud (see confirmation.ts). */
@@ -64,6 +69,12 @@ export interface ToolContext {
   startAdd: (start: { selection: Selection; name: string; regimen: Regimen; given: (keyof Regimen)[]; duplicate: boolean }) => void
   /** No scanner: the browser asks for the name and searches itself (addByName.ts); `say` is spoken instead of the model's reply. */
   startNameSearch: (say: string) => void
+  /** Voice control of the current screen (the bubble only, when "Φωνητικός έλεγχος παντού" is on). */
+  screen: {
+    enabled: () => boolean
+    actions: () => ScreenAction[]
+    perform: (command: ScreenCommand) => boolean
+  }
 }
 
 const SCAN_INSTRUCTIONS =
@@ -150,8 +161,16 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
     },
   })
 
+  const screenTools = createScreenTools<PendingChange>({
+    confirmations: ctx.confirmations,
+    ...ctx.screen,
+    wrap: (command) => ({ kind: 'screen', command }),
+    unwrap: (change) => (change.kind === 'screen' ? change.command : null),
+  })
+
   return {
     ...settingsTools,
+    ...screenTools,
 
     list_my_medicines() {
       const medicines = savedMedicinesStore.get().map(summary)

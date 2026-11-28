@@ -36,6 +36,8 @@ export interface AppSettings {
   screenReader?: boolean
   /** "Ευκολία χειρισμού": bigger touch targets and more room between them. Unset: the profile decides. */
   easyInteraction?: boolean
+  /** "Φωνητικός έλεγχος παντού": the bubble acts on any screen from a spoken sentence. Unset: on for low-vision users. */
+  voiceControl?: boolean
   /** Explicitly selected leaflet view (Settings). Unset: the settings and profile decide. */
   readerView?: ReaderViewId
 }
@@ -49,7 +51,7 @@ const MODES: readonly AssistantMode[] = ['off', 'blind', 'low-vision']
 /** Strict: unknown or wrongly typed fields fall back to their defaults. */
 export function parseSettings(data: unknown): AppSettings | null {
   if (typeof data !== 'object' || data === null) return null
-  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, textSize, largeText, highContrast, easyRead, readerView, screenReader, easyInteraction } =
+  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, textSize, largeText, highContrast, easyRead, readerView, screenReader, easyInteraction, voiceControl } =
     data as Partial<Record<keyof AppSettings | 'blindMode' | 'largeText', unknown>>
   const settings: AppSettings = {
     cardMode: cardMode === 'simple' || cardMode === 'detailed' ? cardMode : 'auto',
@@ -73,6 +75,7 @@ export function parseSettings(data: unknown): AppSettings | null {
   if (isReaderViewId(readerView)) settings.readerView = readerView
   if (optionalBoolean(screenReader) !== undefined) settings.screenReader = screenReader as boolean
   if (optionalBoolean(easyInteraction) !== undefined) settings.easyInteraction = easyInteraction as boolean
+  if (optionalBoolean(voiceControl) !== undefined) settings.voiceControl = voiceControl as boolean
   return settings
 }
 

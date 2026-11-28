@@ -48,6 +48,8 @@ export function DosageSheet({ saved }: { saved: SavedMedicine }) {
         ref={handleRef}
         type="button"
         className="dosage-handle"
+        data-voice-id="dosage"
+        data-voice-label="Δοσολογία"
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
@@ -76,7 +78,7 @@ export function DosageSheet({ saved }: { saved: SavedMedicine }) {
                 <h2 id={titleId} ref={headingRef} tabIndex={-1} className="dosage-sheet__title">
                   {editing ? 'Επεξεργασία δοσολογίας' : `Δοσολογία · ${saved.medicine.brand}`}
                 </h2>
-                <button type="button" className="dosage-sheet__close" aria-label="Κλείσιμο" onClick={close}>
+                <button type="button" className="dosage-sheet__close" aria-label="Κλείσιμο" data-voice-id="dosage-close" data-voice-label="Κλείσιμο" onClick={close}>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
                     <path d="M6 6l12 12M18 6 6 18" />
                   </svg>
@@ -106,7 +108,7 @@ export function DosageSheet({ saved }: { saved: SavedMedicine }) {
                   ) : (
                     <p className="dosage-empty">Δεν έχει οριστεί δοσολογία.</p>
                   )}
-                  <button type="button" className="cta-primary" onClick={() => setEditing(true)}>
+                  <button type="button" className="cta-primary" data-voice-id="dosage-edit" data-voice-label="Επεξεργασία δοσολογίας" onClick={() => setEditing(true)}>
                     Επεξεργασία δοσολογίας
                   </button>
                 </div>

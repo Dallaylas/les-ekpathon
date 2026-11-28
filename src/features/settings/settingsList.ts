@@ -7,7 +7,7 @@
 import type { AppSettings, TextSize } from './settingsStore'
 import type { Profile } from '../../types'
 
-export type SwitchId = 'voice' | 'highContrast' | 'screenReader' | 'easyInteraction' | 'easyRead' | 'simpleCard' | 'vibrate'
+export type SwitchId = 'voice' | 'voiceControl' | 'highContrast' | 'screenReader' | 'easyInteraction' | 'easyRead' | 'simpleCard' | 'vibrate'
 
 export interface SwitchDef {
   id: SwitchId
@@ -20,6 +20,11 @@ export interface SwitchDef {
 /** The on/off switches. */
 export const SWITCHES: readonly SwitchDef[] = [
   { id: 'voice', label: 'Φωνητική βοήθεια', hint: 'Η εφαρμογή σας ακούει και σας μιλά.' },
+  {
+    id: 'voiceControl',
+    label: 'Φωνητικός έλεγχος παντού',
+    hint: 'Πείτε στον βοηθό τι να πατήσει ή να γράψει, σε κάθε οθόνη.',
+  },
   { id: 'highContrast', label: 'Υψηλή αντίθεση', hint: 'Πιο έντονα χρώματα και περιγράμματα.' },
   { id: 'screenReader', label: 'Αναγνώστης οθόνης', hint: 'Οι οδηγίες διαβάζονται φωναχτά.', emoji: '🔊' },
   { id: 'easyInteraction', label: 'Ευκολία χειρισμού', hint: 'Μεγαλύτερα κουμπιά και περισσότερος χώρος ανάμεσά τους.', emoji: '👆' },
@@ -41,7 +46,7 @@ export const TEXT_SIZES: readonly { id: TextSize; label: string }[] = [
 ]
 
 /** The rows of the settings screen, in this order. */
-export const SETTINGS_ORDER = ['voice', 'textSize', 'highContrast', 'screenReader', 'easyInteraction', 'easyRead', 'simpleCard', 'vibrate'] as const
+export const SETTINGS_ORDER = ['voice', 'voiceControl', 'textSize', 'highContrast', 'screenReader', 'easyInteraction', 'easyRead', 'simpleCard', 'vibrate'] as const
 
 export const DELETE_ALL_LABEL = 'Διαγραφή όλων των δεδομένων'
 
@@ -64,6 +69,7 @@ export function switchStates(settings: AppSettings, profile: Profile | null): Re
   const derived = fromProfile(profile, settings.assistantMode === 'blind')
   return {
     voice: settings.assistantMode !== 'off',
+    voiceControl: voiceControlOn(settings),
     highContrast: settings.highContrast ?? derived.highContrast,
     screenReader: settings.screenReader ?? false,
     easyInteraction: settings.easyInteraction ?? derived.easyInteraction,
@@ -89,6 +95,8 @@ export function switchPatch(id: SwitchId, on: boolean, settings: AppSettings): P
     case 'voice':
       // On: the mode chosen at first launch; a user who said "no" then gets the floating button.
       return { assistantMode: on ? (settings.voiceMode ?? 'low-vision') : 'off' }
+    case 'voiceControl':
+      return { voiceControl: on }
     case 'highContrast':
       return { highContrast: on }
     case 'screenReader':
@@ -137,6 +145,11 @@ export function dexterityLevel(settings: AppSettings, profile: Profile | null): 
   const fromProfile = profile?.needs.dexterity ?? 0
   if (settings.easyInteraction === undefined) return fromProfile
   return settings.easyInteraction ? (Math.max(2, fromProfile) as 2 | 3) : 0
+}
+
+/** "Φωνητικός έλεγχος παντού": the setting once set, else on for low-vision users (the bubble). */
+export function voiceControlOn(settings: Pick<AppSettings, 'voiceControl' | 'assistantMode'>): boolean {
+  return settings.voiceControl ?? settings.assistantMode === 'low-vision'
 }
 
 /** "Διαγραφή όλων": clears every store (after the user has confirmed). */

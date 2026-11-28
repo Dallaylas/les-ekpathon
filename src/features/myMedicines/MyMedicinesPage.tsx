@@ -35,7 +35,7 @@ export function MyMedicinesPage() {
           <PillIcon size={36} />
         </span>
         <h2 className="my-meds-empty__title">Δεν έχετε προσθέσει φάρμακα</h2>
-        <button type="button" className="cta-primary my-meds-empty__cta" onClick={() => navigate('add')}>
+        <button type="button" className="cta-primary my-meds-empty__cta" data-voice-id="add-medicine" data-voice-label="Προσθήκη φαρμάκου" onClick={() => navigate('add')}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
@@ -51,7 +51,12 @@ export function MyMedicinesPage() {
         const tags = badges(item)
         return (
           <li key={item.id}>
-            <button type="button" className="my-med" onClick={() => navigate(`medicine/${encodeURIComponent(item.id)}`)}>
+            <button
+              type="button"
+              className="my-med"
+              data-voice-id={`medicine-${item.id}`}
+              data-voice-label={item.medicine.brand}
+              onClick={() => navigate(`medicine/${encodeURIComponent(item.id)}`)}>
               <span className="my-med__icon">
                 <PillIcon size={24} />
               </span>
