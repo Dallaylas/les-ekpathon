@@ -33,10 +33,12 @@
 .tab-bar__label--short {
   display: none;
 }
-:root[data-need-vision='3'] .tab-bar__label--short {
+:root[data-need-vision='3'] .tab-bar__label--short,
+:root[data-large-text] .tab-bar__label--short {
   display: inline;
 }
-:root[data-need-vision='3'] .tab-bar__label--full {
+:root[data-need-vision='3'] .tab-bar__label--full,
+:root[data-large-text] .tab-bar__label--full {
   position: absolute;
   width: 1px;
   height: 1px;

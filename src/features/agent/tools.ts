@@ -134,7 +134,11 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
       if (patch.card_mode !== undefined) app.cardMode = patch.card_mode
       if (patch.vibrate !== undefined) app.vibrate = patch.vibrate
       if (Object.keys(app).length) updateSettings(app)
-      if (patch.vision_level !== undefined) setVisionLevel(patch.vision_level)
+      if (patch.vision_level !== undefined) {
+        setVisionLevel(patch.vision_level)
+        // The vision level decides text size and contrast again (not the Settings switches).
+        updateSettings({ largeText: undefined, highContrast: undefined })
+      }
       if (patch.assistant_mode !== undefined) ctx.setAssistantMode(patch.assistant_mode)
     },
   })

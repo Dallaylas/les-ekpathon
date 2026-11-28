@@ -161,7 +161,12 @@ export function OnboardingScreen() {
     const state = flowRef.current
     listenerRef.current?.stop()
     speaker.stop()
-    updateSettings({ assistantMode: state.assistantMode, describeScreen: state.describeScreen })
+    updateSettings({
+      assistantMode: state.assistantMode,
+      describeScreen: state.describeScreen,
+      // The sight answer, kept for when voice help is switched off and on again in Settings.
+      ...(state.assistantMode !== 'off' ? { voiceMode: state.assistantMode } : {}),
+    })
     navigate(routeAfter(state.assistantMode), { replace: true })
     saveProfile(profileFrom(state)) // last: the app leaves first launch once a profile exists
   }

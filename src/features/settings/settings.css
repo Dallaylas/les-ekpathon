@@ -97,3 +97,51 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ---- Settings screen: one list of switches ---- */
+.switch-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.switch-list > li + li {
+  border-top: 1px solid #dcefd0;
+}
+
+/* The whole row is the tap target. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: max(48px, var(--target-min), 4rem);
+  padding: var(--space-3) 0;
+  cursor: pointer;
+}
+.switch-row:focus-within {
+  outline: 3px solid #2e7d32;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.switch-row__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.switch-row__label {
+  font-weight: var(--weight-bold);
+}
+.switch-row__hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.settings-delete {
+  margin-top: var(--space-4);
+}
+.settings-credit {
+  margin-top: var(--space-2);
+}

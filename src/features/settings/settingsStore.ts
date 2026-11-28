@@ -15,17 +15,31 @@ export interface AppSettings {
   assistantMode: AssistantMode
   /** Blind users: the assistant describes the screen's buttons and contents (chosen at first launch). */
   describeScreen: boolean
+  /**
+   * The voice-help mode from the first-launch sight answer, kept when voice
+   * help is switched off, so switching it on again restores it.
+   */
+  voiceMode?: Exclude<AssistantMode, 'off'>
+  /** "Μεγάλα γράμματα". Unset: the profile's vision need decides, as before. */
+  largeText?: boolean
+  /** "Υψηλή αντίθεση" (and the enhanced-visibility view). Unset: the profile decides. */
+  highContrast?: boolean
+  /** "Εύκολη ανάγνωση": the easy-read view. */
+  easyRead?: boolean
 }
 
 const DEFAULTS: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off', describeScreen: false }
+
+const optionalBoolean = (value: unknown) => (typeof value === 'boolean' ? value : undefined)
 
 const MODES: readonly AssistantMode[] = ['off', 'blind', 'low-vision']
 
 /** Strict: unknown or wrongly typed fields fall back to their defaults. */
 function parse(data: unknown): AppSettings | null {
   if (typeof data !== 'object' || data === null) return null
-  const { cardMode, vibrate, assistantMode, describeScreen, blindMode } = data as Partial<Record<keyof AppSettings | 'blindMode', unknown>>
-  return {
+  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, largeText, highContrast, easyRead } =
+    data as Partial<Record<keyof AppSettings | 'blindMode', unknown>>
+  const settings: AppSettings = {
     cardMode: cardMode === 'simple' || cardMode === 'detailed' ? cardMode : 'auto',
     vibrate: typeof vibrate === 'boolean' ? vibrate : DEFAULTS.vibrate,
     assistantMode: MODES.includes(assistantMode as AssistantMode)
@@ -35,6 +49,13 @@ function parse(data: unknown): AppSettings | null {
         : DEFAULTS.assistantMode,
     describeScreen: typeof describeScreen === 'boolean' ? describeScreen : DEFAULTS.describeScreen,
   }
+  // Saved before voiceMode existed: the current mode is the first-launch choice.
+  const mode = voiceMode === 'blind' || voiceMode === 'low-vision' ? voiceMode : settings.assistantMode
+  if (mode !== 'off') settings.voiceMode = mode
+  if (optionalBoolean(largeText) !== undefined) settings.largeText = largeText as boolean
+  if (optionalBoolean(highContrast) !== undefined) settings.highContrast = highContrast as boolean
+  if (optionalBoolean(easyRead) !== undefined) settings.easyRead = easyRead as boolean
+  return settings
 }
 
 export const settingsStore = createLocalStore<AppSettings>('clearmed-icf.settings.v1', parse, DEFAULTS)

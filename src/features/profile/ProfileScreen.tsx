@@ -1,55 +1,111 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
-import { navigateBack } from '../../routing/useRoute'
+import { Button } from '../../components/ui/Button'
+import { speaker } from '../../lib/speech'
+import { navigate, navigateBack } from '../../routing/useRoute'
 import type { Profile } from '../../types'
-import type { ReaderViewId } from '../guidance/readerView'
-import { ProfilePage } from './ProfilePage'
+import { chatStore } from '../agent/chatStore'
+import { SOURCE_URL } from '../medicines/medicineStore'
+import { savedMedicinesStore } from '../myMedicines/savedMedicinesStore'
+import { DELETE_ALL_LABEL, SWITCHES, deleteAllData, switchPatch, switchStates, type SwitchDef } from '../settings/settingsList'
+import { settingsStore, updateSettings, useSettings } from '../settings/settingsStore'
+import { profileStore } from './profileStore'
+import '../settings/settings.css'
 
-/** The two reading modes offered as switches (moved here from Home); off means the profile decides. */
-const READING_SWITCHES: readonly { view: ReaderViewId; label: string; hint: string }[] = [
-  { view: 'easy-read', label: 'Εύκολη ανάγνωση', hint: 'Πιο απλές λέξεις και μικρότερες προτάσεις στις οδηγίες.' },
-  { view: 'enhanced-visibility', label: 'Υψηλή αντίθεση', hint: 'Μεγαλύτερα γράμματα και πιο έντονα χρώματα στις οδηγίες.' },
-]
-
-/** Profile and settings, pushed from the top-right button on Home. */
-export function ProfileScreen({
-  profile,
-  viewOverride,
-  onViewChange,
-}: {
-  profile: Profile
-  viewOverride: ReaderViewId | null
-  onViewChange: (view: ReaderViewId | null) => void
-}) {
+/**
+ * Settings, from the Profile button on Home: six on/off switches and
+ * "Διαγραφή όλων των δεδομένων". The functioning profile is set at first
+ * launch and is not edited here.
+ */
+export function ProfileScreen({ profile }: { profile: Profile }) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => headingRef.current?.focus(), [])
-  const switchId = useId()
+  const settings = useSettings()
+  const states = switchStates(settings, profile)
+  const [confirmReset, setConfirmReset] = useState(false)
+
+  /** With voice help on, the switch and its state are spoken (screen readers announce them anyway). */
+  function speakState(item: SwitchDef, on: boolean) {
+    if (settingsStore.get().assistantMode !== 'off') speaker.speak(`${item.label}, ${on ? 'ενεργό' : 'ανενεργό'}.`)
+  }
+
+  function toggle(item: SwitchDef, on: boolean) {
+    updateSettings(switchPatch(item.id, on, settingsStore.get()))
+    speakState(item, on)
+  }
+
+  function deleteEverything() {
+    // No profile: the app returns to first-launch setup.
+    deleteAllData([savedMedicinesStore, chatStore, settingsStore, profileStore])
+    navigate('medicines', { replace: true })
+  }
 
   return (
-    <MobileShell
-      header={<TopBar title="Προφίλ και ρυθμίσεις" onBack={navigateBack} headingRef={headingRef} />}
-    >
-      <section className="screen reading-switches" aria-labelledby={`${switchId}-title`}>
-        <h2 id={`${switchId}-title`}>Τρόπος προβολής</h2>
-        {READING_SWITCHES.map((item) => (
-          <label key={item.view} className="setting setting--toggle" htmlFor={`${switchId}-${item.view}`}>
-            <span>
-              <span className="setting__label">{item.label}</span>
-              <span className="field-hint">{item.hint}</span>
-            </span>
-            <input
-              id={`${switchId}-${item.view}`}
-              type="checkbox"
-              role="switch"
-              className="setting__switch"
-              checked={viewOverride === item.view}
-              onChange={(e) => onViewChange(e.target.checked ? item.view : null)}
-            />
-          </label>
-        ))}
-      </section>
-      <ProfilePage profile={profile} />
+    <MobileShell header={<TopBar title="Ρυθμίσεις" onBack={navigateBack} headingRef={headingRef} />}>
+      <div className="screen settings-screen">
+        <ul className="switch-list">
+          {SWITCHES.map((item) => (
+            <li key={item.id}>
+              <SwitchRow item={item} on={states[item.id]} onChange={(on) => toggle(item, on)} onFocus={() => speakState(item, states[item.id])} />
+            </li>
+          ))}
+        </ul>
+
+        <div className="settings-delete">
+          {confirmReset ? (
+            <div className="setting__confirm" role="alert">
+              <p className="setting__label">Να διαγραφούν το προφίλ, τα φάρμακα και οι ρυθμίσεις; Δεν αναιρείται.</p>
+              <div className="setting__confirm-actions">
+                <Button variant="secondary" onClick={() => setConfirmReset(false)}>
+                  Άκυρο
+                </Button>
+                <button type="button" className="btn btn--danger" onClick={deleteEverything}>
+                  Διαγραφή όλων
+                </button>
+              </div>
+            </div>
+          ) : (
+            <Button variant="secondary" block onClick={() => setConfirmReset(true)}>
+              {DELETE_ALL_LABEL}
+            </Button>
+          )}
+        </div>
+
+        {/* Required by the data licence: credit the source. */}
+        <p className="field-hint settings-credit">
+          Στοιχεία φαρμάκων από τα επίσημα έγγραφα του ΕΟΦ και του EMA, μέσω{' '}
+          <a href={SOURCE_URL} target="_blank" rel="noreferrer">
+            drugbase-gr
+          </a>{' '}
+          (CC BY 4.0).
+        </p>
+      </div>
     </MobileShell>
+  )
+}
+
+/** One switch: the whole row is the tap target (at least 48px), with a one-line hint. */
+function SwitchRow({ item, on, onChange, onFocus }: { item: SwitchDef; on: boolean; onChange: (on: boolean) => void; onFocus: () => void }) {
+  const id = useId()
+  return (
+    <label className="switch-row" htmlFor={id}>
+      <span className="switch-row__text">
+        <span className="switch-row__label">{item.label}</span>
+        <span className="switch-row__hint" id={`${id}-hint`}>
+          {item.hint}
+        </span>
+      </span>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        className="setting__switch"
+        checked={on}
+        aria-describedby={`${id}-hint`}
+        onChange={(e) => onChange(e.target.checked)}
+        onFocus={onFocus}
+      />
+    </label>
   )
 }

@@ -43,9 +43,28 @@ const datasetKey = (id: NeedId) => `need${id[0].toUpperCase()}${id.slice(1)}`
  * line and word spacing; attention: no motion). Comprehension, attention and
  * memory also make the simple card the default (settingsStore).
  */
-export function useApplyProfile(profile: Profile | null, { blind = false }: { blind?: boolean } = {}) {
+export function useApplyProfile(
+  profile: Profile | null,
+  {
+    blind = false,
+    vision,
+    largeText = false,
+    highContrast = false,
+  }: {
+    blind?: boolean
+    /** The vision level to apply, when the settings decide it (settingsList.rootAttributes). */
+    vision?: 0 | 1 | 2 | 3
+    /** data-large-text and data-high-contrast, from the settings switches. */
+    largeText?: boolean
+    highContrast?: boolean
+  } = {},
+) {
   // Blind users: the vision need is recorded but does not scale the text (appliedNeeds).
   const needs = appliedNeeds(profile, { blind })
+  if (vision !== undefined) {
+    if (vision) needs.vision = vision
+    else delete needs.vision
+  }
   // A string key so the effect runs only when a level actually changes.
   const levels = NEED_OPTIONS.map((need) => needs[need.id] ?? 0).join('')
   useEffect(() => {
@@ -56,6 +75,13 @@ export function useApplyProfile(profile: Profile | null, { blind = false }: { bl
       else delete root.dataset[datasetKey(need.id)]
     })
   }, [levels])
+  useEffect(() => {
+    const root = document.documentElement
+    if (largeText) root.dataset.largeText = ''
+    else delete root.dataset.largeText
+    if (highContrast) root.dataset.highContrast = ''
+    else delete root.dataset.highContrast
+  }, [largeText, highContrast])
 }
 
 export function profilesEqual(a: Profile, b: Profile): boolean {

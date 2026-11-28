@@ -84,8 +84,13 @@
 :root[data-need-vision='2'] {
   font-size: 125%;
 }
-:root[data-need-vision='3'] {
+:root[data-need-vision='3'],
+:root[data-large-text] {
   font-size: 137.5%;
+}
+/* Level 3, or the "Υψηλή αντίθεση" switch: stronger colours and borders. */
+:root[data-need-vision='3'],
+:root[data-high-contrast] {
   --color-text-muted: #263320;
   --color-border: #64775e;
   --color-border-strong: #365032;

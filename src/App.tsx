@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
@@ -11,17 +11,25 @@ import { defaultReaderView, type ReaderViewId } from './features/guidance/reader
 import { isNormalModeThisSession } from './features/agent/session'
 import { profileStore, useApplyProfile, useProfile } from './features/profile/profileStore'
 import { settingsStore, useSettings } from './features/settings/settingsStore'
+import { rootAttributes } from './features/settings/settingsList'
 import { navigate, useRoute, type Route } from './routing/useRoute'
 import type { Profile } from './types'
 
 export default function App() {
   const profile = useProfile()
   const route = useRoute()
-  const { assistantMode } = useSettings()
-  const [viewOverride, setViewOverride] = useState<ReaderViewId | null>(null)
+  const settings = useSettings()
+  const { assistantMode } = settings
 
-  // The saved profile applies to every screen, on every launch (no vision text scale in blind mode).
-  useApplyProfile(profile, { blind: assistantMode === 'blind' })
+  // The saved profile applies to every screen, on every launch. Text size and contrast follow the
+  // "Μεγάλα γράμματα" / "Υψηλή αντίθεση" switches once set; until then the profile (none in blind mode).
+  const attributes = rootAttributes(settings, profile)
+  useApplyProfile(profile, {
+    blind: assistantMode === 'blind',
+    vision: attributes.needVision,
+    largeText: attributes.largeText,
+    highContrast: attributes.highContrast,
+  })
 
   // On launch: blind mode opens the voice assistant, unless the user chose
   // normal mode earlier in this session (not persisted).
@@ -42,11 +50,16 @@ export default function App() {
   // First launch: build the profile once.
   if (!profile) return <OnboardingScreen />
 
-  const readerView = viewOverride ?? defaultReaderView(profile)
+  // The instructions' view: "Εύκολη ανάγνωση", then "Υψηλή αντίθεση", otherwise the profile's suggestion.
+  const readerView: ReaderViewId = settings.easyRead
+    ? 'easy-read'
+    : settings.highContrast
+      ? 'enhanced-visibility'
+      : defaultReaderView(profile)
 
   return (
     <>
-      <Screen route={route} profile={profile} readerView={readerView} viewOverride={viewOverride} onViewChange={setViewOverride} />
+      <Screen route={route} profile={profile} readerView={readerView} />
       {/* Above the screens, so the conversation carries on across navigation. */}
       {bubble && <AssistantBubble hidden={route.id === 'agent'} />}
     </>
@@ -57,14 +70,10 @@ function Screen({
   route,
   profile,
   readerView,
-  viewOverride,
-  onViewChange,
 }: {
   route: Route
   profile: Profile
   readerView: ReaderViewId
-  viewOverride: ReaderViewId | null
-  onViewChange: (view: ReaderViewId | null) => void
 }) {
   if (route.id === 'agent') return <AgentScreen />
   if (route.id === 'add') return <AddMedicineScreen />
@@ -74,6 +83,6 @@ function Screen({
   if (route.id === 'medicine' && route.param) {
     return <MedicineDetailScreen key={route.param} id={route.param} profile={profile} readerView={readerView} />
   }
-  if (route.id === 'profile') return <ProfileScreen profile={profile} viewOverride={viewOverride} onViewChange={onViewChange} />
+  if (route.id === 'profile') return <ProfileScreen profile={profile} />
   return <HomeScreen />
 }
