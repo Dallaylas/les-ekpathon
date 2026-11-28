@@ -119,3 +119,8 @@
   grid-template-columns: 1fr 1.4fr;
   gap: var(--space-3);
 }
+
+/* Gigantic text: the duration's number and unit stack, so neither splits a word. */
+:root[data-text-size='gigantic'] .duration-row {
+  grid-template-columns: minmax(0, 1fr);
+}

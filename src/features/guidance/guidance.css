@@ -111,7 +111,7 @@
 
 .full-leaflet__text {
   font-size: var(--text-base);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .guidance-card__section {
@@ -386,4 +386,41 @@
 .spotify-ctrl-btn,
 .spotify-play-btn {
   box-shadow: var(--shadow-card);
+}
+
+/* ---- Gigantic text: the card's boxes give their room to the words ----
+   Nested paddings (card, safety zone, list indent) and the 2.5rem icon left
+   the safety zone's title 90px wide at 320px, so words split. Same order and
+   grouping; the header wraps, and the lists use the body size (31.5px). */
+:root[data-text-size='gigantic'] .guidance-card {
+  gap: var(--space-4);
+  padding: var(--space-3);
+}
+:root[data-text-size='gigantic'] .safety-zone {
+  padding: var(--space-3);
+  border-left-width: 6px;
+}
+:root[data-text-size='gigantic'] .safety-zone__header {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+:root[data-text-size='gigantic'] .safety-zone__header > :not(.safety-zone__icon) {
+  flex: 1 1 100%;
+}
+:root[data-text-size='gigantic'] .safety-zone__icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+:root[data-text-size='gigantic'] :is(.instructions, .safety-zone__list) {
+  padding-left: var(--space-4);
+  font-size: var(--text-base);
+}
+:root[data-text-size='gigantic'] .safety-zone__title {
+  font-size: var(--text-lg);
+}
+:root[data-text-size='gigantic'] .full-leaflet__body {
+  padding: 0 var(--space-3) var(--space-3);
+}
+:root[data-text-size='gigantic'] .full-leaflet__summary {
+  padding: var(--space-2) var(--space-3);
 }

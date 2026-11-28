@@ -38,7 +38,7 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-lg);
   line-height: var(--leading);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   scroll-margin: var(--space-4);
   box-shadow: var(--shadow-card);
 }
@@ -329,7 +329,7 @@
 }
 .chat-history__title {
   font-weight: var(--weight-bold);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .chat-history__meta {
   color: var(--color-text-muted);

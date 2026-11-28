@@ -6,7 +6,7 @@
   font-size: var(--text-sm);
   letter-spacing: normal;
   word-spacing: var(--word-spacing);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .reader-view h2 {

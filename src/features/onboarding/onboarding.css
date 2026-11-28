@@ -150,7 +150,7 @@
   color: var(--color-text);
   border-radius: var(--radius-md);
   font-size: var(--text-lg);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .mic-indicator__reason {
@@ -198,7 +198,7 @@
   font-size: 0.7rem;
   line-height: 1.4;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ---- Screen 1: "Φωνητική βοήθεια" ---- */

@@ -1,7 +1,7 @@
 .leaflet-reader {
   color: var(--color-text);
   font: 1.25rem/1.7 var(--font-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: auto;
 }
 
@@ -308,6 +308,50 @@
   padding: 1rem 1.25rem 1.25rem;
   border-top: 1px solid var(--color-border);
   font-size: 1rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   white-space: pre-wrap;
+}
+
+/* ---- Gigantic text: the card's spacing shrinks so the words fit ----
+   These paddings are fixed rem, so at 175% they grew with the text; here they
+   come down to about their normal width on screen. Order and grouping stay. */
+:root[data-text-size='gigantic'] .leaflet-reader__header,
+:root[data-text-size='gigantic'] .leaflet-reader__hero {
+  gap: var(--space-2);
+}
+:root[data-text-size='gigantic'] .leaflet-reader__layout {
+  padding-inline: var(--space-3);
+}
+:root[data-text-size='gigantic'] .reader-toggle--chapter > summary,
+:root[data-text-size='gigantic'] .reader-toggle--unit > summary,
+:root[data-text-size='gigantic'] .reader-source > summary {
+  padding: var(--space-3) var(--space-3);
+  gap: var(--space-2);
+}
+:root[data-text-size='gigantic'] .reader-chapter__body,
+:root[data-text-size='gigantic'] .reader-unit__body,
+:root[data-text-size='gigantic'] .reader-source__text {
+  padding: 0 var(--space-3) var(--space-3);
+}
+:root[data-text-size='gigantic'] .reader-regimen,
+:root[data-text-size='gigantic'] .reader-action,
+:root[data-text-size='gigantic'] .reader-action--urgent {
+  padding: var(--space-3);
+  gap: var(--space-2);
+}
+:root[data-text-size='gigantic'] .reader-row {
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+:root[data-text-size='gigantic'] .reader-row__icon {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+:root[data-text-size='gigantic'] .reader-row__icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+:root[data-text-size='gigantic'] .reader-frequency {
+  margin-top: var(--space-4);
 }

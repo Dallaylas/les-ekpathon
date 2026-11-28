@@ -138,6 +138,13 @@
   outline-offset: 2px;
 }
 
+/* Gigantic text: the Profile button keeps a 48px target but no extra room. */
+:root[data-text-size='gigantic'] .home-profile {
+  min-width: max(48px, 2.25rem);
+  min-height: max(48px, 2.25rem);
+  padding: 0;
+}
+
 /* Large text sizes: slightly smaller tab labels, so the three tabs keep fitting. */
 :root[data-text-size='large'] .tab-bar,
 :root[data-text-size='gigantic'] .tab-bar {

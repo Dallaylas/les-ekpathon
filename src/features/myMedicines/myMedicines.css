@@ -76,7 +76,7 @@
   margin-top: 2px;
 }
 .my-med__badge {
-  padding: 6px 12px;
+  padding: 0.2em 0.6em;
   background: #ebf6e2;
   color: #1b5e20;
   border-radius: 999px;
@@ -87,6 +87,19 @@
 .my-med__chevron {
   flex: none;
   color: #1b5e20;
+}
+
+/* Gigantic text: the decorative icon stays at 48px, so the name keeps the room. */
+:root[data-text-size='gigantic'] .my-med__icon {
+  width: 48px;
+  height: 48px;
+}
+:root[data-text-size='gigantic'] .my-med {
+  min-height: var(--target-min);
+  gap: var(--space-1);
+}
+:root[data-text-size='gigantic'] .my-meds {
+  padding-inline: var(--space-3);
 }
 
 /* ---- Empty state: centred, clear of the bottom bar ---- */

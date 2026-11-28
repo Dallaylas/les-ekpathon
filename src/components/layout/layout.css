@@ -99,7 +99,7 @@
   flex: 1;
   min-width: 0;
   font-size: var(--text-lg);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .top-bar__title:focus {
   outline: none;
@@ -199,4 +199,23 @@
   position: relative;
   display: flex;
   margin-left: auto;
+}
+
+/* Gigantic text: a short header, so the first medicine shows without
+   scrolling on a 390px phone. Less top and bottom padding, no fixed minimum
+   height, and the large title shares its row with the actions (a 10rem basis
+   was 280px here, which pushed the Profile button onto a second row). */
+:root[data-text-size='gigantic'] .wave-header {
+  min-height: 0;
+  padding: calc(var(--space-1) + var(--safe-top)) var(--space-3) var(--space-3);
+  gap: var(--space-1);
+}
+:root[data-text-size='gigantic'] .wave-header--large .wave-header__title {
+  flex: 1 1 0;
+  /* Already 175%: one line on a 390px phone. */
+  font-size: 1em;
+}
+:root[data-text-size='gigantic'] .top-bar {
+  min-height: 0;
+  padding: calc(var(--space-1) + var(--safe-top)) var(--space-2) var(--space-1);
 }

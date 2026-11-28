@@ -85,6 +85,18 @@
 }
 :root[data-text-size='gigantic'] {
   font-size: 175%;
+  /* Spacing scales down as the text grows: still rem, but about 0.6 of the
+     normal steps, so gaps and paddings stay close to their normal width on
+     screen and the room goes to the words. */
+  --space-1: 0.15rem;
+  --space-2: 0.3rem;
+  --space-3: 0.45rem;
+  --space-4: 0.6rem;
+  --space-5: 0.85rem;
+  --space-6: 1.15rem;
+  --space-7: 1.7rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.6rem;
 }
 /* Level 3, or the "Υψηλή αντίθεση" switch: stronger colours and borders. */
 :root[data-need-vision='3'],

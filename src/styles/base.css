@@ -89,9 +89,14 @@ a {
   }
 }
 
-/* Large and gigantic text: a long word breaks onto the next line rather than
-   pushing its box off the screen (flex and grid items can then shrink). */
+/* Large and gigantic text: lines wrap between words, never inside one. Only a
+   single word wider than the whole screen breaks, rather than going off it.
+   (Not "anywhere": that lets flex and grid items shrink to one letter wide, so
+   "Δοσολογία" ended up on three lines.) Rows that hold a label and a value
+   wrap instead (flex-wrap), so each keeps its words whole. */
 :root[data-text-size='large'] body,
 :root[data-text-size='gigantic'] body {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
 }

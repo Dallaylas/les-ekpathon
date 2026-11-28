@@ -20,6 +20,16 @@
   font-weight: var(--weight-bold);
   transform: translateX(-50%);
   cursor: pointer;
+  /* Fixed at left: 50%, the browser would give it only half the screen and
+     "Δοσολογία" broke over three lines: size it to its words instead. */
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  white-space: nowrap;
+}
+:root[data-text-size='gigantic'] .dosage-handle {
+  min-height: var(--target-min);
+  padding: 0 var(--space-4);
+  font-size: var(--text-base);
 }
 .dosage-handle:focus-visible {
   outline: 3px solid #2e7d32;
@@ -345,4 +355,27 @@
 }
 .reminder__time .dose-time__input {
   flex: 0 1 10rem;
+}
+
+/* ---- Gigantic text: rows wrap on whole words ----
+   A label and its value share a row only while both fit; otherwise the
+   value moves under the label. Two-column choices become one column. */
+.dosage-list__row,
+.dosage-sheet__head {
+  flex-wrap: wrap;
+}
+.dosage-list__row dd {
+  margin-left: auto;
+}
+:root[data-text-size='gigantic'] .dose-chips--two {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-text-size='gigantic'] .dose-chip,
+:root[data-text-size='gigantic'] .dose-time__input,
+:root[data-text-size='gigantic'] .dose-select,
+:root[data-text-size='gigantic'] .dose-add-time {
+  min-height: var(--target-min);
+}
+:root[data-text-size='gigantic'] .dosage-sheet {
+  padding: var(--space-2) var(--space-3) calc(var(--space-3) + var(--safe-bottom));
 }
