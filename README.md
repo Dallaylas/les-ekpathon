@@ -64,7 +64,21 @@ The source splits leaflets into sections automatically and often attaches text t
 
 ### How the profile is applied
 
-`useApplyProfile` sets `data-text-scale` on `<html>` from the vision level (2 → 112.5%, 3 → 125%). Every size is in `rem`, so the whole app scales. Comprehension, attention or memory needs make the simple card the default (unless App settings say otherwise).
+`useApplyProfile` sets `data-need-<need>="1|2|3"` on `<html>` for each need in the profile, and `styles/tokens.css` adapts the whole app to them:
+
+| Need | Effect |
+|---|---|
+| Όραση (vision) | Root font size 112.5% / 125% / 137.5%. Every size (text, spacing, buttons, icons, bars) is in `rem`, so everything scales, not only text. Level 3 also raises contrast and thickens borders |
+| Λεπτή κινητικότητα (dexterity) | Touch targets 52 / 56 / 64 px (at 100%) and more space between neighbouring controls (`--target-min`, `--tap-gap`) |
+| Κατανόηση (comprehension) | Levels 2–3: more line height and word spacing. Simple card by default |
+| Προσοχή (attention) | No transitions, animations, smooth scrolling or shadows (`lib/motion.ts` for JS). Simple card by default |
+| Μνήμη (memory) | Simple card by default |
+
+The simple-card default can be overridden in App settings. At vision 3 the "Τα φάρμακά μου" tab shows "Φάρμακα" so it fits; screen readers still hear the full label. New styles should use `rem` and the `--target-min` / `--tap-gap` tokens so they follow the profile.
+
+## Colours
+
+Light green. Filled elements (primary buttons, selected chips, the ⊕) use `--color-fill` `#9ccc65` with dark text `--color-on-fill` (9:1); white on light green would fail contrast. Text, icons, links and control borders on white use the darker `--color-primary` `#2e7d32` (5.1:1). Selected chips also show a ✓, so selection doesn't rely on colour.
 
 ## Structure
 
@@ -111,7 +125,7 @@ Atkinson Hyperlegible has **no Greek glyphs** (Google Fonts serves only its Lati
 
 ## Accessibility baseline
 
-- 18px base text (scaled up by the profile), 48px minimum touch targets, AA-contrast colours
+- 18px base text and 48px minimum touch targets at 100%, both scaled up by the profile; AA-contrast colours
 - Swiping is never the only way: the bottom bar switches pages, and the active tab is marked with `aria-current="page"`
 - The ⊕ button has the label "Προσθήκη φαρμάκου" and a visible "Προσθήκη" under it
 - The camera is never the only way to add a medicine: search by name, typed barcode digits, photo

@@ -1,13 +1,13 @@
 .preset-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--tap-gap);
 }
 
 .need-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: max(var(--space-3), var(--tap-gap));
   list-style: none;
 }
 
@@ -36,9 +36,10 @@
 }
 
 .need-item__check input {
-  width: 28px;
-  height: 28px;
-  margin: 2px 0 0;
+  /* Grows with the profile's touch target. */
+  width: calc(var(--target-min) * 0.58);
+  height: calc(var(--target-min) * 0.58);
+  margin: 0.125rem 0 0;
   flex: none;
   accent-color: var(--color-primary);
   cursor: pointer;

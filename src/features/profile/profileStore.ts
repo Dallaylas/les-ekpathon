@@ -32,18 +32,27 @@ export const saveProfile = (profile: Profile) => profileStore.set(profile)
 /** The saved profile, or null before first-launch setup. */
 export const useProfile = () => profileStore.use()
 
+/** "vision" → "needVision", shown on <html> as data-need-vision. */
+const datasetKey = (id: NeedId) => `need${id[0].toUpperCase()}${id.slice(1)}`
+
 /**
- * Applies the saved profile to the whole app. Vision sets the text scale
- * (every size is in rem). Comprehension, attention and memory pick the
- * card's default view (see useCardMode).
+ * Applies the saved profile to the whole app: sets data-need-<need>="1|2|3"
+ * on <html> for each need, and styles/tokens.css adapts to them (vision:
+ * size of everything and contrast; dexterity: touch targets; comprehension:
+ * line and word spacing; attention: no motion). Comprehension, attention and
+ * memory also make the simple card the default (settingsStore).
  */
 export function useApplyProfile(profile: Profile | null) {
-  const vision = profile?.needs.vision
+  // A string key so the effect runs only when a level actually changes.
+  const levels = NEED_OPTIONS.map((need) => profile?.needs[need.id] ?? 0).join('')
   useEffect(() => {
     const root = document.documentElement
-    if (vision) root.dataset.textScale = String(vision)
-    else delete root.dataset.textScale
-  }, [vision])
+    NEED_OPTIONS.forEach((need, i) => {
+      const level = levels[i]
+      if (level !== '0') root.dataset[datasetKey(need.id)] = level
+      else delete root.dataset[datasetKey(need.id)]
+    })
+  }, [levels])
 }
 
 export function profilesEqual(a: Profile, b: Profile): boolean {

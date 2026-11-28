@@ -61,7 +61,7 @@
   align-items: center;
   gap: var(--space-3);
   flex: none;
-  min-height: 64px;
+  min-height: 4rem;
   padding: calc(var(--space-2) + var(--safe-top)) var(--space-3) var(--space-2);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);

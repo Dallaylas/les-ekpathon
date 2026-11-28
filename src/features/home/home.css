@@ -40,7 +40,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: 68px;
+  min-height: max(4.25rem, var(--target-min));
   padding: var(--space-2) var(--space-1);
   background: transparent;
   border: 0;
@@ -51,6 +51,22 @@
   line-height: var(--leading-tight);
   text-align: center;
   cursor: pointer;
+}
+
+/* Largest text: the short label shows; the full one stays for screen readers. */
+.tab-bar__label--short {
+  display: none;
+}
+:root[data-need-vision='3'] .tab-bar__label--short {
+  display: inline;
+}
+:root[data-need-vision='3'] .tab-bar__label--full {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .tab-bar__tab[aria-current='page'] {
@@ -64,7 +80,8 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 0 var(--space-3) var(--space-2);
+  /* Narrow sides leave the tab labels room at large text sizes. */
+  padding: 0 var(--space-1) var(--space-2);
   background: transparent;
   border: 0;
   color: var(--color-primary);
@@ -77,18 +94,19 @@
 .tab-bar__add-circle {
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 68px;
-  margin-top: -26px;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  /* Never smaller than the profile's touch target. */
+  width: max(4.25rem, var(--target-min));
+  height: max(4.25rem, var(--target-min));
+  margin-top: -1.625rem;
+  background: var(--color-fill);
+  color: var(--color-on-fill);
   border: 4px solid var(--color-surface);
   border-radius: 50%;
-  box-shadow: 0 4px 14px rgb(11 92 173 / 0.35);
+  box-shadow: 0 0 0 var(--border-width) var(--color-primary), 0 4px 14px rgb(46 125 50 / 0.35);
   transition: background-color 120ms ease, transform 120ms ease;
 }
 .tab-bar__add:hover .tab-bar__add-circle {
-  background: var(--color-primary-hover);
+  background: var(--color-fill-hover);
 }
 .tab-bar__add:active .tab-bar__add-circle {
   transform: scale(0.95);

@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 
+.env
+
 # Full drugbase-gr checkout (~1 GB). Only the subset built by
 # scripts/build-medicines.mjs (public/data/medicines/) is committed.
 drugbase-gr/

@@ -148,6 +148,19 @@
   color: var(--color-text-muted);
 }
 
+/* Large text on a phone leaves too little room beside the time: stack it. */
+.schedule {
+  container-type: inline-size;
+}
+@container (max-width: 18rem) {
+  .schedule__row {
+    grid-template-columns: 1fr;
+  }
+  .schedule__slot {
+    grid-row: auto;
+  }
+}
+
 /* ---- Instructions ---- */
 .instructions {
   display: flex;
@@ -177,8 +190,8 @@
 }
 
 .safety-zone__icon {
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   flex: none;
 }
 

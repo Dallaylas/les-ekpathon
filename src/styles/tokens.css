@@ -1,43 +1,54 @@
-/* Design tokens. Colours are chosen for WCAG AA contrast on their surfaces. */
+/*
+ * Design tokens. Colours are chosen for WCAG AA contrast on their surfaces.
+ *
+ * Every size is in rem, so the profile's vision level (root font size, below)
+ * scales the whole app, not only the text. Borders, focus rings and shadows
+ * stay in px.
+ */
 :root {
   /* Typography */
   --font-body: 'Atkinson Hyperlegible', 'Noto Sans', system-ui, 'Segoe UI', Arial, sans-serif;
-  --text-sm: 1rem;       /* 16px: smallest size used */
-  --text-base: 1.125rem; /* 18px: body */
+  --text-sm: 1rem;       /* 16px at 100%: smallest size used */
+  --text-base: 1.125rem; /* 18px at 100%: body */
   --text-lg: 1.375rem;
   --text-xl: 1.75rem;
   --text-2xl: 2.125rem;
   --leading: 1.6;
   --leading-tight: 1.25;
+  --word-spacing: normal;
   --weight-regular: 400;
   --weight-bold: 700;
 
-  /* Colour */
-  --color-bg: #f5f5f2;
+  /* Colour: light green.
+     Fills (buttons, selected chips, the + button) are light green with dark
+     text; white text on light green would fail contrast. Text, icons, links
+     and control borders on white use the darker --color-primary (5.1:1). */
+  --color-bg: #f4f6f1;
   --color-surface: #ffffff;
-  --color-surface-muted: #ecece8;
+  --color-surface-muted: #ebeee7;
   --color-text: #1a1a1a;
   --color-text-muted: #4a4a4a;
-  --color-border: #c9c9c4;
-  --color-border-strong: #6e6e6a; /* 3:1+ for form controls */
-  --color-primary: #0b5cad;
-  --color-primary-hover: #084a8c;
-  --color-primary-soft: #e3eefa;
-  --color-on-primary: #ffffff;
+  --color-border: #c6cbc0;
+  --color-border-strong: #6b7066; /* 3:1+ for form controls */
+  --color-fill: #9ccc65;          /* light green: filled buttons and selections */
+  --color-fill-hover: #8bc34a;
+  --color-on-fill: #14280f;       /* text on --color-fill: 9:1 */
+  --color-primary: #2e7d32;       /* green for text, icons, links, borders on white */
+  --color-primary-soft: #eef7e6;  /* light green tint for backgrounds */
   --color-focus: #f2b300;
-  --color-desk: #d9dcd6; /* page behind the phone frame on wide screens */
+  --color-desk: #d6dbd1; /* page behind the phone frame on wide screens */
   --color-camera: #0d0d0d;
   --color-on-camera: #ffffff;
 
-  --color-success: #1e7a3c;
-  --color-success-soft: #e5f4ea;
+  --color-success: #1b5e20;
+  --color-success-soft: #e3f2dc;
 
   /* Red Safety Zone */
   --color-danger: #b3001b;
   --color-danger-soft: #fdecee;
   --color-on-danger: #ffffff;
 
-  /* Spacing (4px scale) */
+  /* Spacing (4px scale at 100%) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -47,21 +58,71 @@
   --space-7: 3rem;
 
   /* Shape and size */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
   --border-width: 2px;
-  --target-min: 48px; /* minimum touch target */
+  --target-min: 3rem;  /* minimum touch target (48px at 100%) */
+  --tap-gap: var(--space-2); /* space between neighbouring controls */
   --phone-width: 30rem; /* widest the app grows; wider screens show a phone frame */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.06);
 }
 
-/* Text scale from the saved profile's vision level (set on <html> by useApplyProfile). */
-:root[data-text-scale='2'] {
+/* ------------------------------------------------------------------------
+ * The saved profile, applied to the whole app. useApplyProfile sets
+ * data-need-<need>="1|2|3" on <html> for each need in the profile.
+ * ------------------------------------------------------------------------ */
+
+/* Vision: everything larger (all sizes are rem). Level 3 also raises contrast. */
+:root[data-need-vision='1'] {
   font-size: 112.5%;
 }
-:root[data-text-scale='3'] {
+:root[data-need-vision='2'] {
   font-size: 125%;
+}
+:root[data-need-vision='3'] {
+  font-size: 137.5%;
+  --color-text-muted: #262626;
+  --color-border: #7d8378;
+  --color-border-strong: #3d4139;
+  --color-primary: #1b5e20;
+  --border-width: 3px;
+}
+
+/* Fine motor skills: bigger touch targets, more space between them. */
+:root[data-need-dexterity='1'] {
+  --target-min: 3.25rem;
+  --tap-gap: var(--space-3);
+}
+:root[data-need-dexterity='2'] {
+  --target-min: 3.5rem;
+  --tap-gap: var(--space-3);
+}
+:root[data-need-dexterity='3'] {
+  --target-min: 4rem;
+  --tap-gap: var(--space-4);
+}
+
+/* Reading and comprehension: more room between lines and words. */
+:root[data-need-comprehension='2'] {
+  --leading: 1.75;
+  --word-spacing: 0.08em;
+}
+:root[data-need-comprehension='3'] {
+  --leading: 1.85;
+  --word-spacing: 0.12em;
+}
+
+/* Attention: a calmer screen, no motion and no shadows. */
+:root[data-need-attention] {
+  --shadow-card: none;
+}
+:root[data-need-attention] *,
+:root[data-need-attention] *::before,
+:root[data-need-attention] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
 }

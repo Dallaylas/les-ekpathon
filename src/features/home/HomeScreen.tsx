@@ -3,13 +3,27 @@ import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
 import { Icon, type IconName } from '../../components/ui/Icon'
 import { navigate } from '../../routing/useRoute'
+import { reducedMotion } from '../../lib/motion'
 import type { HomePageId, Profile } from '../../types'
 import { MyMedicinesPage } from '../myMedicines/MyMedicinesPage'
 import { ProfilePage } from '../profile/ProfilePage'
 import './home.css'
 
-const PAGES: readonly { id: HomePageId; label: string; title: string; icon: IconName }[] = [
-  { id: 'medicines', label: 'Τα φάρμακά μου', title: 'Τα φάρμακά μου', icon: 'pill' },
+const PAGES: readonly {
+  id: HomePageId
+  label: string
+  /** Shown instead of label at the largest text size, where label won't fit. */
+  shortLabel?: string
+  title: string
+  icon: IconName
+}[] = [
+  {
+    id: 'medicines',
+    label: 'Τα φάρμακά μου',
+    shortLabel: 'Φάρμακα',
+    title: 'Τα φάρμακά μου',
+    icon: 'pill',
+  },
   { id: 'profile', label: 'Προφίλ', title: 'Προφίλ και ρυθμίσεις', icon: 'user' },
 ]
 
@@ -38,8 +52,7 @@ export function HomeScreen({ profile, page }: HomeScreenProps) {
     const pager = pagerRef.current
     if (!pager) return
     const left = index * pager.clientWidth
-    const instant =
-      firstRun.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const instant = firstRun.current || reducedMotion()
     firstRun.current = false
     if (Math.abs(pager.scrollLeft - left) > 1) {
       pager.scrollTo({ left, behavior: instant ? 'instant' : 'smooth' })
@@ -79,7 +92,12 @@ export function HomeScreen({ profile, page }: HomeScreenProps) {
       onClick={() => goTo(p.id)}
     >
       <Icon name={p.icon} size={26} />
-      {p.label}
+      <span className={p.shortLabel ? 'tab-bar__label--full' : undefined}>{p.label}</span>
+      {p.shortLabel && (
+        <span className="tab-bar__label--short" aria-hidden="true">
+          {p.shortLabel}
+        </span>
+      )}
     </button>
   )
 

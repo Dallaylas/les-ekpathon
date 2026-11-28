@@ -29,9 +29,27 @@ export function ProfilePage({ profile }: { profile: Profile }) {
     <div className="screen">
       <h2>Προφίλ λειτουργικότητας (ICF)</h2>
       <p className="screen__intro">
-        Η εφαρμογή προσαρμόζεται σε αυτό κάθε φορά που την ανοίγετε: μέγεθος κειμένου και προβολή
-        της κάρτας οδηγιών.
+        Η εφαρμογή προσαρμόζεται σε αυτό κάθε φορά που την ανοίγετε:
       </p>
+      <ul className="adapt-list">
+        <li>
+          <strong>Όραση:</strong> όλα μεγαλύτερα (κείμενο, κουμπιά, εικονίδια) και, στο 3, πιο
+          έντονη αντίθεση.
+        </li>
+        <li>
+          <strong>Λεπτή κινητικότητα:</strong> μεγαλύτερα κουμπιά με περισσότερο κενό ανάμεσα.
+        </li>
+        <li>
+          <strong>Κατανόηση κειμένου:</strong> περισσότερο κενό ανάμεσα σε γραμμές και λέξεις, και
+          απλή κάρτα.
+        </li>
+        <li>
+          <strong>Προσοχή:</strong> ήρεμη οθόνη χωρίς κινήσεις, και απλή κάρτα.
+        </li>
+        <li>
+          <strong>Μνήμη:</strong> απλή κάρτα.
+        </li>
+      </ul>
       <ProfileEditor profile={draft} onChange={edit} />
 
       <div className="profile-save">

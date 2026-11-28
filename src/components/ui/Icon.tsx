@@ -48,13 +48,18 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS
 
-/** Decorative line icon; label the control that contains it instead. */
+/**
+ * Decorative line icon; label the control that contains it instead.
+ * `size` is in px at 100% text size; it's applied in rem, so icons grow
+ * with the profile's vision level like everything else.
+ */
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
+  const rem = `${size / 16}rem`
   return (
     <svg
       className="icon"
-      width={size}
-      height={size}
+      width={rem}
+      height={rem}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

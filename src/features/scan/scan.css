@@ -101,7 +101,7 @@
 
 .scan__manual-row {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--tap-gap);
 }
 
 .scan__manual-input {
@@ -113,7 +113,7 @@
 .scan__alts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  gap: var(--tap-gap);
 }
 
 .scan__alt {
