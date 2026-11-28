@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import {
   CENTER_SIZE_PX,
   CORNER_INSET_PX,
+  CORNER_SCALE,
   CORNER_SIZE_PX,
   HINT_DELAY_MS,
   SHRINK_FALLBACK_MS,
@@ -15,7 +16,7 @@ import {
 } from '../src/features/onboarding/onboardingOrb.ts'
 import { installFirstTouch, type SpeakHandlers } from '../src/features/onboarding/firstTouch.ts'
 import { VOICE_QUESTION_SPOKEN, VOICE_SCREEN, VOICE_SPOKEN } from '../src/features/onboarding/onboardingFlow.ts'
-import { CONFIG, introProgress, withIntro } from '../src/components/visual/essence.ts'
+import { CONFIG, introProgress, orbRadius, withIntro } from '../src/components/visual/essence.ts'
 
 // The essence orb on first launch: spawn, greeting on the first tap, the corner, removal.
 
@@ -176,10 +177,17 @@ test('the move: about 6rem (96px), ease-out over about 1.2 s, to the top-right b
   assert.match(orb, /pointer-events: none/)
   for (const property of ['top', 'right', 'translate', 'scale']) assert.match(orb, new RegExp(`${property} 1\\.2s ease-out`))
   const corner = rule('.essence-orb.onboarding-orb--corner')
-  assert.match(corner, new RegExp(`top: calc\\(var\\(--safe-top\\) \\+ ${CORNER_INSET_PX}px\\)`))
-  assert.match(corner, new RegExp(`right: ${CORNER_INSET_PX}px`))
-  assert.match(corner, /scale: calc\(1 \/ 3\)/)
-  assert.equal(CENTER_SIZE_PX / 3, CORNER_SIZE_PX)
+  // The box centre sits in the middle of a 96px square, 4px from the top (below the safe area) and right edges.
+  const centre = CORNER_INSET_PX + CORNER_SIZE_PX / 2
+  const half = CENTER_SIZE_PX / 2
+  assert.match(corner, new RegExp(`top: calc\\(var\\(--safe-top\\) \\+ ${centre}px - ${half}px\\)`))
+  assert.match(corner, new RegExp(`right: calc\\(${centre}px - ${half}px\\)`))
+  assert.match(corner, new RegExp(`scale: ${CORNER_SCALE};`))
+  assert.match(orb, /transform-origin: center/)
+  // The orb itself, its outer soft layer plus its blur, is then about 96px across.
+  const layer = CONFIG.orb.layers[0]
+  const across = 2 * (orbRadius(CENTER_SIZE_PX, CENTER_SIZE_PX, 'idle') * layer.scale + layer.blur / 2) * CORNER_SCALE
+  assert.ok(Math.abs(across - CORNER_SIZE_PX) <= 12, `about 96px: ${across.toFixed(1)}px`)
   // Pixels only: the text size setting (root font size) does not change the orb.
   assert.ok(!/rem|em\b|var\(--text/.test(orb + corner))
 })
@@ -192,10 +200,12 @@ test('the corner orb takes no taps and, at 320px and at every text size, stays c
   const headerMin = Number(min[1]) + Number(min[2]) + Number(min[3])
   const orbBottom = CORNER_INSET_PX + CORNER_SIZE_PX
   assert.ok(orbBottom <= headerMin, `orb bottom ${orbBottom}px within the header (${headerMin}px, below the safe area)`)
+  // Taller content at the largest text starts at the top instead of being pushed above it.
+  assert.match(css, /\.onboarding-voice \{[^}]*justify-content: safe center;/)
   // Its specificity beats the gigantic-text rule (:root[data-text-size='gigantic'] .wave-header, 0-3-0).
   assert.match(css, /:root \.phone\.phone--backdrop \.wave-header/)
 
-  // At 320px the orb sits at the right edge: x from 220 to 316. The first step's buttons, heading,
+  // At 320px the orb's square sits at the right edge: x from 220 to 316. The first step's buttons, heading,
   // question and caption are in the body, which starts below the header, so none can be under it.
   const left = 320 - CORNER_INSET_PX - CORNER_SIZE_PX
   assert.equal(left, 220)

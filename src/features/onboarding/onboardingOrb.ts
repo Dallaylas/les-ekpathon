@@ -19,10 +19,17 @@ export const HINT_DELAY_MS = 4000
 export const SHRINK_FALLBACK_MS = 4000
 /** The move into the corner (onboarding.css, ease-out). */
 export const SHRINK_MS = 1200
-/** The orb's box in the middle, and in the corner. Pixels, so the text size setting does not change it. */
+/**
+ * The orb's box (288px) is the same in the middle and in the corner, so the
+ * canvas never resizes. Pixels, so the text size setting does not change it.
+ * In the corner it is scaled by CORNER_SCALE: the orb itself (its soft layers,
+ * radius orbRadius(288) ≈ 60px, plus their blur) is then about 96px (6rem)
+ * across, in a 96px square at the top right; only its faint halo spills past.
+ */
 export const CENTER_SIZE_PX = 288
 export const CORNER_SIZE_PX = 96
-/** Gap between the corner orb and the screen's top (below the safe-area inset) and right edges. */
+export const CORNER_SCALE = 0.6
+/** Gap between the corner orb's square and the screen's top (below the safe-area inset) and right edges. */
 export const CORNER_INSET_PX = 4
 
 /** Shown as text when there has been no tap, so a sighted user knows what to do. */
