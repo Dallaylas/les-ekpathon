@@ -370,3 +370,53 @@
   overflow: visible;
   padding: 0;
 }
+
+/* ---- "Σταμάτα" and "Σίγαση": first on the page, large ---- */
+.turn-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--tap-gap);
+}
+
+.turn-button {
+  min-height: max(48px, var(--target-min), 3.5rem);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: var(--border-width) solid var(--color-primary);
+  font-size: var(--text-lg);
+}
+.turn-button:hover {
+  background: var(--color-primary-soft);
+}
+.turn-button[aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-surface);
+  border-color: var(--color-text);
+}
+
+.turn-button--stop {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+  border-color: var(--color-danger);
+}
+.turn-button--stop:hover {
+  background: var(--color-danger);
+  filter: brightness(1.1);
+}
+.turn-button__stop-mark {
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.turn-button--retry {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.turn-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}

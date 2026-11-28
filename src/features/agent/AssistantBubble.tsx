@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
 import { ScanPage } from '../scan/ScanPage'
-import { AssistantLog, ConfirmButtons } from './AssistantParts'
+import { AssistantLog, ConfirmButtons, STOP_LABEL } from './AssistantParts'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
 import './agent.css'
 import './bubble.css'
@@ -21,7 +21,8 @@ import './bubble.css'
 export function AssistantBubble({ hidden }: { hidden: boolean }) {
   const host = useOverlayHost()
   const [open, setOpen] = useState(false)
-  const call = useAssistantCall({ enabled: !hidden, muteSilences: true })
+  // Short replies that point to the screen; the user can see it.
+  const call = useAssistantCall({ enabled: !hidden, style: 'short' })
   const { support, speakerState, phase, caption, status, busy, listening, listenerState, muted } = call
 
   const bubbleRef = useRef<HTMLButtonElement>(null)
@@ -69,7 +70,17 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
 
   // The pill shows the microphone's real state: listening, starting, blocked, or muted.
   const blocked = !muted && listenerState === 'blocked'
-  const stateLabel = muted ? 'Σίγαση' : listening ? 'Ακούω' : blocked ? RETRY_LABEL : PHASE_LABEL.starting
+  const stateLabel = muted
+    ? 'Σίγαση'
+    : listening
+      ? 'Ακούω'
+      : blocked
+        ? RETRY_LABEL
+        : call.turn === 'speaking'
+          ? 'Μιλάω'
+          : call.turn === 'thinking'
+            ? PHASE_LABEL.thinking
+            : PHASE_LABEL.starting
   const muteButton = support.recognition && (
     <button
       type="button"
@@ -100,6 +111,10 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
           </p>
         )}
         <div className="assistant-bubble__row">
+          <button type="button" className="assistant-stop" onClick={call.stopSpeaking}>
+            <span className="assistant-stop__mark" aria-hidden="true" />
+            {STOP_LABEL}
+          </button>
           {muteButton}
           <button
             ref={bubbleRef}

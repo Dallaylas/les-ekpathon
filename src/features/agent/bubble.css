@@ -167,3 +167,30 @@
 :root[data-assistant-bubble] .phone__body--scroll {
   padding-bottom: 7rem;
 }
+
+/* "Σταμάτα" on the bubble: stops speech and gives the turn back. */
+.assistant-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: max(48px, var(--target-min));
+  padding: 0 var(--space-3);
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+  border: var(--border-width) solid var(--color-danger);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+.assistant-stop__mark {
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 2px;
+  background: currentColor;
+}
+.assistant-stop:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}

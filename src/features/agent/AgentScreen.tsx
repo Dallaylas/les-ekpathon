@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
 import { navigate } from '../../routing/useRoute'
-import { AssistantLog, AssistantScan, ConfirmButtons } from './AssistantParts'
+import { AssistantLog, AssistantScan, ConfirmButtons, TurnControls } from './AssistantParts'
 import { ChatHistory } from './ChatHistory'
 import { chooseNormalModeThisSession } from './session'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
@@ -21,7 +21,7 @@ import './agent.css'
 export function AgentScreen() {
   const [showHistory, setShowHistory] = useState(false)
   const [typing, setTyping] = useState(false)
-  const call = useAssistantCall({ enabled: !showHistory, onMicDenied: () => setTyping(true) })
+  const call = useAssistantCall({ enabled: !showHistory, style: 'full', onMicDenied: () => setTyping(true) })
   const { support, speakerState, messages, phase, caption, interim, status, busy, callOn, muted } = call
   const showTyping = typing || !support.recognition
   const [input, setInput] = useState('')
@@ -91,23 +91,6 @@ export function AgentScreen() {
           )}
           {call.confirmQuestion && !busy && <ConfirmButtons onAnswer={(answer) => void call.send(answer)} />}
           <div className="call-controls__row">
-            {support.recognition && (
-              phase === 'blocked' ? (
-                <button type="button" className="call-button call-button--retry" onClick={call.retryMic}>
-                  <span className="call-button__circle">
-                    <Icon name="micOff" size={32} />
-                  </span>
-                  {RETRY_LABEL}
-                </button>
-              ) : (
-                <button type="button" className="call-button" aria-pressed={muted || !callOn} onClick={call.toggleMute}>
-                  <span className="call-button__circle">
-                    <Icon name={muted || !callOn || !call.listening ? 'micOff' : 'mic'} size={32} />
-                  </span>
-                  Σίγαση
-                </button>
-              )
-            )}
             <button type="button" className="call-button" aria-pressed={showTyping} onClick={() => setTyping((t) => !t)}>
               <span className="call-button__circle">
                 <Icon name="keyboard" size={32} />
@@ -120,6 +103,15 @@ export function AgentScreen() {
     >
       <div className="agent">
         <div className="agent__top">
+          {/* First on the screen, so a blind user finds them first. */}
+          <TurnControls
+            onStop={call.stopSpeaking}
+            muted={muted || !callOn}
+            onMute={call.toggleMute}
+            showMute={support.recognition}
+            blocked={phase === 'blocked'}
+            onRetry={call.retryMic}
+          />
           <Button variant="secondary" block onClick={goNormal}>
             Κανονική λειτουργία
           </Button>

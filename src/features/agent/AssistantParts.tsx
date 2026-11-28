@@ -2,6 +2,8 @@ import { forwardRef } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
 import { Button } from '../../components/ui/Button'
+import { Icon } from '../../components/ui/Icon'
+import { RETRY_LABEL } from './callState.ts'
 import { ScanPage } from '../scan/ScanPage'
 import { DISCLAIMER } from './messages'
 import type { ScanOutcome } from './tools'
@@ -53,5 +55,51 @@ export function AssistantScan({ onClose }: { onClose: (outcome: ScanOutcome) => 
         onCameraFailed={() => onClose({ status: 'scan_unavailable' })}
       />
     </MobileShell>
+  )
+}
+
+export const STOP_LABEL = 'Σταμάτα'
+export const MUTE_LABEL = 'Σίγαση'
+
+/**
+ * "Σταμάτα" and "Σίγαση", at the top of the screen so a blind user finds them
+ * first. Σταμάτα stops speech and gives the turn back; Σίγαση closes the
+ * microphone and stops speech, and opens it again on a second press. When the
+ * microphone is blocked, Σίγαση's place shows "Ακούστε ξανά".
+ */
+export function TurnControls({
+  onStop,
+  muted,
+  onMute,
+  showMute,
+  blocked,
+  onRetry,
+}: {
+  onStop: () => void
+  muted: boolean
+  onMute: () => void
+  showMute: boolean
+  blocked: boolean
+  onRetry: () => void
+}) {
+  return (
+    <div className="turn-controls" role="group" aria-label="Ομιλία και μικρόφωνο">
+      <button type="button" className="btn turn-button turn-button--stop" onClick={onStop}>
+        <span className="turn-button__stop-mark" aria-hidden="true" />
+        {STOP_LABEL}
+      </button>
+      {showMute &&
+        (blocked ? (
+          <button type="button" className="btn turn-button turn-button--retry" onClick={onRetry}>
+            <Icon name="micOff" size={26} />
+            {RETRY_LABEL}
+          </button>
+        ) : (
+          <button type="button" className="btn turn-button" aria-pressed={muted} onClick={onMute}>
+            <Icon name={muted ? 'micOff' : 'mic'} size={26} />
+            {MUTE_LABEL}
+          </button>
+        ))}
+    </div>
   )
 }

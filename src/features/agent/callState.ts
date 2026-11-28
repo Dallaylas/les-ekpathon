@@ -13,7 +13,8 @@ export const PHASE_LABEL: Record<CallPhase, string> = {
   listening: 'Σας ακούω',
   hearing: 'Σας ακούω…',
   thinking: 'Σκέφτομαι…',
-  speaking: 'Μιλάω. Μιλήστε για να με διακόψετε.',
+  // No barge-in: the user takes the turn back with "Σταμάτα".
+  speaking: 'Μιλάω. Πατήστε Σταμάτα για να μιλήσετε.',
 }
 
 /** Label of the retry button shown when the listener is blocked. */

@@ -7,14 +7,14 @@ import {
   type CallListener,
   type ListenerState,
 } from '../../lib/speech'
-import { callPhase, micWanted, syncListener } from './callState.ts'
-import { createToolRouter, runAgentTurn, type ChatMessage } from './agent.ts'
+import { trace } from '../../lib/debugTrace'
+import { callPhase, micWanted } from './callState.ts'
+import { createToolRouter, runAgentTurn, type ChatMessage, type Relay } from './agent.ts'
 import { newChatId, saveChat, type ChatEntry } from './chatStore'
 import { createConfirmations } from './confirmation.ts'
-import { ECHO_TAIL_MS, isLikelyEcho } from './echo.ts'
 import { DISCLAIMER, GREETING } from './messages'
-import { callRelay } from './relayClient'
-import { normalizeForCheck } from './safety.ts'
+import { callRelay, type ReplyStyle } from './relayClient'
+import { canSend, createMicGate, turnState, type MicGate } from './turns.ts'
 import { navigate } from '../../routing/useRoute'
 import { settingsStore, updateSettings, type AssistantMode } from '../settings/settingsStore'
 import { createAgentTools, type PendingChange, type ScanOutcome } from './tools'
@@ -29,9 +29,6 @@ export { PHASE_LABEL, RETRY_LABEL, type CallPhase } from './callState.ts'
 
 let nextId = 1
 
-/** Was the assistant speaking just now? Recognition lags, so a short tail counts too. */
-const recentlySpoke = () => performance.now() - speaker.lastSpokeAt < ECHO_TAIL_MS
-
 function speakUnlessSilenced(silenced: { current: boolean }, text: string) {
   if (!silenced.current) speaker.speak(text)
 }
@@ -39,20 +36,22 @@ function speakUnlessSilenced(silenced: { current: boolean }, text: string) {
 interface Options {
   /** False while something else covers the conversation (history list, another screen): the microphone closes. */
   enabled?: boolean
-  /** Muting also silences the assistant: nothing is spoken until unmuted (the low-vision bubble). */
-  muteSilences?: boolean
+  /** Reply style sent to the relay: "full" (blind page) or "short" (low-vision bubble). */
+  style?: ReplyStyle
   /** The microphone permission was refused (the screen can offer typing). */
   onMicDenied?: () => void
 }
 
 /**
- * One voice-assistant conversation, working like a phone call: the
- * microphone stays open, a question is sent when the user pauses, and the
- * user can talk over a reply to stop it. Shared by the full-page assistant
- * (#agent, blind mode) and the low-vision bubble; the agent loop, tools,
- * safety checks and spoken confirmations are the same for both.
+ * One voice-assistant conversation, turn by turn: the microphone is open only
+ * on the user's turn (turns.ts), a question is sent when the user pauses,
+ * and the assistant then thinks and speaks with the microphone closed.
+ * Speech stops only with "Σταμάτα" or "Σίγαση" (no barge-in). Shared by the
+ * full-page assistant (#agent, blind mode, full replies) and the low-vision
+ * bubble (short replies); the agent loop, tools, safety checks and spoken
+ * confirmations are the same for both.
  */
-export function useAssistantCall({ enabled = true, muteSilences = false, onMicDenied }: Options = {}) {
+export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }: Options = {}) {
   const support = useMemo(() => speechSupport(), [])
   const speakerState = useSpeakerState()
   const [chat] = useState(() => ({ id: newChatId(), startedAt: new Date().toISOString() }))
@@ -68,11 +67,11 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
 
   const [callOn, setCallOn] = useState(support.recognition)
   const [muted, setMuted] = useState(false)
-  /** True while muting also silences speech (the bubble). Read by callbacks, not during render. */
+  /** Muted: nothing is spoken until unmuted (the text still appears). Read by callbacks, not during render. */
   const silencedRef = useRef(false)
   useLayoutEffect(() => {
-    silencedRef.current = muteSilences && muted
-  }, [muteSilences, muted])
+    silencedRef.current = muted
+  }, [muted])
   const [interim, setInterim] = useState('')
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -135,6 +134,8 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
 
   // --- A turn. A new question cancels the one still being answered. ---
   const turnRef = useRef<{ controller: AbortController; questionId: number } | null>(null)
+  /** The relay, with this conversation's reply style (the only extra field sent). */
+  const relay = useMemo<Relay>(() => (messages, signal) => callRelay(messages, signal, style), [style])
 
   async function send(text: string) {
     const question = text.trim()
@@ -162,7 +163,7 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
     setBusy(true)
     setStatus('')
 
-    const result = await runAgentTurn({ history, userText: question, relay: callRelay, router, signal: controller.signal })
+    const result = await runAgentTurn({ history, userText: question, relay, router, signal: controller.signal })
     if (result.kind === 'cancelled' || turnRef.current?.controller !== controller) return
     turnRef.current = null
     // Emergency and dose turns never reach the model: keep them out of later requests too.
@@ -182,7 +183,7 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
       }
     }
     addMessage({ role: 'assistant', text: reply, local: prechecked })
-    // Muting the bubble silences replies too; the text still appears.
+    // Muted: the text appears, nothing is spoken.
     if (!silent) speakUnlessSilenced(silencedRef, reply)
     setBusy(false)
   }
@@ -190,25 +191,28 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
   // Stop the current turn if the conversation closes mid-answer.
   useEffect(() => () => turnRef.current?.controller.abort(), [])
 
-  // --- The call: microphone open while the call is on, not muted, and nothing covers it ---
-  // Whether the utterance being heard began while the assistant was (just) speaking.
-  // Decided at its first words: by the time it ends, the speech may long be over.
-  const heardDuringSpeech = useRef<boolean | null>(null)
-  const isEcho = (text: string) => {
-    heardDuringSpeech.current ??= recentlySpoke()
-    return !normalizeForCheck(text) || (heardDuringSpeech.current && isLikelyEcho(text, speaker.lastText))
-  }
+  // --- Turns: whose turn it is decides whether the microphone is open ---
+  const turn = turnState({
+    callOn,
+    muted,
+    covered: scan !== null || !enabled,
+    busy,
+    speaking: speakerState.speaking,
+  })
+  /** The current turn, for speech callbacks. */
+  const turnNowRef = useRef(turn)
+  useLayoutEffect(() => {
+    turnNowRef.current = turn
+  }, [turn])
 
   const onInterim = useEffectEvent((text: string) => {
-    if (isEcho(text)) return
-    // The user is talking: stop speaking at once (the question is sent after the pause).
-    if (speaker.state.speaking) speaker.stop()
-    setInterim(text)
+    // No barge-in: what is heard never stops the assistant's speech.
+    if (canSend(turnNowRef.current)) setInterim(text)
   })
   const onUtterance = useEffectEvent((text: string) => {
-    const echo = isEcho(text)
-    heardDuringSpeech.current = null
-    if (echo) {
+    // Only the user's turn counts: words heard while thinking or speaking are dropped.
+    if (!canSend(turnNowRef.current) || speaker.state.speaking || !text.trim()) {
+      trace.record('turn: utterance dropped', { turn: turnNowRef.current, text })
       setInterim('')
       return
     }
@@ -224,8 +228,10 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
   const [blockedReason, setBlockedReason] = useState<string | null>(null)
 
   const listenerRef = useRef<CallListener | null>(null)
+  /** Opens the microphone only on the user's turn (turns.ts). */
+  const gateRef = useRef<MicGate | null>(null)
   useEffect(() => {
-    listenerRef.current = createCallListener({
+    const listener = createCallListener({
       onInterim: (text) => onInterim(text),
       onUtterance: (text) => onUtterance(text),
       onError: (code) => onListenError(code),
@@ -234,18 +240,30 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
         setBlockedReason(reason)
       },
     })
-    return () => listenerRef.current?.stop()
+    listenerRef.current = listener
+    // The microphone opens only on the user's turn, a short pause after speech ends,
+    // and closes at once when the assistant thinks or speaks.
+    const gate = createMicGate({
+      start: () => listener?.start(),
+      stop: () => listener?.stop(),
+      trace: trace.enabled ? trace.record : undefined,
+    })
+    gateRef.current = gate
+    gate.update(turnNowRef.current)
+    return () => {
+      gate.dispose()
+      listener?.stop()
+    }
   }, [])
+  useEffect(() => {
+    gateRef.current?.update(turn)
+  }, [turn])
 
-  // Open only while the user wants the call and nothing covers it; closing the scan or
-  // the history list opens it again.
-  const mic = micWanted({ callOn, muted, scanOpen: scan !== null, enabled })
-  const micOpen = mic.open
-  const closedBy = mic.reasons.join(', ')
+  // Dev only: why the screen keeps the microphone closed.
+  const closedBy = micWanted({ callOn, muted, scanOpen: scan !== null, enabled }).reasons.join(', ')
   useEffect(() => {
     if (import.meta.env?.DEV && closedBy) console.debug(`[mic] stopped by the screen: ${closedBy}`)
-    syncListener(listenerRef.current, micOpen)
-  }, [micOpen, closedBy])
+  }, [closedBy])
 
   /** "Ακούστε ξανά": start again after a block (e.g. permission granted in the browser settings). */
   function retryMic() {
@@ -290,7 +308,23 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
     setBusy(false)
   }
 
-  /** Mutes or unmutes; restarts the call if the microphone was off. Muting can also silence speech. */
+  /**
+   * "Σταμάτα": stops speech at once, drops the rest of the reply (and a reply
+   * still being prepared), and gives the turn back to the user.
+   */
+  function stopSpeaking() {
+    speaker.stop()
+    const current = turnRef.current
+    if (current) {
+      current.controller.abort()
+      turnRef.current = null
+      setMessages((list) => list.map((m) => (m.id === current.questionId ? { ...m, local: true, interrupted: true } : m)))
+    }
+    setBusy(false)
+    setInterim('')
+  }
+
+  /** "Σίγαση": closes the microphone and stops speech; pressed again, opens it. Restarts the call if it was off. */
   function toggleMute() {
     if (!callOn) {
       startCall()
@@ -304,7 +338,7 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
     setMuted(next)
     if (next) {
       setInterim('')
-      if (muteSilences) speaker.stop()
+      speaker.stop()
     }
   }
 
@@ -325,13 +359,16 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
     caption,
     callOn,
     muted,
-    /** The microphone is listening right now (confirmed by the browser). */
-    listening: micOpen && listenerState === 'listening',
+    /** Whose turn it is: listening, thinking, speaking, muted or off. */
+    turn,
+    /** The microphone is listening right now (the user's turn, confirmed by the browser). */
+    listening: turn === 'listening' && listenerState === 'listening',
     listenerState,
     /** Why the microphone is blocked, in Greek. */
     blockedReason,
     retryMic,
     toggleMute,
+    stopSpeaking,
     endCall,
     confirmQuestion,
     scan,
