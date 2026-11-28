@@ -115,6 +115,7 @@ test('listener and answer events are recorded with their details, in order', asy
 
   const events = trace.entries().map((e) => e.event)
   assert.deepEqual(events, [
+    'mic: listener created',
     'mic: start requested',
     'mic: recognition.start()',
     'mic: onstart',

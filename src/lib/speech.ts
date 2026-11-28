@@ -18,6 +18,7 @@ import {
 import { trace } from './debugTrace.ts'
 
 export type { CallListener, CallListenerHandlers, ListenerState } from './callListener.ts'
+export { onceListener } from './callListener.ts'
 export { CALL_SILENCE_MS } from './callListener.ts'
 
 const LANG = 'el-GR'
@@ -48,11 +49,23 @@ export function speechSupport() {
  * reports partial speech so a reply can be cut off, and recovers on its own.
  * Null when speech recognition is unsupported.
  */
-export function createCallListener(handlers: CallListenerHandlers): CallListener | null {
+export function createCallListener(
+  handlers: CallListenerHandlers,
+  { traceContext }: { traceContext?: () => unknown } = {},
+): CallListener | null {
   const Recognition = recognitionClass()
   return Recognition
-    ? createCallListenerWith(Recognition, handlers, { lang: LANG, trace: trace.enabled ? trace.record : undefined })
+    ? createCallListenerWith(Recognition, handlers, {
+        lang: LANG,
+        trace: trace.enabled ? trace.record : undefined,
+        traceContext,
+      })
     : null
+}
+
+/** The device's speech synthesizer, for the idle check before the microphone starts. */
+export function speechSynth(): SpeechSynthesis | null {
+  return speechSupport().synthesis ? window.speechSynthesis : null
 }
 
 // --- Output ----------------------------------------------------------------
@@ -164,17 +177,15 @@ export const speaker = {
     playFrom(0)
   },
   /**
-   * Call inside a tap or key press: browsers allow speech only after one. Speaks
-   * a silent utterance so later speech (also outside the tap) is allowed.
+   * Call inside a tap or key press. The tap itself is the user gesture that
+   * allows speech; this only resumes a paused synthesizer. It speaks nothing:
+   * a silent utterance here kept the speech engine busy and the microphone
+   * from starting on first launch.
    */
   unlock() {
     if (!speechSupport().synthesis) return
-    const synth = window.speechSynthesis
-    synth.resume?.()
-    const silent = new SpeechSynthesisUtterance(' ')
-    silent.volume = 0
-    silent.lang = LANG
-    synth.speak(silent)
+    trace.record('speech: unlock', 'resume() only, no utterance')
+    window.speechSynthesis.resume?.()
   },
   /** Speaks the last reply again from the start. */
   repeat() {

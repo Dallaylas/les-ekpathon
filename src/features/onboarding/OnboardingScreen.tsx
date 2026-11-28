@@ -4,8 +4,10 @@ import { TopBar } from '../../components/layout/TopBar'
 import { Button } from '../../components/ui/Button'
 import {
   createCallListener,
+  onceListener,
   speaker,
   speechSupport,
+  speechSynth,
   useSpeakerState,
   type CallListener,
   type ListenerState,
@@ -17,7 +19,7 @@ import { ECHO_TAIL_MS, isLikelyEcho } from '../agent/echo.ts'
 import { saveProfile } from '../profile/profileStore'
 import { updateSettings } from '../settings/settingsStore'
 import { chooseOption } from './chooseClient'
-import { installFirstTouch, type SpeakHandlers } from './firstTouch'
+import { installFirstTouch, isUnlockOff, prepareForMicrophone, type SpeakHandlers } from './firstTouch'
 import { MicIndicator } from './MicIndicator'
 import {
   BLOCKS,
@@ -46,6 +48,8 @@ import './onboarding.css'
 /** Speech that has not started this long after a touch counts as blocked. */
 const SPEECH_START_TIMEOUT_MS = 2000
 const TAP_AGAIN = 'Πατήστε ξανά για να ξεκινήσει η φωνή'
+/** Test switch ?unlock=off: the first touch speaks nothing and opens the microphone at once. */
+const UNLOCK_OFF = typeof window !== 'undefined' && isUnlockOff(window.location.search)
 
 /** Speaks text, reporting start, end and blocks (also when speech is unsupported or silently refused). */
 function speakWithEvents(text: string, handlers: SpeakHandlers) {
@@ -89,6 +93,8 @@ export function OnboardingScreen() {
 
   // --- Microphone: real state and what it picks up, for the indicator ---
   const listenerRef = useRef<CallListener | null>(null)
+  /** The screen's micOpen, for the trace when something stops the recognition. */
+  const micOpenRef = useRef(false)
   const [micState, setMicState] = useState<ListenerState>('idle')
   const [blockedReason, setBlockedReason] = useState<string | null>(null)
   const [heard, setHeardState] = useState('')
@@ -109,6 +115,11 @@ export function OnboardingScreen() {
     if (firstStep.current) firstStep.current = false
     else headingRef.current?.focus()
   }, [flow.step])
+
+  // Which first-touch path runs, for the trace.
+  useEffect(() => {
+    trace.record('first launch: unlock path', UNLOCK_OFF ? 'off (?unlock=off: no speech on first touch)' : 'on')
+  }, [])
 
   // Stop listening and speaking when first launch ends.
   useEffect(
@@ -163,6 +174,7 @@ export function OnboardingScreen() {
       isOnButton: (event) => Boolean((event.target as Element | null)?.closest?.('button')),
       unlock: () => speaker.unlock(),
       speakQuestion: (handlers) => speakWithEvents(spokenText('voice', flowRef.current), handlers),
+      speech: !UNLOCK_OFF,
       startMicrophone: () => {
         // Only if no button has answered meanwhile ("Όχι, τώρα όχι" keeps it off).
         if (flowRef.current.step === 'voice') act({ type: 'mic-on' })
@@ -226,8 +238,12 @@ export function OnboardingScreen() {
     }
   }
 
-  function listener(): CallListener | null {
-    listenerRef.current ??= createCallListener({
+  // Exactly one listener for all first-launch screens (its id is in the trace).
+  const [getListener] = useState(() => onceListener(() => createListener()))
+
+  function createListener(): CallListener | null {
+    return createCallListener(
+      {
       onInterim: (text) => {
         if (!checkEcho(text, 'interim')) setHeard(text, 'onInterim')
       },
@@ -240,16 +256,23 @@ export function OnboardingScreen() {
         setMicState(state)
         setBlockedReason(reason)
       },
-    })
-    return listenerRef.current
+      },
+      { traceContext: () => ({ micOpen: micOpenRef.current, step: flowRef.current.step }) },
+    )
   }
 
   // Open while the microphone is on and the app is not speaking, so it never hears itself.
   const micOpen = micWanted(flow, speakerState.speaking)
   useEffect(() => {
-    if (micOpen) listener()?.start()
-    else listenerRef.current?.stop()
-  }, [micOpen])
+    micOpenRef.current = micOpen
+    trace.record('mic: micOpen', micOpen)
+    if (micOpen) {
+      // Speech must be idle first: anything still speaking or queued is cancelled once.
+      prepareForMicrophone(speechSynth(), trace.enabled ? trace.record : undefined)
+      listenerRef.current = getListener()
+      listenerRef.current?.start()
+    } else listenerRef.current?.stop()
+  }, [micOpen, getListener])
 
   const back = flow.step === 'voice' ? undefined : () => act({ type: 'back' })
   const indicator = flow.micOn && (

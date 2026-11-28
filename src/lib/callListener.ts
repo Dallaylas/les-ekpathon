@@ -44,6 +44,8 @@ export interface CallListener {
   stop(): void
   /** After a block (e.g. the permission was granted since): starts again from scratch. */
   retry(): void
+  /** Unique per listener, to confirm a screen uses exactly one. */
+  readonly id: number
   readonly state: ListenerState
   /** Why it is blocked, in Greek; null otherwise. */
   readonly blockedReason: string | null
@@ -72,6 +74,8 @@ export const MAX_START_ATTEMPTS = 5
 export const RETRY_MIN_MS = 1000
 export const RETRY_MAX_MS = 5000
 
+let nextListenerId = 1
+
 const PERMANENT_ERRORS = new Set(['not-allowed', 'service-not-allowed'])
 
 export const BLOCKED_REASONS: Record<string, string> = {
@@ -90,12 +94,15 @@ export function createCallListenerWith(
     silenceMs = CALL_SILENCE_MS,
     timers = globalThis as unknown as Timers,
     trace,
+    traceContext,
   }: {
     lang?: string
     silenceMs?: number
     timers?: Timers
     /** Debug trace of every step (see debugTrace.ts); never allowed to throw into the listener. */
     trace?: (event: string, detail?: unknown) => void
+    /** Extra state for the trace when the session is stopped (e.g. the screen's micOpen). */
+    traceContext?: () => unknown
   } = {},
 ): CallListener {
   const tr = (event: string, detail?: unknown) => {
@@ -105,6 +112,22 @@ export function createCallListenerWith(
       // tracing must not change behaviour
     }
   }
+  /** Who stopped the recognition: a short stack and the screen's state, for the trace. */
+  const traceStop = (what: string) => {
+    if (!trace) return
+    try {
+      const stack = (new Error().stack ?? '')
+        .split('\n')
+        .slice(3, 7)
+        .map((line) => line.trim().replace(/^at /, ''))
+        .join(' < ')
+      tr(`mic: ${what}`, { context: traceContext?.(), stack })
+    } catch {
+      // tracing must not change behaviour
+    }
+  }
+  const id = nextListenerId++
+  tr('mic: listener created', `id ${id}`)
   let state: ListenerState = 'idle'
   let blockedReason: string | null = null
   let wanted = false
@@ -149,6 +172,7 @@ export function createCallListenerWith(
     const recognition = active
     active = null
     text = ''
+    if (recognition) traceStop('recognition.abort()')
     recognition?.abort()
   }
 
@@ -282,7 +306,7 @@ export function createCallListenerWith(
   return {
     start,
     stop() {
-      if (wanted) tr('mic: stop requested')
+      if (wanted) traceStop('listener.stop()')
       wanted = false
       clearTimers()
       dropSession()
@@ -295,11 +319,28 @@ export function createCallListenerWith(
       dropSession()
       start()
     },
+    id,
     get state() {
       return state
     },
     get blockedReason() {
       return blockedReason
     },
+  }
+}
+
+/**
+ * Creates the listener on first use and returns the same one ever after, so a
+ * screen has exactly one (a new one per render would leave the old one running).
+ */
+export function onceListener(create: () => CallListener | null): () => CallListener | null {
+  let made = false
+  let listener: CallListener | null = null
+  return () => {
+    if (!made) {
+      made = true
+      listener = create()
+    }
+    return listener
   }
 }
