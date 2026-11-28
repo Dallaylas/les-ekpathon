@@ -182,7 +182,7 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
       describeScreen: state.describeScreen,
       ...(onboardingHighContrast(state) ? readerViewPatch('enhanced-visibility') : {}),
       // The sight answer, kept for when voice help is switched off and on again in Settings.
-      ...(state.assistantMode !== 'off' ? { voiceMode: state.assistantMode } : {}),
+      ...(state.assistantMode !== 'off' ? { voiceMode: state.assistantMode, readerView: 'audio' } : {}),
     })
     navigate(routeAfter(state.assistantMode), { replace: true })
     saveProfile(profileFrom(state)) // last: the app leaves first launch once a profile exists

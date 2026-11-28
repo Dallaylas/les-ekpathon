@@ -79,12 +79,16 @@ export function readerViewPatch(view?: ReaderViewId): Partial<AppSettings> {
   return { readerView: view, highContrast: view === undefined ? undefined : view === 'enhanced-visibility' }
 }
 
+export function assistantModePatch(mode: AppSettings['assistantMode'], previous: AppSettings['assistantMode']): Partial<AppSettings> {
+  return mode !== 'off' && previous === 'off' ? { assistantMode: mode, readerView: 'audio' } : { assistantMode: mode }
+}
+
 /** The settings change for turning a switch on or off. Voice help never changes the first-launch sight answer (voiceMode). */
 export function switchPatch(id: SwitchId, on: boolean, settings: AppSettings): Partial<AppSettings> {
   switch (id) {
     case 'voice':
       // On: the mode chosen at first launch; a user who said "no" then gets the floating button.
-      return { assistantMode: on ? (settings.voiceMode ?? 'low-vision') : 'off' }
+      return assistantModePatch(on ? (settings.voiceMode ?? 'low-vision') : 'off', settings.assistantMode)
     case 'easyRead':
       return { easyRead: on, readerView: undefined, highContrast: on ? false : settings.highContrast }
     case 'simpleCard':

@@ -52,8 +52,10 @@ export default function App() {
   // an existing high-contrast preference, or the profile's suggestion.
   const readerView: ReaderViewId | null = profile
     ? (settings.readerView ??
-      (settings.easyRead ? 'easy-read' : settings.highContrast ? 'enhanced-visibility' : defaultReaderView(profile)))
+      (settings.easyRead ? 'easy-read' : assistantMode !== 'off' ? 'audio' : settings.highContrast ? 'enhanced-visibility' : defaultReaderView(profile)))
     : null
+  const medicineId = route.id === 'medicine' ? route.param : null
+  const medicineAssistant = assistantMode === 'blind' && medicineId !== null
   const routeKey = `${route.id}/${route.param ?? ''}`
   // The reading view only counts for contrast on a medicine screen.
   const screenView = route.id === 'medicine' ? readerView : null
@@ -73,7 +75,9 @@ export default function App() {
     <>
       <Screen key={routeKey} route={route} profile={profile} readerView={readerView} />
       {/* Above the screens, so the conversation carries on across navigation. */}
-      {bubble && <AssistantBubble hidden={route.id === 'agent'} />}
+      {(bubble || medicineAssistant) && (
+        <AssistantBubble hidden={route.id === 'agent'} medicineId={medicineId} style={medicineAssistant ? 'full' : 'short'} />
+      )}
     </>
   )
 }

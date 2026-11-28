@@ -8,6 +8,7 @@ import { ScanPage } from '../scan/ScanPage'
 import { AssistantLog, ConfirmButtons, MUTE_LABEL, STOP_LABEL } from './AssistantParts'
 import { BUBBLE_STYLE, LONG_PRESS_MS, STATE_LABELS, bubbleState, createIdlePulse, panelView } from './bubbleLayout'
 import { setMicListening } from './micStatus'
+import type { ReplyStyle } from './relayClient'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
 import './agent.css'
 import './bubble.css'
@@ -20,11 +21,10 @@ import './bubble.css'
  * panel over at most the lower half of the screen; a long press toggles
  * mute. Hidden (microphone closed) while `hidden`, e.g. on the full-page assistant.
  */
-export function AssistantBubble({ hidden }: { hidden: boolean }) {
+export function AssistantBubble({ hidden, medicineId, style = 'short' }: { hidden: boolean; medicineId: string | null; style?: ReplyStyle }) {
   const host = useOverlayHost()
   const [open, setOpen] = useState(false)
-  // Short replies that point to the screen; the user can see it. No microphone without a screen to draw on.
-  const call = useAssistantCall({ enabled: !hidden && host !== null, style: 'short' })
+  const call = useAssistantCall({ enabled: !hidden && host !== null, style, medicineId, greet: style !== 'full' })
   const { support, speakerState, phase, status, busy, listening, listenerState, muted } = call
 
   // Tell other screens (e.g. the scanner's "Ακούω") whether this microphone is really listening.
