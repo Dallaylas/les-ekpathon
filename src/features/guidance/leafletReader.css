@@ -62,17 +62,6 @@
 
 .leaflet-reader__hero p { color: var(--color-text-muted); }
 
-.leaflet-reader__hero .leaflet-reader__notice {
-  margin: 1rem 0;
-  padding: 0.875rem;
-  border-left: 5px solid var(--color-primary);
-  border-radius: 10px;
-  background: var(--color-primary-soft);
-  box-shadow: var(--shadow-card);
-  color: var(--color-focus);
-  font-size: 1rem;
-}
-
 .leaflet-reader svg {
   flex-shrink: 0;
   fill: none;

@@ -160,11 +160,6 @@ export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
       <p>{loaded.details.substance} · {loaded.details.formLabel}</p>
     </>
   )
-  const notice = (
-    <p className="leaflet-reader__notice">
-      Δοκιμαστικός οδηγός. Οι πληροφορίες του δεν έχουν ελεγχθεί ανεξάρτητα.
-    </p>
-  )
   const regimenTitle = 'Το πρόγραμμα λήψης σας'
 
   if (loaded && view === 'easy-interaction') {
@@ -202,7 +197,6 @@ export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
               <div className="leaflet-reader__hero">
                 <small>ΠΡΟΣΒΑΣΙΜΟΣ ΟΔΗΓΟΣ</small>
                 {medicineHeading}
-                {notice}
               </div>
               {loaded.chapters.map((chapter) => (
                 <LeafletChapter key={chapter.id} chapter={chapter}>
