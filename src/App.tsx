@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
@@ -11,6 +11,7 @@ import { defaultReaderView, type ReaderViewId } from './features/guidance/reader
 import { isNormalModeThisSession } from './features/agent/session'
 import { profileStore, useApplyProfile, useProfile } from './features/profile/profileStore'
 import { settingsStore, useSettings } from './features/settings/settingsStore'
+import { applyHighContrastToDocument } from './lib/highContrast'
 import { navigate, useRoute, type Route } from './routing/useRoute'
 import type { Profile } from './types'
 
@@ -46,7 +47,14 @@ export default function App() {
 
   return (
     <>
-      <Screen route={route} profile={profile} readerView={readerView} viewOverride={viewOverride} onViewChange={setViewOverride} />
+      <Screen
+        key={`${route.id}/${route.param ?? ''}`}
+        route={route}
+        profile={profile}
+        readerView={readerView}
+        viewOverride={viewOverride}
+        onViewChange={setViewOverride}
+      />
       {/* Above the screens, so the conversation carries on across navigation. */}
       {bubble && <AssistantBubble hidden={route.id === 'agent'} />}
     </>
@@ -66,13 +74,29 @@ function Screen({
   viewOverride: ReaderViewId | null
   onViewChange: (view: ReaderViewId | null) => void
 }) {
+  const [medicineView, setMedicineView] = useState<ReaderViewId | null>(null)
+  const highContrast = (medicineView ?? readerView) === 'enhanced-visibility'
+
+  useLayoutEffect(() => {
+    applyHighContrastToDocument(highContrast)
+    return () => applyHighContrastToDocument(false)
+  }, [highContrast])
+
   if (route.id === 'agent') return <AgentScreen />
   if (route.id === 'add') return <AddMedicineScreen />
   if (route.id === 'leaflet-demo' && route.param) {
     return <AddMedicineScreen key={route.param} initialSelection={findLeafletDemo(route.param)} />
   }
   if (route.id === 'medicine' && route.param) {
-    return <MedicineDetailScreen key={route.param} id={route.param} profile={profile} readerView={readerView} />
+    return (
+      <MedicineDetailScreen
+        id={route.param}
+        profile={profile}
+        view={medicineView ?? readerView}
+        onViewChange={setMedicineView}
+        focusPicker={medicineView !== null}
+      />
+    )
   }
   if (route.id === 'profile') return <ProfileScreen profile={profile} />
   return (

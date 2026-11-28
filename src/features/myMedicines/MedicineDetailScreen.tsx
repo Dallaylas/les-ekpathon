@@ -27,16 +27,16 @@ import './myMedicines.css'
 const dateFormat = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** One saved medicine: its guidance card, the answers, and delete. */
-export function MedicineDetailScreen({ id, profile, readerView }: {
+export function MedicineDetailScreen({ id, profile, view, onViewChange, focusPicker }: {
   id: string
   profile: Profile
-  readerView: ReaderViewId
+  view: ReaderViewId
+  onViewChange: (view: ReaderViewId) => void
+  focusPicker: boolean
 }) {
   const saved = useSavedMedicines().find((item) => item.id === id) ?? null
   const settings = useSettings()
   const [mode, setMode] = useState<CardMode>(() => defaultCardMode(settings, profile))
-  const [selectedView, setSelectedView] = useState<ReaderViewId | null>(null)
-  const view = selectedView ?? readerView
   const [confirmDelete, setConfirmDelete] = useState(false)
   const demoBarcode = saved && leafletDemoForPackage(saved)?.pkg.barcode
   const leaflet = useLeaflet(demoBarcode ? null : saved?.medicine.leaflet ?? null)
@@ -113,7 +113,13 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
 
   if (demoBarcode) {
     return (
-      <LeafletDemoScreen barcode={demoBarcode} regimen={saved.regimen} defaultView={readerView}>
+      <LeafletDemoScreen
+        barcode={demoBarcode}
+        regimen={saved.regimen}
+        view={view}
+        onViewChange={onViewChange}
+        focusPicker={focusPicker}
+      >
         <div className="reader-saved-details">{savedDetails}</div>
       </LeafletDemoScreen>
     )
@@ -122,7 +128,7 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
   const header = <TopBar title={saved.medicine.brand} onBack={navigateBack} headingRef={headingRef} />
   const doc = leaflet.status === 'ready' ? pickPatientLeaflet(leaflet.docs, saved.pkg) : null
   const viewPicker = doc && (
-    <ViewPicker view={view} onSelect={setSelectedView} focusSummary={selectedView !== null} />
+    <ViewPicker view={view} onSelect={onViewChange} focusSummary={focusPicker} />
   )
 
   if (doc && view === 'easy-interaction') {
