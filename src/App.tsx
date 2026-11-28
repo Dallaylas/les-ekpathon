@@ -11,7 +11,7 @@ import { defaultReaderView, type ReaderViewId } from './features/guidance/reader
 import { isNormalModeThisSession } from './features/agent/session'
 import { profileStore, useApplyProfile, useProfile } from './features/profile/profileStore'
 import { settingsStore, useSettings } from './features/settings/settingsStore'
-import { rootAttributes } from './features/settings/settingsList'
+import { contrastValue, rootAttributes } from './features/settings/settingsList'
 import { applyHighContrastToDocument } from './lib/highContrast'
 import { navigate, useRoute, type Route } from './routing/useRoute'
 import type { Profile } from './types'
@@ -21,6 +21,8 @@ export default function App() {
   const route = useRoute()
   const settings = useSettings()
   const { assistantMode } = settings
+  /** The reading view picked on a medicine screen, with the route it belongs to. */
+  const [medicineView, setMedicineView] = useState<{ route: string; view: ReaderViewId } | null>(null)
 
   // The saved profile applies to every screen, on every launch. Text size and contrast follow the
   // "Μεγάλα γράμματα" / "Υψηλή αντίθεση" switches once set; until then the profile (none in blind mode).
@@ -29,8 +31,6 @@ export default function App() {
     blind: assistantMode === 'blind',
     vision: attributes.needVision,
     largeText: attributes.largeText,
-    // High contrast is applied in one place (Screen, applyHighContrastToDocument), from this setting or the view.
-    highContrast: false,
   })
 
   // On launch: blind mode opens the voice assistant, unless the user chose
@@ -49,24 +49,39 @@ export default function App() {
     else delete root.dataset.assistantBubble
   }, [bubble])
 
-  // First launch: build the profile once.
-  if (!profile) return <OnboardingScreen />
-
   // The instructions' view: "Εύκολη ανάγνωση", then "Υψηλή αντίθεση", otherwise the profile's suggestion.
-  const readerView: ReaderViewId = settings.easyRead
-    ? 'easy-read'
-    : settings.highContrast
-      ? 'enhanced-visibility'
-      : defaultReaderView(profile)
+  const readerView: ReaderViewId | null = profile
+    ? settings.easyRead
+      ? 'easy-read'
+      : settings.highContrast
+        ? 'enhanced-visibility'
+        : defaultReaderView(profile)
+    : null
+  // A medicine screen's own view choice counts only on the route where it was made.
+  const routeKey = `${route.id}/${route.param ?? ''}`
+  const chosenView = medicineView?.route === routeKey ? medicineView.view : null
+  const screenView = route.id === 'medicine' ? (chosenView ?? readerView) : null
+
+  // High contrast: one value, one writer (applyHighContrastToDocument), for the screen on view.
+  // The switch, once set, always wins over the view (contrastValue).
+  const highContrast = profile ? contrastValue(settings, profile, screenView) : false
+  useLayoutEffect(() => {
+    applyHighContrastToDocument(highContrast)
+  }, [highContrast])
+  useLayoutEffect(() => () => applyHighContrastToDocument(false), [])
+
+  // First launch: build the profile once.
+  if (!profile || !readerView) return <OnboardingScreen />
 
   return (
     <>
       <Screen
-        key={`${route.id}/${route.param ?? ''}`}
+        key={routeKey}
         route={route}
         profile={profile}
-        readerView={readerView}
-        contrastSetting={attributes.highContrast}
+        view={screenView ?? readerView}
+        hasChosenView={chosenView !== null}
+        onViewChange={(view) => setMedicineView(view ? { route: routeKey, view } : null)}
       />
       {/* Above the screens, so the conversation carries on across navigation. */}
       {bubble && <AssistantBubble hidden={route.id === 'agent'} />}
@@ -77,23 +92,17 @@ export default function App() {
 function Screen({
   route,
   profile,
-  readerView,
-  contrastSetting,
+  view,
+  hasChosenView,
+  onViewChange,
 }: {
   route: Route
   profile: Profile
-  readerView: ReaderViewId
-  /** The "Υψηλή αντίθεση" switch (or the profile, until the switch is set). */
-  contrastSetting: boolean
+  /** The medicine screen's reading view (its own choice, or the default). */
+  view: ReaderViewId
+  hasChosenView: boolean
+  onViewChange: (view: ReaderViewId | null) => void
 }) {
-  const [medicineView, setMedicineView] = useState<ReaderViewId | null>(null)
-  const highContrast = contrastSetting || (medicineView ?? readerView) === 'enhanced-visibility'
-
-  useLayoutEffect(() => {
-    applyHighContrastToDocument(highContrast)
-    return () => applyHighContrastToDocument(false)
-  }, [highContrast])
-
   if (route.id === 'agent') return <AgentScreen />
   if (route.id === 'add') return <AddMedicineScreen />
   if (route.id === 'leaflet-demo' && route.param) {
@@ -104,9 +113,9 @@ function Screen({
       <MedicineDetailScreen
         id={route.param}
         profile={profile}
-        view={medicineView ?? readerView}
-        onViewChange={setMedicineView}
-        focusPicker={medicineView !== null}
+        view={view}
+        onViewChange={onViewChange}
+        focusPicker={hasChosenView}
       />
     )
   }

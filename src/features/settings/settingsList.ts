@@ -98,3 +98,16 @@ export function rootAttributes(settings: AppSettings, profile: Profile | null): 
 export function deleteAllData(stores: readonly { clear(): void }[]) {
   for (const store of stores) store.clear()
 }
+
+/**
+ * Whether high contrast is on (data-high-contrast), for the screen on view.
+ * - The "Υψηλή αντίθεση" switch, once set, decides: on is on, off is off.
+ * - Unset: what the switch shows from the profile (vision 3).
+ * - The instructions' "Υψηλή αντίθεση" view (`view`, the medicine screen's
+ *   own choice) may turn contrast on, but never while the switch is
+ *   explicitly off: the switch must always do what it shows.
+ */
+export function contrastValue(settings: AppSettings, profile: Profile | null, view: string | null): boolean {
+  if (settings.highContrast !== undefined) return settings.highContrast
+  return switchStates(settings, profile).highContrast || view === 'enhanced-visibility'
+}
