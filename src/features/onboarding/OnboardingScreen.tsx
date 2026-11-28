@@ -10,7 +10,9 @@ import {
   type CallListener,
   type ListenerState,
 } from '../../lib/speech'
+import { trace } from '../../lib/debugTrace'
 import { navigate } from '../../routing/useRoute'
+import { DebugPanel } from './DebugPanel'
 import { ECHO_TAIL_MS, isLikelyEcho } from '../agent/echo.ts'
 import { saveProfile } from '../profile/profileStore'
 import { updateSettings } from '../settings/settingsStore'
@@ -89,7 +91,12 @@ export function OnboardingScreen() {
   const listenerRef = useRef<CallListener | null>(null)
   const [micState, setMicState] = useState<ListenerState>('idle')
   const [blockedReason, setBlockedReason] = useState<string | null>(null)
-  const [heard, setHeard] = useState('')
+  const [heard, setHeardState] = useState('')
+  /** Sets or clears the heard text, noting in the debug trace who did it. */
+  const setHeard = (text: string, by: string) => {
+    trace.record(text ? 'heard: set' : 'heard: cleared', text ? `${by} "${text}"` : by)
+    setHeardState(text)
+  }
   /** A spoken answer is being understood: further speech waits. */
   const choosing = useRef(false)
   /** Screens whose question was already repeated after an answer that matched nothing. */
@@ -115,13 +122,14 @@ export function OnboardingScreen() {
   /** Applies an answer: new state, its effects, and the next screen read aloud. */
   function act(action: Action) {
     const previous = flowRef.current
+    trace.record('act', action)
     const result = next(previous, action)
     flowRef.current = result.state
     setFlow(result.state)
     if (result.effects.includes('unlock-speech')) speaker.unlock()
     if (action.type !== 'toggle' && action.type !== 'mic-on') {
       setReadBack('')
-      setHeard('')
+      setHeard('', `act ${action.type}`)
     }
     if (result.state.step !== previous.step) {
       if (result.state.voice) speaker.speak(spokenText(result.state.step, result.state))
@@ -168,15 +176,41 @@ export function OnboardingScreen() {
   const isEcho = (text: string) =>
     performance.now() - speaker.lastSpokeAt < ECHO_TAIL_MS && isLikelyEcho(text, speaker.lastText)
 
+  /** isEcho, with its decision and the speaker's state written to the debug trace. */
+  function checkEcho(text: string, kind: 'interim' | 'utterance') {
+    const echo = isEcho(text)
+    if (trace.enabled) {
+      trace.record(`echo: ${kind}`, {
+        text,
+        echo,
+        speaking: speaker.state.speaking,
+        msSinceSpoke: Math.round(performance.now() - speaker.lastSpokeAt),
+      })
+    }
+    return echo
+  }
+
   // --- A spoken answer: the model picks an option; the browser applies it ---
   async function understand(transcript: string) {
-    if (choosing.current) return
+    if (choosing.current) {
+      trace.record('answer: skipped', `another answer is being understood: "${transcript}"`)
+      return
+    }
     choosing.current = true
     const step = flowRef.current.step
+    trace.record('answer: step', step)
     try {
-      const result = await chooseOption({ question: questionFor(step), options: optionsFor(step), transcript })
-      if (flowRef.current.step !== step) return // answered by touch meanwhile
+      const result = await chooseOption(
+        { question: questionFor(step), options: optionsFor(step), transcript },
+        { trace: trace.enabled ? trace.record : undefined },
+      )
+      trace.record('answer: result', result)
+      if (flowRef.current.step !== step) {
+        trace.record('answer: dropped', `screen changed to ${flowRef.current.step}`)
+        return // answered by touch meanwhile
+      }
       const decision = decideAnswer(step, result, repeated.current.has(step))
+      trace.record('answer: decision', decision)
       if (decision.do === 'repeat') {
         // Not understood: ask once more, then wait.
         repeated.current.add(step)
@@ -195,11 +229,11 @@ export function OnboardingScreen() {
   function listener(): CallListener | null {
     listenerRef.current ??= createCallListener({
       onInterim: (text) => {
-        if (!isEcho(text)) setHeard(text)
+        if (!checkEcho(text, 'interim')) setHeard(text, 'onInterim')
       },
       onUtterance: (text) => {
-        if (isEcho(text)) return
-        setHeard(text)
+        if (checkEcho(text, 'utterance')) return
+        setHeard(text, 'onUtterance')
         void understand(text)
       },
       onStateChange: (state, reason) => {
@@ -227,6 +261,8 @@ export function OnboardingScreen() {
       onRetry={() => listenerRef.current?.retry()}
     />
   )
+  // Testing only (?debug=1): the trace, under the microphone indicator.
+  const debugPanel = trace.enabled && <DebugPanel trace={trace} />
 
   if (flow.step === 'blocks') {
     return (
@@ -243,6 +279,7 @@ export function OnboardingScreen() {
       >
         <div className="screen">
           {indicator}
+          {debugPanel}
           <div className="onboarding-blocks">
             {BLOCKS.map((block) => {
               const on = flow.blocks.includes(block.id)
@@ -289,6 +326,7 @@ export function OnboardingScreen() {
     <MobileShell key={flow.step} header={<TopBar title={QUESTIONS[flow.step]} onBack={back} headingRef={headingRef} />}>
       <div className="screen onboarding-question-screen">
         {indicator}
+        {debugPanel}
         {onVoiceScreen && tapAgain && (
           <p className="onboarding-tap-again" role="status">
             {TAP_AGAIN}

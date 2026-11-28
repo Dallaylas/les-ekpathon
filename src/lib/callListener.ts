@@ -89,8 +89,22 @@ export function createCallListenerWith(
     lang = 'el-GR',
     silenceMs = CALL_SILENCE_MS,
     timers = globalThis as unknown as Timers,
-  }: { lang?: string; silenceMs?: number; timers?: Timers } = {},
+    trace,
+  }: {
+    lang?: string
+    silenceMs?: number
+    timers?: Timers
+    /** Debug trace of every step (see debugTrace.ts); never allowed to throw into the listener. */
+    trace?: (event: string, detail?: unknown) => void
+  } = {},
 ): CallListener {
+  const tr = (event: string, detail?: unknown) => {
+    try {
+      trace?.(event, detail)
+    } catch {
+      // tracing must not change behaviour
+    }
+  }
   let state: ListenerState = 'idle'
   let blockedReason: string | null = null
   let wanted = false
@@ -106,6 +120,8 @@ export function createCallListenerWith(
   let retryDelay = RETRY_MIN_MS
   /** A temporary error in the current session: reopen after retryDelay when it ends. */
   let temporaryError = false
+  /** The last error code of the current session, for the trace. */
+  let lastError = ''
 
   function setState(next: ListenerState, reason: string | null = null) {
     if (state === next && blockedReason === reason) return
@@ -124,6 +140,7 @@ export function createCallListenerWith(
     timers.clearTimeout(silenceTimer)
     const utterance = text.trim()
     text = ''
+    tr('mic: flush', utterance ? `sent "${utterance}"` : 'nothing heard')
     if (utterance) handlers.onUtterance(utterance)
   }
 
@@ -136,6 +153,7 @@ export function createCallListenerWith(
   }
 
   function block(code: string) {
+    tr('mic: blocked', code)
     wanted = false
     clearTimers()
     dropSession()
@@ -148,6 +166,7 @@ export function createCallListenerWith(
     setState('recovering')
     const delay = retryDelay
     retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS)
+    tr('mic: restart scheduled', `in ${delay} ms`)
     restartTimer = timers.setTimeout(open, delay)
   }
 
@@ -161,6 +180,7 @@ export function createCallListenerWith(
     consumed = 0
     text = ''
     temporaryError = false
+    lastError = ''
     let started = false
 
     recognition.onstart = () => {
@@ -168,6 +188,7 @@ export function createCallListenerWith(
       started = true
       failedStarts = 0
       timers.clearTimeout(watchdogTimer)
+      tr('mic: onstart', 'session started')
       setState('listening')
     }
     recognition.onresult = (event) => {
@@ -176,11 +197,15 @@ export function createCallListenerWith(
       const parts: string[] = []
       for (let i = consumed; i < event.results.length; i++) parts.push(event.results[i]?.[0]?.transcript ?? '')
       text = parts.join(' ').replace(/\s+/g, ' ').trim()
+      const latest = event.results[event.results.length - 1]
+      tr('mic: result', { text, isFinal: Boolean(latest?.isFinal) })
       if (!text) return
       handlers.onInterim(text)
       timers.clearTimeout(silenceTimer)
+      tr('mic: silence timer set', `${silenceMs} ms`)
       silenceTimer = timers.setTimeout(() => {
         if (active !== recognition) return
+        tr('mic: silence timer fired')
         // Results so far belong to this utterance, even if the browser later finalizes them.
         consumed = event.results.length
         flush()
@@ -188,7 +213,9 @@ export function createCallListenerWith(
     }
     recognition.onerror = (event) => {
       if (active !== recognition) return
+      tr('mic: onerror', event.error)
       if (event.error === 'no-speech' || event.error === 'aborted') return
+      lastError = event.error
       handlers.onError?.(event.error)
       if (PERMANENT_ERRORS.has(event.error)) block(event.error)
       // audio-capture, network and any other error: temporary, retried with backoff, never given up.
@@ -198,6 +225,10 @@ export function createCallListenerWith(
       if (active !== recognition) return
       active = null
       timers.clearTimeout(watchdogTimer)
+      tr(
+        'mic: onend',
+        !wanted ? 'call stopped' : temporaryError ? `after error ${lastError}` : !started ? 'never started' : 'session ended by the browser',
+      )
       flush() // the browser ended the session mid-utterance: send what was heard
       if (!wanted) return
       if (temporaryError || !started) {
@@ -208,6 +239,7 @@ export function createCallListenerWith(
         reopenLater()
       } else {
         // Browsers end continuous sessions after a while: reopen at once.
+        tr('mic: restart scheduled', 'in 0 ms')
         restartTimer = timers.setTimeout(open, 0)
       }
     }
@@ -217,6 +249,7 @@ export function createCallListenerWith(
     // Watchdog: no onstart in time means a stalled session.
     watchdogTimer = timers.setTimeout(() => {
       if (active !== recognition || started) return
+      tr('mic: watchdog fired', `no onstart in ${START_TIMEOUT_MS} ms`)
       dropSession()
       if (++failedStarts >= MAX_START_ATTEMPTS) {
         block('start_timeout')
@@ -226,8 +259,10 @@ export function createCallListenerWith(
       open()
     }, START_TIMEOUT_MS)
     try {
+      tr('mic: recognition.start()')
       recognition.start()
     } catch {
+      tr('mic: start() threw')
       timers.clearTimeout(watchdogTimer)
       active = null
       reopenLater()
@@ -236,6 +271,7 @@ export function createCallListenerWith(
 
   function start() {
     if (wanted) return
+    tr('mic: start requested')
     wanted = true
     failedStarts = 0
     retryDelay = RETRY_MIN_MS
@@ -246,12 +282,14 @@ export function createCallListenerWith(
   return {
     start,
     stop() {
+      if (wanted) tr('mic: stop requested')
       wanted = false
       clearTimers()
       dropSession()
       setState('stopped')
     },
     retry() {
+      tr('mic: retry requested')
       wanted = false
       clearTimers()
       dropSession()

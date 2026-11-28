@@ -15,6 +15,7 @@ import {
   type CallListenerHandlers,
   type RecognitionConstructor,
 } from './callListener.ts'
+import { trace } from './debugTrace.ts'
 
 export type { CallListener, CallListenerHandlers, ListenerState } from './callListener.ts'
 export { CALL_SILENCE_MS } from './callListener.ts'
@@ -49,7 +50,9 @@ export function speechSupport() {
  */
 export function createCallListener(handlers: CallListenerHandlers): CallListener | null {
   const Recognition = recognitionClass()
-  return Recognition ? createCallListenerWith(Recognition, handlers, { lang: LANG }) : null
+  return Recognition
+    ? createCallListenerWith(Recognition, handlers, { lang: LANG, trace: trace.enabled ? trace.record : undefined })
+    : null
 }
 
 // --- Output ----------------------------------------------------------------
@@ -106,6 +109,7 @@ function playFrom(index: number) {
   position = index
   if (position >= queue.length) {
     const finished = queue.length > 0 ? events : null
+    if (queue.length > 0) trace.record('speech: end')
     events = null
     setState({ speaking: false })
     finished?.onEnd?.()
@@ -129,7 +133,9 @@ function playFrom(index: number) {
   }
   utterance.onerror = (event) => {
     if (myGeneration !== generation) return
+    trace.record('speech: error', event.error)
     if (event.error === 'not-allowed') {
+      trace.record('speech: blocked')
       setState({ speaking: false, blocked: true })
       const blocked = events
       events = null
@@ -144,6 +150,7 @@ function playFrom(index: number) {
 export const speaker = {
   /** Speaks text, replacing anything being spoken. */
   speak(text: string, on?: SpeakEvents) {
+    trace.record('speech: speak', text.slice(0, 40))
     lastText = text
     queue = chunks(text)
     events = on ?? null

@@ -33,13 +33,31 @@ type Fetch = (input: string, init: RequestInit) => Promise<Pick<Response, 'ok' |
 
 export async function chooseOption(
   { question, options, transcript }: { question: string; options: readonly ChoiceOption[]; transcript: string },
-  { fetch: doFetch = globalThis.fetch as Fetch, timeoutMs = CHOOSE_CLIENT_TIMEOUT_MS }: { fetch?: Fetch; timeoutMs?: number } = {},
+  {
+    fetch: doFetch = globalThis.fetch as Fetch,
+    timeoutMs = CHOOSE_CLIENT_TIMEOUT_MS,
+    trace,
+  }: {
+    fetch?: Fetch
+    timeoutMs?: number
+    /** Debug trace (see debugTrace.ts); never allowed to throw. */
+    trace?: (event: string, detail?: unknown) => void
+  } = {},
 ): Promise<ChoiceResult> {
+  const tr = (event: string, detail?: unknown) => {
+    try {
+      trace?.(event, detail)
+    } catch {
+      // tracing must not change behaviour
+    }
+  }
   const said = transcript.trim().slice(0, MAX_TRANSCRIPT_CHARS)
   if (!said) return { kind: 'no-match' }
+  tr('answer: sent to /api/choose', said)
 
   const offline = (): ChoiceResult => {
     const id = fallbackChoice(said, options)
+    tr('answer: offline fallback', id ?? 'no exact word')
     return id ? { kind: 'chosen', id, via: 'fallback' } : { kind: 'unavailable' }
   }
 
@@ -53,13 +71,16 @@ export async function chooseOption(
       // Only these three things: no profile, no settings.
       body: JSON.stringify({ question, options: options.map(({ id, label }) => ({ id, label })), transcript: said }),
     })
+    tr('answer: relay status', response.status)
     if (!response.ok) return offline()
     const data = (await response.json()) as { option?: unknown }
     const id = data?.option
+    tr('answer: parsed option', id === undefined ? 'missing' : id)
     return typeof id === 'string' && options.some((o) => o.id === id)
       ? { kind: 'chosen', id, via: 'model' }
       : { kind: 'no-match' }
-  } catch {
+  } catch (error) {
+    tr('answer: relay failed', (error as Error)?.name ?? 'error')
     return offline() // network error, timeout, or a body that is not JSON
   } finally {
     clearTimeout(timer)
