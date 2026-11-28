@@ -5,6 +5,7 @@ import {
   BLOCKS_TITLE,
   INITIAL,
   QUESTIONS,
+  VOICE_SPOKEN,
   actionFor,
   contextFor,
   micWanted,
@@ -30,7 +31,7 @@ function run(...actions: Action[]) {
   return { state, effects }
 }
 
-test('"Όχι, τώρα όχι": assistant off, sight skipped, never the microphone', () => {
+test('"Όχι": assistant off, sight skipped, never the microphone', () => {
   const { state, effects } = run({ type: 'voice-no' })
   assert.equal(state.assistantMode, 'off')
   assert.equal(state.step, 'blocks')
@@ -102,7 +103,7 @@ test('back goes to the screen before, skipping screens that were not shown', () 
 })
 
 test('spoken text is the visible text: question, then the buttons', () => {
-  assert.equal(spokenText('voice', INITIAL), `${QUESTIONS.voice} Ναι, θέλω. Όχι, τώρα όχι.`)
+  assert.equal(spokenText('voice', INITIAL), VOICE_SPOKEN)
   assert.equal(spokenText('sight', INITIAL), `${QUESTIONS.sight} Καθόλου. Λίγο. Κανονικά.`)
   const blocks = spokenText('blocks', INITIAL)
   assert.ok(blocks.startsWith(BLOCKS_TITLE))

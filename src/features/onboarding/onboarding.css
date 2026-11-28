@@ -200,3 +200,76 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---- Screen 1: "Φωνητική βοήθεια" ---- */
+.onboarding-voice__title {
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-muted);
+}
+.onboarding-voice__title:focus {
+  outline: none;
+}
+
+.onboarding-voice {
+  justify-content: center;
+  gap: var(--space-5);
+}
+
+.onboarding-voice__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Large main line. */
+.onboarding-voice__greeting {
+  font-size: calc(var(--text-xl) * 1.4);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+/* Subtitle, normal size. */
+.onboarding-voice__question {
+  font-size: var(--text-base);
+  line-height: var(--leading);
+}
+
+.onboarding-voice__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: max(var(--space-3), var(--tap-gap));
+}
+
+.voice-choice {
+  min-height: max(48px, var(--target-min), 3.5rem);
+  font-size: var(--text-lg);
+  color: var(--color-primary);
+}
+
+/* "Ναι, θέλω": green text, no fill, heavy green border. */
+.voice-choice--yes {
+  background: transparent;
+  border: 4px solid var(--color-primary);
+}
+.voice-choice--yes:hover {
+  background: var(--color-primary-soft);
+}
+
+/* "Όχι": white fill, green border. */
+.voice-choice--no {
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-primary);
+}
+.voice-choice--no:hover {
+  background: var(--color-primary-soft);
+}
+
+.voice-choice:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.onboarding-voice__caption {
+  text-align: center;
+}

@@ -29,6 +29,7 @@ import {
   NO,
   QUESTIONS,
   SIGHT_CHOICES,
+  VOICE_SCREEN,
   YES,
   contextFor,
   decideAnswer,
@@ -175,8 +176,10 @@ export function OnboardingScreen() {
       unlock: () => speaker.unlock(),
       speakQuestion: (handlers) => speakWithEvents(spokenText('voice', flowRef.current), handlers),
       speech: !UNLOCK_OFF,
+      // Read as soon as the page opens, if the browser allows it; otherwise on the first touch.
+      speakOnOpen: true,
       startMicrophone: () => {
-        // Only if no button has answered meanwhile ("Όχι, τώρα όχι" keeps it off).
+        // Only if no button has answered meanwhile ("Όχι" keeps it off).
         if (flowRef.current.step === 'voice') act({ type: 'mic-on' })
       },
       onBlocked: () => setTapAgain(true),
@@ -328,13 +331,49 @@ export function OnboardingScreen() {
     )
   }
 
+  // --- Screen 1: greeting, question, "Ναι, θέλω" / "Όχι", caption ---
+  if (flow.step === 'voice') {
+    return (
+      <MobileShell
+        key="voice"
+        header={
+          <header className="top-bar top-bar--plain onboarding-voice__bar">
+            <h1 ref={headingRef} tabIndex={-1} className="onboarding-voice__title">
+              {VOICE_SCREEN.title}
+            </h1>
+          </header>
+        }
+      >
+        <div className="screen onboarding-question-screen onboarding-voice">
+          {indicator}
+          {debugPanel}
+          {tapAgain && (
+            <p className="onboarding-tap-again" role="status">
+              {TAP_AGAIN}
+            </p>
+          )}
+          <div className="onboarding-voice__text">
+            <p className="onboarding-voice__greeting">{VOICE_SCREEN.greeting}</p>
+            <p className="onboarding-voice__question" id="voice-question">
+              {VOICE_SCREEN.question}
+            </p>
+          </div>
+          <div className="onboarding-voice__buttons" role="group" aria-labelledby="voice-question">
+            <button type="button" className="btn btn--block voice-choice voice-choice--yes" onClick={() => act({ type: 'voice-yes' })}>
+              {YES}
+            </button>
+            <button type="button" className="btn btn--block voice-choice voice-choice--no" onClick={() => act({ type: 'voice-no' })}>
+              {NO}
+            </button>
+          </div>
+          <p className="field-hint onboarding-voice__caption">{VOICE_SCREEN.caption}</p>
+        </div>
+      </MobileShell>
+    )
+  }
+
   const choices: { label: string; primary?: boolean; onClick: () => void }[] =
-    flow.step === 'voice'
-      ? [
-          { label: YES, primary: true, onClick: () => act({ type: 'voice-yes' }) },
-          { label: NO, onClick: () => act({ type: 'voice-no' }) },
-        ]
-      : flow.step === 'sight'
+    flow.step === 'sight'
         ? SIGHT_CHOICES.map((choice, i) => ({
             label: choice.label,
             primary: i === 0,
@@ -350,11 +389,6 @@ export function OnboardingScreen() {
       <div className="screen onboarding-question-screen">
         {indicator}
         {debugPanel}
-        {onVoiceScreen && tapAgain && (
-          <p className="onboarding-tap-again" role="status">
-            {TAP_AGAIN}
-          </p>
-        )}
         <div className="mode-choice" role="group" aria-label={QUESTIONS[flow.step]}>
           {choices.map((choice) => (
             <Button

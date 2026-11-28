@@ -17,7 +17,7 @@ export type BlockId = 'easy-read' | 'audio' | 'visibility' | 'interaction'
 export type Sight = 'none' | 'little' | 'normal'
 
 export const YES = 'Ναι, θέλω'
-export const NO = 'Όχι, τώρα όχι'
+export const NO = 'Όχι'
 export const CONTINUE = 'Συνέχεια'
 
 export const QUESTIONS: Record<Exclude<Step, 'blocks'>, string> = {
@@ -26,6 +26,17 @@ export const QUESTIONS: Record<Exclude<Step, 'blocks'>, string> = {
   describe: 'Θέλετε να σας περιγράφω τα κουμπιά και τα στοιχεία της οθόνης;',
 }
 export const BLOCKS_TITLE = 'Τι σας βοηθά;'
+
+/** Screen 1, as shown: small title, large greeting, the question, two buttons, a caption. */
+export const VOICE_SCREEN = {
+  title: 'Φωνητική βοήθεια',
+  greeting: 'Γειά σας.',
+  question: QUESTIONS.voice,
+  caption: 'Μπορείτε να το ενεργοποιήσετε αργότερα από το Προφίλ.',
+} as const
+
+/** Screen 1, as spoken on page open (or on the first touch if the browser blocks it), one sentence at a time. */
+export const VOICE_SPOKEN = `${VOICE_SCREEN.greeting} ${QUESTIONS.voice} Πείτε «ναι» για να ενεργοποιηθεί η φωνή, ή «όχι» για να συνεχίσετε σιωπηλά.`
 
 export const SIGHT_CHOICES: readonly { id: Sight; label: string }[] = [
   { id: 'none', label: 'Καθόλου' },
@@ -77,7 +88,7 @@ export interface FlowState {
   step: Step
   /** Answered "Ναι, θέλω": the assistant is on and the next screens are read aloud. */
   voice: boolean
-  /** The microphone is on: from the first touch (after the question is read) until "Όχι, τώρα όχι". */
+  /** The microphone is on: from when the question has been read until "Όχι". */
   micOn: boolean
   assistantMode: AssistantMode
   /** Vision level from the sight question (null if not asked). */
@@ -191,9 +202,9 @@ export function routeAfter(mode: AssistantMode): 'agent' | 'medicines' {
   return mode === 'blind' ? 'agent' : 'medicines'
 }
 
-/** What a screen says aloud: exactly its visible text, question then buttons. */
+/** What a screen says aloud: screen 1 its greeting and how to answer; the others their question and buttons. */
 export function spokenText(step: Step, state: FlowState): string {
-  if (step === 'voice') return `${QUESTIONS.voice} ${YES}. ${NO}.`
+  if (step === 'voice') return VOICE_SPOKEN
   if (step === 'sight') return `${QUESTIONS.sight} ${SIGHT_CHOICES.map((c) => `${c.label}.`).join(' ')}`
   if (step === 'describe') return `${QUESTIONS.describe} ${YES}. ${NO}.`
   const blocks = visibleBlocks(state).map((b) => `${b.name}. ${b.text}${state.blocks.includes(b.id) ? ` ${b.on}` : ''}`)

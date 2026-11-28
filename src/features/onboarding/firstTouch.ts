@@ -50,12 +50,14 @@ export interface FirstTouchDeps {
   isOnButton: (event: Event) => boolean
   /** Must run synchronously inside the touch. */
   unlock: () => void
-  /** Speaks the voice question and its two buttons. */
+  /** Speaks screen 1's text. */
   speakQuestion: (handlers: SpeakHandlers) => void
   /** False with ?unlock=off: no speech at all; the microphone opens right after the touch. */
   speech?: boolean
+  /** Also try to speak as soon as the page opens; if the browser blocks it, the first touch speaks instead. */
+  speakOnOpen?: boolean
   startMicrophone: () => void
-  /** Speech was blocked: show "Πατήστε ξανά για να ξεκινήσει η φωνή" and wait for another touch. */
+  /** Speech after a touch was blocked: show "Πατήστε ξανά για να ξεκινήσει η φωνή" and wait for another touch. */
   onBlocked: () => void
   /** Speech started (the hint can go). */
   onStarted?: () => void
@@ -63,11 +65,13 @@ export interface FirstTouchDeps {
 
 const EVENTS = ['pointerdown', 'keydown'] as const
 
-/** Installs the listener; returns a function that removes it. */
+/** Installs the listener (and the page-open attempt); returns a function that removes it. */
 export function installFirstTouch(deps: FirstTouchDeps): () => void {
   let done = false
-  /** A touch is being read out; further touches wait for it to start or be blocked. */
-  let pending = false
+  /** The reading in progress came from a touch; further touches wait for it to start or be blocked. */
+  let touchPending = false
+  /** Each reading attempt has a number, so a superseded attempt's late events are ignored. */
+  let attempt = 0
 
   function remove() {
     for (const type of EVENTS) deps.target.removeEventListener(type, handle, true)
@@ -78,38 +82,52 @@ export function installFirstTouch(deps: FirstTouchDeps): () => void {
     remove()
   }
 
+  /** Reads screen 1. Blocked on open: silent (the touch listener stays). Blocked on a touch: the hint. */
+  function read(from: 'open' | 'touch') {
+    const mine = ++attempt
+    touchPending = from === 'touch'
+    deps.speakQuestion({
+      onStart: () => {
+        if (mine !== attempt || done) return
+        touchPending = false
+        finish() // only now: speech really started
+        deps.onStarted?.()
+      },
+      // Only from the reading's end: never while it is still being spoken.
+      onEnd: () => {
+        if (mine === attempt) deps.startMicrophone()
+      },
+      onBlocked: () => {
+        if (mine !== attempt || done) return
+        touchPending = false // keep listening for a touch
+        if (from === 'touch') deps.onBlocked()
+      },
+    })
+  }
+
   function handle(event: Event) {
-    if (done || pending) return
+    if (done || touchPending) return
     if (deps.isOnButton(event)) {
-      finish() // the button's own action runs; no question speech on top of it
+      attempt++ // a page-open attempt still waiting no longer counts
+      finish() // the button's own action runs; no reading on top of it
       return
     }
     deps.unlock()
     if (deps.speech === false) {
+      attempt++
       finish()
       deps.onStarted?.()
       deps.startMicrophone()
       return
     }
-    pending = true
-    deps.speakQuestion({
-      onStart: () => {
-        pending = false
-        finish() // only now: speech really started
-        deps.onStarted?.()
-      },
-      // Only from the question's end: never while it is still being spoken.
-      onEnd: () => deps.startMicrophone(),
-      onBlocked: () => {
-        pending = false // keep listening for another touch
-        deps.onBlocked()
-      },
-    })
+    read('touch')
   }
 
   for (const type of EVENTS) deps.target.addEventListener(type, handle, true)
+  if (deps.speakOnOpen && deps.speech !== false) read('open')
   return () => {
     done = true
+    attempt++
     remove()
   }
 }

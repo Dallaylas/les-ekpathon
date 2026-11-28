@@ -5,7 +5,9 @@ import { EMERGENCY_REPLY } from '../src/features/agent/safety.ts'
 import { installFirstTouch, type SpeakHandlers } from '../src/features/onboarding/firstTouch.ts'
 import {
   INITIAL,
+  NO,
   UNCLEAR,
+  YES,
   actionFor,
   decideAnswer,
   next,
@@ -100,8 +102,8 @@ test('"Ναι" and "θέλω" on the voice screen choose yes through the model; 
   assert.equal(sent[0].url, '/api/choose')
   assert.deepEqual(Object.keys(sent[0].body).sort(), ['options', 'question', 'transcript'])
   assert.deepEqual(sent[0].body.options, [
-    { id: 'yes', label: 'Ναι, θέλω' },
-    { id: 'no', label: 'Όχι, τώρα όχι' },
+    { id: 'yes', label: YES },
+    { id: 'no', label: NO },
   ])
   // At most 200 characters of transcript.
   await ask('voice', 'α'.repeat(500), fetch)

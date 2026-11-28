@@ -1,5 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
+import { NO, YES } from '../src/features/onboarding/onboardingFlow.ts'
 import handler, { MAX_ANSWER_CHARS, MAX_BODY_BYTES, SYSTEM_PROMPT, cutAnswer, parseChoice, validateChoose } from '../api/choose.js'
 
 function makeReq({ method = 'POST', body, headers = {} } = {}) {
@@ -22,8 +23,8 @@ function makeRes() {
 }
 
 const OPTIONS = [
-  { id: 'yes', label: 'Ναι, θέλω' },
-  { id: 'no', label: 'Όχι, τώρα όχι' },
+  { id: 'yes', label: YES },
+  { id: 'no', label: NO },
 ]
 const valid = { question: 'Θέλετε η εφαρμογή να σας ακούει και να σας μιλά;', options: OPTIONS, transcript: 'ναι' }
 
