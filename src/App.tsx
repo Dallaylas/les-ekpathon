@@ -4,6 +4,7 @@ import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
 import { MedicineDetailScreen } from './features/myMedicines/MedicineDetailScreen'
 import { AgentScreen } from './features/agent/AgentScreen'
+import { ProfileScreen } from './features/profile/ProfileScreen'
 import { LeafletDemoScreen } from './features/guidance/LeafletDemoScreen'
 import { isNormalModeThisSession } from './features/agent/session'
 import { profileStore, useApplyProfile, useProfile } from './features/profile/profileStore'
@@ -36,5 +37,6 @@ export default function App() {
   if (route.id === 'medicine' && route.param) {
     return <MedicineDetailScreen key={route.param} id={route.param} profile={profile} />
   }
-  return <HomeScreen profile={profile} page={route.id === 'profile' ? 'profile' : 'medicines'} />
+  if (route.id === 'profile') return <ProfileScreen profile={profile} />
+  return <HomeScreen />
 }

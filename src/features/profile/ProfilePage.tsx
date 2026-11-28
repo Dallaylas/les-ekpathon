@@ -7,7 +7,7 @@ import { ProfileEditor } from './ProfileEditor'
 import { profilesEqual, saveProfile } from './profileStore'
 
 /**
- * Right tab: the functioning profile (set at first launch, changed only
+ * Profile screen body: the functioning profile (set at first launch, changed only
  * here) and the app settings.
  */
 export function ProfilePage({ profile }: { profile: Profile }) {

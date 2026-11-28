@@ -2,8 +2,8 @@ import { useMemo, useSyncExternalStore } from 'react'
 import type { RouteId } from '../types'
 
 // Hash routing with no router dependency:
-//   #medicines        my medicines (default)    ┐ the two tab pages; swiping
-//   #profile          profile and settings      ┘ between them replaces history
+//   #medicines        my medicines (default, home)
+//   #profile          profile and settings (pushed, from the top-right button)
 //   #add              add a medicine (pushed)
 //   #medicine/<id>    one saved medicine's card (pushed)
 //   #leaflet-demo/<barcode>  a demo leaflet opened from manual barcode entry
