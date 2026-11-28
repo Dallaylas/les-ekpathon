@@ -141,3 +141,21 @@
     transform: translateY(0);
   }
 }
+
+/* The text column never grows past the card (with words kept whole, an auto
+   grid column took the longest word's width and spilled out). */
+.reader-view__option-copy {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Gigantic text: less padding, smaller gaps and icon, so the words get the room. */
+:root[data-text-size='gigantic'] .reader-view__option {
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+:root[data-text-size='gigantic'] .reader-view__option svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+:root[data-text-size='gigantic'] .reader-view fieldset {
+  grid-auto-rows: auto;
+}
