@@ -61,6 +61,11 @@ export function addSavedMedicine(entry: Omit<SavedMedicine, 'id' | 'savedAt'>): 
   return saved.id
 }
 
+/** Changes fields of a saved medicine (e.g. its regimen). */
+export function updateSavedMedicine(id: string, patch: Partial<Omit<SavedMedicine, 'id' | 'savedAt'>>) {
+  savedMedicinesStore.set(savedMedicinesStore.get().map((s) => (s.id === id ? { ...s, ...patch } : s)))
+}
+
 export function removeSavedMedicine(id: string) {
   savedMedicinesStore.set(savedMedicinesStore.get().filter((s) => s.id !== id))
 }

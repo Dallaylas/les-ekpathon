@@ -4,6 +4,8 @@
 export const TOOL_NAMES = [
   'list_my_medicines',
   'add_medicine',
+  'set_schedule',
+  'remove_medicine',
   'search_medicine',
   'read_section',
   'ask_leaflet',

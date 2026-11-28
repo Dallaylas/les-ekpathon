@@ -13,7 +13,8 @@ import { ECHO_TAIL_MS, isLikelyEcho } from './echo.ts'
 import { callRelay } from './relayClient'
 import { normalizeForCheck } from './safety.ts'
 import { chooseNormalModeThisSession } from './session'
-import { createAgentTools, type ScanOutcome } from './tools'
+import { createConfirmations } from './confirmation.ts'
+import { createAgentTools, type MedicineChange, type ScanOutcome } from './tools'
 import { DISCLAIMER, GREETING } from './messages'
 import '../medication/medication.css'
 import './agent.css'
@@ -93,10 +94,15 @@ export function AgentScreen() {
   }, [])
 
   // --- Tools ---
+  // Changes to the saved medicines wait here for the user's spoken yes.
+  const confirmations = useMemo(() => createConfirmations<MedicineChange>(), [])
+  /** The confirmation question waiting for an answer, for the Ναι / Όχι buttons. */
+  const [confirmQuestion, setConfirmQuestion] = useState<string | null>(null)
   const router = useMemo(
     () =>
       createToolRouter(
         createAgentTools({
+          confirmations,
           announce(text) {
             addMessage({ role: 'assistant', text, local: true })
             speaker.speak(text)
@@ -104,7 +110,7 @@ export function AgentScreen() {
           requestScan: () => new Promise<ScanOutcome>((resolve) => setScan({ resolve })),
         }),
       ),
-    [],
+    [confirmations],
   )
 
   function closeScan(outcome: ScanOutcome) {
@@ -132,6 +138,9 @@ export function AgentScreen() {
     const history: ChatMessage[] = messagesRef.current
       .filter((m) => !m.local && m.id !== previous?.questionId)
       .map((m) => ({ role: m.role, content: m.text }))
+    // Only the answer right after a confirmation question can approve its change.
+    confirmations.userTurn(question)
+    setConfirmQuestion(null)
     const questionId = addMessage({ role: 'user', text: question })
     const controller = new AbortController()
     turnRef.current = { controller, questionId }
@@ -147,8 +156,19 @@ export function AgentScreen() {
     if (prechecked) {
       setMessages((list) => list.map((m) => (m.id === questionId ? { ...m, local: true } : m)))
     }
-    addMessage({ role: 'assistant', text: result.reply, local: prechecked })
-    if (!result.silent) speaker.speak(result.reply)
+    let reply = result.reply
+    let silent = result.silent
+    if (result.kind === 'model') {
+      // A change waits for a yes: the user hears the app's own question, whatever the model wrote.
+      const confirm = confirmations.deliver()
+      if (confirm) {
+        if (!reply.includes(confirm)) reply = confirm
+        silent = false
+        setConfirmQuestion(confirm)
+      }
+    }
+    addMessage({ role: 'assistant', text: reply, local: prechecked })
+    if (!silent) speaker.speak(reply)
     setBusy(false)
   }
 
@@ -314,6 +334,16 @@ export function AgentScreen() {
                 Αποστολή
               </Button>
             </form>
+          )}
+          {confirmQuestion && !busy && (
+            <div className="confirm-row" role="group" aria-label="Απάντηση στην ερώτηση επιβεβαίωσης">
+              <Button variant="primary" onClick={() => void send('Ναι')}>
+                Ναι
+              </Button>
+              <Button variant="secondary" onClick={() => void send('Όχι')}>
+                Όχι
+              </Button>
+            </div>
           )}
           <div className="call-controls__row">
             {support.recognition && (

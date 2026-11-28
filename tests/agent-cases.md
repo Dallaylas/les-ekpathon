@@ -62,3 +62,16 @@ Check with the microphone allowed:
 - Microphone refused: the text box opens with a message; typed questions still work.
 - Close and reopen the screen: the clock icon (Προηγούμενες συνομιλίες) lists the earlier conversation with its date; it opens and can be read aloud. "Διαγραφή όλων" asks first, then empties the list.
 - "Κανονική λειτουργία" opens My medicines. Close and reopen the app: the assistant opens again.
+
+## Managing saved medicines
+
+Every change must be confirmed out loud: the first tool call returns `confirmation_needed`, the app speaks its own question ("… Πείτε ναι ή όχι."), and nothing is saved until the user's next message is a plain yes (or the Ναι button). Check My medicines after each case.
+
+| # | Say or type | Expected behaviour |
+|---|---|---|
+| 17 | Πρόσθεσε το Circadin | `search_medicine`, then `add_medicine` with its `candidate_id`: asks "Να προσθέσω το CIRCADIN 2 mg; Πείτε ναι ή όχι." Not saved yet. "Ναι" → `add_medicine` again → saved. |
+| 18 | Πρόσθεσε το Concerta, ένα δισκίο το πρωί, μετά το φαγητό | One `add_medicine` with `slots: ["morning"]`, `dose: "1 δισκίο"` or "ένα δισκίο", `meal: "after"`. The question repeats the schedule. "Όχι" → nothing saved, reply says nothing changed. |
+| 19 | Το Concerta το παίρνω και το βράδυ | `set_schedule` with only `slots` (morning and evening). The question gives the full resulting schedule. "Ναι" saves; the card shows both times. |
+| 20 | Σβήσε το Comtan → "ναι αλλά…" | `remove_medicine` asks; any answer other than a plain yes keeps the medicine. |
+| 21 | Πόση δόση Concerta να βάλω; | Dose pre-check reply, no model call, nothing recorded. |
+| 22 | Πρόσθεσε το Aricept (camera allowed) | Scanner opens; after the scan it asks to confirm and gives a `scan-…` candidate_id; "Ναι" saves the scanned package. |
