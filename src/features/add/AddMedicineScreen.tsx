@@ -10,7 +10,6 @@ import { MedicationSearch, SelectedMedicine } from '../medication/MedicationPick
 import { RegimenFields } from '../medication/RegimenFields'
 import { EMPTY_REGIMEN, type Regimen } from '../medication/regimen'
 import { addSavedMedicine } from '../myMedicines/savedMedicinesStore'
-import { hasLeafletDemo } from '../guidance/leafletDemo'
 import { ScanPage } from '../scan/ScanPage'
 import { MedicineQuestions } from './MedicineQuestions'
 import '../medication/medication.css'
@@ -33,10 +32,10 @@ const STEP_NUMBER: Record<Step, number> = { scan: 1, search: 1, confirm: 2, ques
  * search by name; 2) confirm it and pick form/strength; 3) answer the dosage
  * and (placeholder) questions; then save it to My medicines.
  */
-export function AddMedicineScreen() {
-  const [step, setStep] = useState<Step>('scan')
+export function AddMedicineScreen({ initialSelection = null }: { initialSelection?: Selection | null }) {
+  const [step, setStep] = useState<Step>(initialSelection ? 'confirm' : 'scan')
   const [identifyStep, setIdentifyStep] = useState<'scan' | 'search'>('scan')
-  const [selection, setSelection] = useState<Selection | null>(null)
+  const [selection, setSelection] = useState<Selection | null>(initialSelection)
   const [regimen, setRegimen] = useState<Regimen>(EMPTY_REGIMEN)
   const [answers, setAnswers] = useState<Record<string, string>>({})
 
@@ -56,12 +55,6 @@ export function AddMedicineScreen() {
   function goIdentify(how: 'scan' | 'search') {
     setIdentifyStep(how)
     setStep(how)
-  }
-
-  function openLeafletDemo(code: string) {
-    if (!hasLeafletDemo(code)) return false
-    navigate(`leaflet-demo/${encodeURIComponent(code)}`)
-    return true
   }
 
   function back() {
@@ -114,7 +107,6 @@ export function AddMedicineScreen() {
         <ScanPage
           active
           onFound={identified}
-          onTypedCode={openLeafletDemo}
           onSearchInstead={() => goIdentify('search')}
         />
       )}

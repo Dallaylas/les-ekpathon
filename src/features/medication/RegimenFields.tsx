@@ -11,6 +11,8 @@ interface RegimenFieldsProps {
 /** The prescribed dosage: times, dose, food, duration. The card's schedule comes from it. */
 export function RegimenFields({ value, onChange }: RegimenFieldsProps) {
   const doseId = useId()
+  const frequencyId = useId()
+  const timesId = useId()
   const durationId = useId()
   const unitId = useId()
   const set = (patch: Partial<Regimen>) => onChange({ ...value, ...patch })
@@ -23,13 +25,37 @@ export function RegimenFields({ value, onChange }: RegimenFieldsProps) {
   return (
     <div className="regimen-form">
       <ChoiceChips
-        legend="Ώρες λήψης"
+        legend="Μέρος της ημέρας"
         name="time-slots"
         type="checkbox"
         options={TIME_SLOTS}
         selected={value.slots}
         onChange={toggleSlot}
       />
+
+      <div className="field">
+        <label className="field-label" htmlFor={timesId}>Ώρες λήψης</label>
+        <input
+          id={timesId}
+          className="input"
+          type="text"
+          placeholder="π.χ. 08:00 και 20:00"
+          value={value.times ?? ''}
+          onChange={(e) => set({ times: e.target.value })}
+        />
+      </div>
+
+      <div className="field">
+        <label className="field-label" htmlFor={frequencyId}>Συχνότητα λήψης</label>
+        <input
+          id={frequencyId}
+          className="input"
+          type="text"
+          placeholder="π.χ. κάθε μέρα"
+          value={value.frequency ?? ''}
+          onChange={(e) => set({ frequency: e.target.value })}
+        />
+      </div>
 
       <div className="field">
         <label className="field-label" htmlFor={doseId}>

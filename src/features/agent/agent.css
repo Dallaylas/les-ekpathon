@@ -40,6 +40,7 @@
   line-height: var(--leading);
   overflow-wrap: anywhere;
   scroll-margin: var(--space-4);
+  box-shadow: var(--shadow-card);
 }
 .agent-msg:focus-visible {
   outline: 3px solid var(--color-focus);
@@ -48,7 +49,7 @@
 
 .agent-msg--assistant {
   align-self: flex-start;
-  background: var(--color-surface);
+  background: var(--color-control);
   border: 1px solid var(--color-border);
 }
 
@@ -104,6 +105,7 @@
   background: var(--color-fill);
   color: var(--color-on-fill);
   border: var(--border-width) solid var(--color-primary);
+  box-shadow: var(--shadow-card);
 }
 .call--off .call__orb,
 .call--muted .call__orb {
@@ -200,7 +202,8 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--color-bg);
+  background: var(--color-primary-soft);
+  box-shadow: var(--shadow-control);
   min-height: var(--target-min);
   display: flex;
   align-items: center;
@@ -267,8 +270,9 @@
   width: max(3.75rem, var(--target-min));
   height: max(3.75rem, var(--target-min));
   border-radius: 50%;
-  background: var(--color-surface-muted);
+  background: var(--color-control);
   border: var(--border-width) solid var(--color-border-strong);
+  box-shadow: var(--shadow-control);
 }
 .call-button[aria-pressed='true'] .call-button__circle {
   background: var(--color-primary);
@@ -322,9 +326,10 @@
   width: 100%;
   min-height: var(--target-min);
   padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
+  background: var(--color-primary-soft);
   border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   color: var(--color-text);
   font: inherit;
   text-align: left;
@@ -350,6 +355,7 @@
   border: var(--border-width) solid var(--color-danger);
   border-radius: var(--radius-lg);
   background: var(--color-danger-soft);
+  box-shadow: var(--shadow-card);
 }
 .agent__log--static {
   overflow: visible;

@@ -8,4 +8,5 @@
   padding: var(--space-3) var(--space-4);
   background: var(--color-primary-soft);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
 }

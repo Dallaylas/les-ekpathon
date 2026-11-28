@@ -23,25 +23,24 @@
      Fills (buttons, selected chips, the + button) are light green with dark
      text; white text on light green would fail contrast. Text, icons, links
      and control borders on white use the darker --color-primary (5.1:1). */
-  --color-bg: #f4f6f1;
+  --color-bg: #f2f4ef;
   --color-surface: #ffffff;
-  --color-surface-muted: #ebeee7;
-  --color-text: #1a1a1a;
-  --color-text-muted: #4a4a4a;
-  --color-border: #c6cbc0;
-  --color-border-strong: #6b7066; /* 3:1+ for form controls */
+  --color-surface-muted: #e8ede3;
+  --color-text: #1b2917;
+  --color-text-muted: #45543f;
+  --color-border: #bfcab8;
+  --color-border-strong: #62765a; /* 3:1+ for form controls */
   --color-fill: #9ccc65;          /* light green: filled buttons and selections */
   --color-fill-hover: #8bc34a;
-  --color-on-fill: #14280f;       /* text on --color-fill: 9:1 */
+  --color-on-fill: #14280f;       /* text on --color-fill: 8.4:1 */
   --color-primary: #2e7d32;       /* green for text, icons, links, borders on white */
-  --color-primary-soft: #eef7e6;  /* light green tint for backgrounds */
-  --color-focus: #f2b300;
-  --color-desk: #d6dbd1; /* page behind the phone frame on wide screens */
-  --color-camera: #0d0d0d;
-  --color-on-camera: #ffffff;
+  --color-control: color-mix(in srgb, var(--color-fill) 8%, var(--color-surface));
+  --color-primary-soft: color-mix(in srgb, var(--color-fill) 18%, var(--color-surface));
+  --color-fill-soft: color-mix(in srgb, var(--color-fill) 28%, var(--color-surface));
+  --color-focus: #1b5e20;
 
   --color-success: #1b5e20;
-  --color-success-soft: #e3f2dc;
+  --color-success-soft: var(--color-fill-soft);
 
   /* Red Safety Zone */
   --color-danger: #b3001b;
@@ -67,7 +66,10 @@
   --phone-width: 30rem; /* widest the app grows; wider screens show a phone frame */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.06);
+  --shadow-ink: rgb(25 54 19 / 22%);
+  --shadow-contact: rgb(25 54 19 / 14%);
+  --shadow-control: 0 1px 2px var(--shadow-contact), 0 3px 6px var(--shadow-ink);
+  --shadow-card: 0 1px 3px var(--shadow-contact), 0 5px 12px var(--shadow-ink);
 }
 
 /* ------------------------------------------------------------------------
@@ -84,9 +86,9 @@
 }
 :root[data-need-vision='3'] {
   font-size: 137.5%;
-  --color-text-muted: #262626;
-  --color-border: #7d8378;
-  --color-border-strong: #3d4139;
+  --color-text-muted: #263320;
+  --color-border: #64775e;
+  --color-border-strong: #365032;
   --color-primary: #1b5e20;
   --border-width: 3px;
 }
@@ -115,10 +117,7 @@
   --word-spacing: 0.12em;
 }
 
-/* Attention: a calmer screen, no motion and no shadows. */
-:root[data-need-attention] {
-  --shadow-card: none;
-}
+/* Attention: a calmer screen with motion disabled. */
 :root[data-need-attention] *,
 :root[data-need-attention] *::before,
 :root[data-need-attention] *::after {

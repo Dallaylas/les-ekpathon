@@ -1,6 +1,6 @@
 // Fixed app content: profile options and form choices. Medicine data comes
 // from public/data/medicines/ (see src/features/medicines/).
-import type { NeedOption, Option, Preset } from '../types'
+import type { NeedOption, Option } from '../types'
 
 // --- Profile ----------------------------------------------------------------
 
@@ -20,22 +20,6 @@ export const INTENSITY_LEVELS: readonly Option[] = [
 ]
 
 export const INTENSITY_LEGEND = '1 = ήπια · 2 = μέτρια · 3 = έντονη'
-
-/** Starting points only: the user adjusts each need afterwards. Placeholder values. */
-export const PRESETS: readonly Preset[] = [
-  { id: 'low-vision', label: 'Χαμηλή όραση', profile: { needs: { vision: 3 } } },
-  {
-    id: 'older-adult',
-    label: 'Ηλικιωμένος χρήστης',
-    profile: { needs: { vision: 2, hearing: 2, memory: 2, dexterity: 2 } },
-  },
-  {
-    id: 'cognitive',
-    label: 'Γνωστικές δυσκολίες',
-    profile: { needs: { comprehension: 3, memory: 2, attention: 2 } },
-  },
-  { id: 'none', label: 'Χωρίς ειδικές ανάγκες', profile: { needs: {} } },
-]
 
 // --- Dosage form ------------------------------------------------------------
 

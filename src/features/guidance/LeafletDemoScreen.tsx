@@ -1,65 +1,23 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../../components/ui/Icon'
 import { navigateBack } from '../../routing/useRoute'
+import { RegimenSummary } from '../medication/RegimenSummary'
+import type { Regimen } from '../medication/regimen'
 import { strengthLabel } from '../medicines/format'
 import { LeafletReaderIcon, type ReaderIconName } from './LeafletReaderIcon'
 import { loadLeafletDemo, type ReaderBlock, type ReaderChapter, type ReaderRow, type ReaderUnit } from './leafletDemo'
+import type { ReaderViewId } from './readerView'
+import { ReaderFold, ViewPicker } from './ViewPicker'
 import './guidance.css'
 import './leafletReader.css'
-
-const VIEWS = [
-  { id: 'easy-read', label: 'Easy-to-Read & Bionic Focus', icon: 'book' },
-  { id: 'step', label: 'Step-by-Step Micro-Cards', icon: 'steps' },
-  { id: 'contrast', label: 'High-Contrast & Audio First (TTS)', icon: 'eye' },
-  { id: 'visual', label: 'Visual Matrix', icon: 'matrix' },
-] as const
-
-function ViewPicker() {
-  const [view, setView] = useState<(typeof VIEWS)[number]>(VIEWS[0])
-  const picker = useRef<HTMLDetailsElement>(null)
-  const summary = useRef<HTMLElement>(null)
-  const labelId = useId()
-  const selectedId = useId()
-
-  function select(option: (typeof VIEWS)[number]) {
-    setView(option)
-    if (picker.current) picker.current.open = false
-    summary.current?.focus()
-  }
-
-  return (
-    <div className="reader-view">
-      <span className="reader-view__label" id={labelId}>Τρόπος προβολής</span>
-      <details ref={picker} className="reader-view__picker">
-        <summary ref={summary} aria-labelledby={`${labelId} ${selectedId}`}>
-          <span id={selectedId}>{view.label}</span>
-          <span className="reader-view__sign" aria-hidden="true" />
-        </summary>
-        <fieldset aria-labelledby={labelId}>
-          {VIEWS.map((option) => (
-            <label key={option.id} className="reader-view__option">
-              <input
-                type="radio"
-                name={labelId}
-                value={option.id}
-                checked={view.id === option.id}
-                onChange={() => select(option)}
-              />
-              <LeafletReaderIcon name={option.icon} compact />
-              <span>{option.label}</span>
-            </label>
-          ))}
-        </fieldset>
-      </details>
-    </div>
-  )
-}
 
 function SourcePanel({ text }: { text: string }) {
   return (
     <details className="reader-source">
       <summary>Δείτε το αρχικό κείμενο ΦΟΧ</summary>
-      <div className="reader-source__text">{text}</div>
+      <ReaderFold>
+        <div className="reader-source__text">{text}</div>
+      </ReaderFold>
     </details>
   )
 }
@@ -79,7 +37,9 @@ function ReaderAccordion({ level, title, icon, children }: {
           <span>{title}</span>
         </Heading>
       </summary>
-      <div className={`reader-${level}__body`}>{children}</div>
+      <ReaderFold>
+        <div className={`reader-${level}__body`}>{children}</div>
+      </ReaderFold>
     </details>
   )
 }
@@ -124,10 +84,11 @@ function LeafletUnit({ unit }: { unit: ReaderUnit }) {
   )
 }
 
-function LeafletChapter({ chapter }: { chapter: ReaderChapter }) {
+function LeafletChapter({ chapter, children }: { chapter: ReaderChapter; children?: ReactNode }) {
   return (
     <section id={chapter.id} className="reader-chapter">
       <ReaderAccordion level="chapter" title={chapter.title} icon={chapter.icon}>
+        {children}
         {chapter.units.map((unit) => <LeafletUnit key={unit.id} unit={unit} />)}
       </ReaderAccordion>
     </section>
@@ -136,8 +97,15 @@ function LeafletChapter({ chapter }: { chapter: ReaderChapter }) {
 
 type LoadedDemo = NonNullable<Awaited<ReturnType<typeof loadLeafletDemo>>>
 
-export function LeafletDemoScreen({ barcode }: { barcode: string }) {
+export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
+  barcode: string
+  regimen: Regimen
+  defaultView: ReaderViewId
+  children?: ReactNode
+}) {
   const [result, setResult] = useState<LoadedDemo | 'missing' | 'error' | null>(null)
+  const [selectedView, setSelectedView] = useState<ReaderViewId | null>(null)
+  const view = selectedView ?? defaultView
   const back = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -158,7 +126,7 @@ export function LeafletDemoScreen({ barcode }: { barcode: string }) {
   const loaded = result && typeof result === 'object' ? result : null
 
   return (
-    <div className="leaflet-reader" data-icf-mode="easy-read">
+    <div className="leaflet-reader" data-icf-mode={view}>
       <header className="leaflet-reader__header">
         <div className="leaflet-reader__brand">
           <b>ClearMed</b>
@@ -166,7 +134,7 @@ export function LeafletDemoScreen({ barcode }: { barcode: string }) {
             <Icon name="back" size={22} />
           </button>
         </div>
-        {loaded && <ViewPicker />}
+        {loaded && <ViewPicker view={view} onSelect={setSelectedView} />}
       </header>
       <main className="leaflet-reader__layout">
         {!result && <p role="status">Φόρτωση φύλλου οδηγιών…</p>}
@@ -176,19 +144,28 @@ export function LeafletDemoScreen({ barcode }: { barcode: string }) {
           <>
             <div className="leaflet-reader__hero">
               <small>ΠΡΟΣΒΑΣΙΜΟΣ ΟΔΗΓΟΣ</small>
-              <h1>{loaded.demo.brand} {strengthLabel(loaded.demo.package.strength)}</h1>
-              <p>{loaded.demo.substance} · {loaded.demo.formLabel}</p>
+              <h1>{loaded.details.brand} {strengthLabel(loaded.details.strength)}</h1>
+              <p>{loaded.details.substance} · {loaded.details.formLabel}</p>
               <p className="leaflet-reader__notice">
-                Πρωτότυπο επίδειξης, όχι συνταγή. Δεν έχει καταχωριστεί προσωπική δόση.
-                {' '}Το ΦΟΧ και οι απλές αποδόσεις δεν έχουν επικυρωθεί ανεξάρτητα.
+                Πρωτότυπο επίδειξης για την ανάγνωση του φύλλου οδηγιών. Το ΦΟΧ και οι απλές
+                αποδόσεις δεν έχουν επικυρωθεί ανεξάρτητα.
               </p>
               <p className="leaflet-reader__status" role="status">Επίσημο κείμενο πηγής σε ευανάγνωστες γραμμές.</p>
             </div>
-            {loaded.demo.chapters.map((chapter) => <LeafletChapter key={chapter.id} chapter={chapter} />)}
+            {loaded.chapters.map((chapter) => (
+              <LeafletChapter key={chapter.id} chapter={chapter}>
+                {chapter.id === 'ch3' && (
+                  <section className="reader-regimen" aria-labelledby="reader-regimen-title">
+                    <h3 id="reader-regimen-title">Το πρόγραμμα λήψης σας</h3>
+                    <RegimenSummary regimen={regimen} />
+                  </section>
+                )}
+              </LeafletChapter>
+            ))}
             <SourcePanel text={loaded.source} />
-            <footer>Το ClearMed υποστηρίζει την κατανόηση και δεν αντικαθιστά τον γιατρό ή τον φαρμακοποιό.</footer>
           </>
         )}
+        {children}
       </main>
     </div>
   )

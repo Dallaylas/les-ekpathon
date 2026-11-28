@@ -1,5 +1,5 @@
 import type { ReaderIconName } from './LeafletReaderIcon'
-import type { MedicinePackage } from '../medicines/types'
+import type { Medicine, Selection } from '../medicines/types'
 
 export type ReaderRow = { icon: ReaderIconName } & ({ text: string } | { lines: string[] })
 
@@ -24,28 +24,67 @@ export interface ReaderChapter {
   units: ReaderUnit[]
 }
 
-export interface LeafletDemo {
+interface DemoPackage {
   brand: string
   substance: string
   formLabel: string
-  package: Pick<MedicinePackage, 'form' | 'strength'>
-  chapters: ReaderChapter[]
+  form: string
+  strength: string
 }
 
-const demos = import.meta.glob<LeafletDemo>('../../data/leaflet-demos/*/index.json', { import: 'default' })
+const packages = import.meta.glob<DemoPackage>('../../data/leaflet-demos/*/metadata.json', {
+  eager: true,
+  import: 'default',
+})
+const demos = import.meta.glob<{ chapters: ReaderChapter[] }>('../../data/leaflet-demos/*/index.json', {
+  import: 'default',
+})
 const leaflets = import.meta.glob<string>('../../data/leaflet-demos/*/leaflet.md', {
   query: '?raw',
   import: 'default',
 })
 
-export function hasLeafletDemo(barcode: string) {
-  const folder = `../../data/leaflet-demos/${barcode}`
-  return Object.hasOwn(demos, `${folder}/index.json`) && Object.hasOwn(leaflets, `${folder}/leaflet.md`)
+const demoSelections = new Map<string, Selection>()
+
+for (const [path, details] of Object.entries(packages)) {
+  const barcode = path.split('/').at(-2)!
+  const pkg = {
+    drug_id: barcode,
+    barcode,
+    form: details.form,
+    strength: details.strength,
+    packaging: null,
+    market_status: { is_discontinued: false },
+  }
+  const medicine: Medicine = {
+    id: `leaflet-demo/${barcode}`,
+    brand: details.brand,
+    substances: [details.substance],
+    primary_atc: '',
+    mahs: [],
+    has_pil: true,
+    leaflet: `leaflet-demo/${barcode}`,
+    packages: [pkg],
+  }
+  demoSelections.set(barcode, { medicine, pkg, via: 'barcode' })
+}
+
+export const leafletDemoMedicines = Array.from(demoSelections.values(), ({ medicine }) => medicine)
+
+export function findLeafletDemo(barcode: string | null) {
+  return barcode ? demoSelections.get(barcode) : undefined
+}
+
+export function loadLeafletDemoSource(barcode: string) {
+  return leaflets[`../../data/leaflet-demos/${barcode}/leaflet.md`]?.()
 }
 
 export async function loadLeafletDemo(barcode: string) {
   const folder = `../../data/leaflet-demos/${barcode}`
-  if (!hasLeafletDemo(barcode)) return null
-  const [demo, source] = await Promise.all([demos[`${folder}/index.json`](), leaflets[`${folder}/leaflet.md`]()])
-  return { demo, source }
+  const sourceLoader = leaflets[`${folder}/leaflet.md`]
+  const demoLoader = demos[`${folder}/index.json`]
+  const details = packages[`${folder}/metadata.json`]
+  if (!sourceLoader || !demoLoader || !details) return null
+  const [{ chapters }, source] = await Promise.all([demoLoader(), sourceLoader()])
+  return { chapters, source, details }
 }

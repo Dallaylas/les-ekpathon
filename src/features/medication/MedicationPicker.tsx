@@ -72,7 +72,7 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
           <p className="field-hint" role="status">
             {query.trim()
               ? results.length === 0
-                ? 'Δεν βρέθηκε φάρμακο. Η βάση της εφαρμογής έχει προς το παρόν 20 φάρμακα.'
+                ? 'Δεν βρέθηκε φάρμακο.'
                 : `${results.length} ${results.length === 1 ? 'αποτέλεσμα' : 'αποτελέσματα'}`
               : `Όλα τα φάρμακα της βάσης (${all.length})`}
           </p>

@@ -6,7 +6,7 @@ import type { RouteId } from '../types'
 //   #profile          profile and settings (pushed, from the top-right button)
 //   #add              add a medicine (pushed)
 //   #medicine/<id>    one saved medicine's card (pushed)
-//   #leaflet-demo/<barcode>  a demo leaflet opened from manual barcode entry
+//   #leaflet-demo/<barcode>  start the add flow with a demo package selected
 //   #agent            voice assistant (blind mode opens it on launch)
 
 export interface Route {

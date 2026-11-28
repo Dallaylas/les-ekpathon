@@ -1,7 +1,10 @@
+import { useRef } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
 import { Icon } from '../../components/ui/Icon'
 import { navigate } from '../../routing/useRoute'
+import { ViewPicker } from '../guidance/ViewPicker'
+import type { ReaderViewId } from '../guidance/readerView'
 import { MyMedicinesPage } from '../myMedicines/MyMedicinesPage'
 import './home.css'
 
@@ -10,7 +13,19 @@ import './home.css'
  * bottom bar has My medicines (left), the raised voice assistant button
  * (middle) and Add medicine (right).
  */
-export function HomeScreen() {
+export function HomeScreen({ view, isAutomatic, hasProfileNeeds, onViewChange }: {
+  view: ReaderViewId
+  isAutomatic: boolean
+  hasProfileNeeds: boolean
+  onViewChange: (view: ReaderViewId | null) => void
+}) {
+  const pickerArea = useRef<HTMLDivElement>(null)
+
+  function resetView() {
+    onViewChange(null)
+    pickerArea.current?.querySelector('summary')?.focus()
+  }
+
   return (
     <MobileShell
       header={
@@ -57,6 +72,16 @@ export function HomeScreen() {
         </nav>
       }
     >
+      <div ref={pickerArea} className="home-reader-view">
+        <ViewPicker view={view} onSelect={(next) => {
+          if (next !== view) onViewChange(next)
+        }} />
+        {!isAutomatic && (
+          <button type="button" className="text-button" onClick={resetView}>
+            {hasProfileNeeds ? 'Χρήση της πρότασης του προφίλ' : 'Επαναφορά βασικής προβολής'}
+          </button>
+        )}
+      </div>
       <MyMedicinesPage />
     </MobileShell>
   )
