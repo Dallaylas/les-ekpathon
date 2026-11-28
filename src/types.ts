@@ -1,5 +1,5 @@
 /** Screens reachable by URL hash. Onboarding is not a route: it shows until a profile exists. */
-export type RouteId = 'medicines' | 'profile' | 'add' | 'medicine' | 'leaflet-demo' | 'agent'
+export type RouteId = 'medicines' | 'profile' | 'add' | 'medicine' | 'leaflet-demo' | 'agent' | 'scan'
 
 export interface Option {
   id: string

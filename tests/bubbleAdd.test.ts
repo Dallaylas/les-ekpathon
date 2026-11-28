@@ -74,8 +74,9 @@ test('one package goes straight on; an unknown name asks again; an unclear choic
   assert.equal(START_NAME_SEARCH.stage, 'name')
 })
 
-test('the bubble\'s scan panel closes after a found or cancelled result', () => {
-  assert.equal(panelView({ open: false, scanning: true, asking: false }), 'scan')
+test('the bubble never draws the scanner in its panel; the conversation waits for the return', () => {
+  // A scan opens the full scan page (#scan); the panel shows the conversation, never a scanner.
+  assert.equal(panelView({ open: false, scanning: true, asking: false }), 'chat')
   // Scan ended (closeScan clears it for found and cancelled alike):
   assert.equal(panelView({ open: false, scanning: false, asking: false }), 'button')
   assert.equal(panelView({ open: true, scanning: false, asking: false }), 'chat', 'back to the conversation if it was open')

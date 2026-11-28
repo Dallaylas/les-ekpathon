@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useOverlayHost } from '../../components/layout/overlayHost'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
-import { ScanPage } from '../scan/ScanPage'
+import { navigate } from '../../routing/useRoute'
+import { bubbleScan } from '../scan/scanRequest'
 import { AssistantLog, ConfirmButtons, MUTE_LABEL, STOP_LABEL } from './AssistantParts'
 import { BUBBLE_STYLE, LONG_PRESS_MS, STATE_LABELS, bubbleState, createIdlePulse, panelView } from './bubbleLayout'
 import { setMicListening } from './micStatus'
@@ -42,8 +43,23 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
   const stateId = useId()
   const [input, setInput] = useState('')
 
-  // The scanner (asked for by add_medicine) fills the panel; the name search opens it too.
-  const view = panelView({ open, scanning: call.scan !== null, asking: call.namePrompt !== null })
+  // The scanner (asked for by add_medicine) opens as the full scan page, not in the panel.
+  // The conversation opens with it, so the user comes back to the assistant after the scan.
+  const scanRequest = call.scan
+  const openScanPage = useEffectEvent(() => {
+    const closeScan = call.closeScan // this request's
+    bubbleScan.open(
+      (outcome) => {
+        setOpen(true)
+        closeScan(outcome)
+      },
+      (path) => navigate(path),
+    )
+  })
+  useEffect(() => {
+    if (scanRequest) openScanPage()
+  }, [scanRequest])
+  const view = panelView({ open, scanning: scanRequest !== null, asking: call.namePrompt !== null })
   const panelOpen = view !== 'button'
 
   // Focus: into the panel when it opens, back to the small button when it closes.
@@ -103,8 +119,7 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
   }
 
   function close() {
-    if (call.scan) call.closeScan({ status: 'cancelled' })
-    else if (call.namePrompt) call.cancelNameSearch()
+    if (call.namePrompt) call.cancelNameSearch()
     setOpen(false)
   }
 
@@ -183,7 +198,7 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
 
       {panelOpen && (
         <section
-          className={`assistant-panel${view === 'scan' ? ' assistant-panel--scan' : ''}`}
+          className="assistant-panel"
           role="dialog"
           aria-labelledby={titleId}
           onKeyDown={(e) => {
@@ -192,93 +207,80 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
         >
           <div className="assistant-panel__head">
             <h2 id={titleId} ref={headingRef} tabIndex={-1} className="assistant-panel__title">
-              {call.scan ? 'Σάρωση barcode' : 'Βοηθός'}
+              Βοηθός
             </h2>
             <Button variant="secondary" onClick={close}>
-              {call.scan ? 'Άκυρο' : 'Κλείσιμο'}
+              Κλείσιμο
             </Button>
           </div>
 
-          {call.scan ? (
-            <div className="assistant-panel__scan">
-              <ScanPage
-                active
-                onFound={(selection) => call.closeScan({ status: 'found', selection })}
-                onSearchInstead={() => call.closeScan({ status: 'search_instead' })}
-                onCameraFailed={(reason) => call.closeScan({ status: 'scan_unavailable', reason })}
-              />
-            </div>
-          ) : (
-            <>
-              <div className="assistant-panel__turn">
-                <button type="button" className={`assistant-stop${speaking ? ' assistant-stop--active' : ''}`} onClick={call.stopSpeaking}>
-                  <span className="assistant-stop__mark" aria-hidden="true" />
-                  {STOP_LABEL}
+          <div className="assistant-panel__turn">
+            <button type="button" className={`assistant-stop${speaking ? ' assistant-stop--active' : ''}`} onClick={call.stopSpeaking}>
+              <span className="assistant-stop__mark" aria-hidden="true" />
+              {STOP_LABEL}
+            </button>
+            {support.recognition &&
+              (blocked ? (
+                <button type="button" className="assistant-mute assistant-mute--blocked" onClick={call.retryMic}>
+                  <Icon name="micOff" size={22} />
+                  {RETRY_LABEL}
                 </button>
-                {support.recognition &&
-                  (blocked ? (
-                    <button type="button" className="assistant-mute assistant-mute--blocked" onClick={call.retryMic}>
-                      <Icon name="micOff" size={22} />
-                      {RETRY_LABEL}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className={`assistant-mute${listening ? ' assistant-mute--on' : ''}`}
-                      aria-pressed={muted}
-                      onClick={call.toggleMute}
-                    >
-                      <Icon name={muted ? 'micOff' : 'mic'} size={22} />
-                      {MUTE_LABEL}
-                      {listening && (
-                        <>
-                          <span className="assistant-ring assistant-ring--button" aria-hidden="true" />
-                          <span className="assistant-tag" aria-hidden="true">
-                            Ακούω
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  ))}
-              </div>
-              {call.namePrompt && (
-                <p className="assistant-panel__ask" role="status">
-                  {call.namePrompt}
-                </p>
-              )}
-              {speakerState.blocked && (
-                <Button variant="primary" block onClick={() => speaker.repeat()}>
-                  Ενεργοποίηση φωνής
-                </Button>
-              )}
-              <p className={`assistant-panel__status assistant-panel__status--${visual}`}>
-                {!status && motion}
-                <span role="status">{status || PHASE_LABEL[phase]}</span>
-              </p>
-              {phase === 'blocked' && call.blockedReason && <p className="agent-note">{call.blockedReason}</p>}
-              <AssistantLog ref={logRef} messages={call.messages} />
-              <div className="assistant-panel__controls">
-                {call.confirmQuestion && !busy && <ConfirmButtons onAnswer={(answer) => void call.send(answer)} />}
-                <form className="agent-form" onSubmit={submit}>
-                  <label className="visually-hidden" htmlFor={inputId}>
-                    Γράψτε την ερώτησή σας
-                  </label>
-                  <input
-                    id={inputId}
-                    className="input"
-                    type="text"
-                    autoComplete="off"
-                    placeholder="Γράψτε την ερώτησή σας"
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                  />
-                  <Button type="submit" variant="primary" disabled={!input.trim()}>
-                    Αποστολή
-                  </Button>
-                </form>
-              </div>
-            </>
+              ) : (
+                <button
+                  type="button"
+                  className={`assistant-mute${listening ? ' assistant-mute--on' : ''}`}
+                  aria-pressed={muted}
+                  onClick={call.toggleMute}
+                >
+                  <Icon name={muted ? 'micOff' : 'mic'} size={22} />
+                  {MUTE_LABEL}
+                  {listening && (
+                    <>
+                      <span className="assistant-ring assistant-ring--button" aria-hidden="true" />
+                      <span className="assistant-tag" aria-hidden="true">
+                        Ακούω
+                      </span>
+                    </>
+                  )}
+                </button>
+              ))}
+          </div>
+          {call.namePrompt && (
+            <p className="assistant-panel__ask" role="status">
+              {call.namePrompt}
+            </p>
           )}
+          {speakerState.blocked && (
+            <Button variant="primary" block onClick={() => speaker.repeat()}>
+              Ενεργοποίηση φωνής
+            </Button>
+          )}
+          <p className={`assistant-panel__status assistant-panel__status--${visual}`}>
+            {!status && motion}
+            <span role="status">{status || PHASE_LABEL[phase]}</span>
+          </p>
+          {phase === 'blocked' && call.blockedReason && <p className="agent-note">{call.blockedReason}</p>}
+          <AssistantLog ref={logRef} messages={call.messages} />
+          <div className="assistant-panel__controls">
+            {call.confirmQuestion && !busy && <ConfirmButtons onAnswer={(answer) => void call.send(answer)} />}
+            <form className="agent-form" onSubmit={submit}>
+              <label className="visually-hidden" htmlFor={inputId}>
+                Γράψτε την ερώτησή σας
+              </label>
+              <input
+                id={inputId}
+                className="input"
+                type="text"
+                autoComplete="off"
+                placeholder="Γράψτε την ερώτησή σας"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+              />
+              <Button type="submit" variant="primary" disabled={!input.trim()}>
+                Αποστολή
+              </Button>
+            </form>
+          </div>
         </section>
       )}
     </div>,

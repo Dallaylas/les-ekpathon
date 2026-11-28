@@ -5,6 +5,7 @@ import { AddMedicineScreen } from './features/add/AddMedicineScreen'
 import { MedicineDetailScreen } from './features/myMedicines/MedicineDetailScreen'
 import { AgentScreen } from './features/agent/AgentScreen'
 import { AssistantBubble } from './features/agent/AssistantBubble'
+import { BubbleScanScreen } from './features/scan/BubbleScanScreen'
 import { ProfileScreen } from './features/profile/ProfileScreen'
 import { findLeafletDemo } from './features/guidance/leafletDemo'
 import { defaultReaderView, type ReaderViewId } from './features/guidance/readerView'
@@ -81,7 +82,8 @@ export default function App() {
     <>
       <Screen key={routeKey} route={route} profile={profile} readerView={readerView} />
       {/* Above the screens, so the conversation carries on across navigation. */}
-      {bubble && <AssistantBubble hidden={route.id === 'agent'} />}
+      {/* Hidden on the full-page assistant and on the full scan page it opened. */}
+      {bubble && <AssistantBubble hidden={route.id === 'agent' || route.id === 'scan'} />}
     </>
   )
 }
@@ -97,6 +99,7 @@ function Screen({
   readerView: ReaderViewId
 }) {
   if (route.id === 'agent') return <AgentScreen />
+  if (route.id === 'scan') return <BubbleScanScreen />
   if (route.id === 'add') return <AddMedicineScreen />
   if (route.id === 'leaflet-demo' && route.param) {
     return <AddMedicineScreen key={route.param} initialSelection={findLeafletDemo(route.param)} />

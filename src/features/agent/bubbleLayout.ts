@@ -53,13 +53,13 @@ export const BUBBLE_STYLE = {
 } as Record<string, string>
 
 /**
- * What the bubble shows: the small button, the scanner (filling the panel),
- * or the conversation. When a scan ends (found or cancelled) the scanner
- * goes: back to the conversation if the user had opened it, else the button.
+ * What the bubble shows: the small button or the conversation. The scanner is
+ * never drawn in the panel: it opens as the full scan page (#scan), and the
+ * bubble is hidden there. A scan request opens the conversation, so after the
+ * scan (found or cancelled) the user is back in the assistant.
  */
-export function panelView({ open, scanning, asking }: { open: boolean; scanning: boolean; asking: boolean }): 'button' | 'scan' | 'chat' {
-  if (scanning) return 'scan'
-  return open || asking ? 'chat' : 'button'
+export function panelView({ open, scanning, asking }: { open: boolean; scanning: boolean; asking: boolean }): 'button' | 'chat' {
+  return open || scanning || asking ? 'chat' : 'button'
 }
 
 // ---- Visual states (decoration only; behaviour and screen-reader text are unchanged) ----

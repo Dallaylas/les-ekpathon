@@ -8,6 +8,7 @@ import type { RouteId } from '../types'
 //   #medicine/<id>    one saved medicine's card (pushed)
 //   #leaflet-demo/<barcode>  start the add flow with a demo package selected
 //   #agent            voice assistant (blind mode opens it on launch)
+//   #scan             full scan page, opened by the assistant bubble (scan/BubbleScanScreen.tsx)
 
 export interface Route {
   id: RouteId
@@ -15,7 +16,7 @@ export interface Route {
   param: string | null
 }
 
-const ROUTES: readonly RouteId[] = ['medicines', 'profile', 'add', 'medicine', 'leaflet-demo', 'agent']
+const ROUTES: readonly RouteId[] = ['medicines', 'profile', 'add', 'medicine', 'leaflet-demo', 'agent', 'scan']
 export const DEFAULT_ROUTE: RouteId = 'medicines'
 
 function parse(hash: string): Route {
