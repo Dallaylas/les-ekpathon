@@ -125,3 +125,110 @@
   animation: none !important;
   scroll-behavior: auto !important;
 }
+/* =========================================================
+   HIGH CONTRAST MODE (LIME + BLACK + WHITE — WCAG AAA)
+   ========================================================= */
+:root[data-high-contrast='true'],
+html.hc-enabled {
+  --color-bg: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-muted: #000000;
+  --color-text: #ffffff;
+  --color-text-muted: #f5f5f5;
+  --color-border: #ffffff;
+  --color-border-strong: #bef264;
+  --color-fill: #bef264;
+  --color-fill-hover: #a3e635;
+  --color-on-fill: #000000;
+  --color-primary: #bef264;
+  --color-control: #111111;
+  --color-primary-soft: #131c08;
+  --color-fill-soft: #1a260a;
+  --color-focus: #38bdf8;
+  --color-danger: #bef264;
+  --color-danger-soft: #0f1705;
+  --color-on-danger: #000000;
+  --border-width: 3px;
+  --shadow-control: none;
+  --shadow-card: none;
+}
+
+/* 1. Τυπογραφία & διάκενα για χαμηλή όραση (όχι απλώς χρώμα) */
+:root[data-high-contrast='true'] body,
+html.hc-enabled body {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  font-size: 1.125rem !important;
+  line-height: 1.7 !important;
+  letter-spacing: 0.025em !important;
+  word-spacing: 0.06em !important;
+  text-shadow: none !important;
+}
+
+/* 2. Διόρθωση ΟΛΩΝ των καρτών (και της κάρτας Ασφαλείας!) σε μαύρο φόντο */
+:root[data-high-contrast='true'] [class*="safety"],
+:root[data-high-contrast='true'] [class*="danger"],
+:root[data-high-contrast='true'] [class*="warning"],
+:root[data-high-contrast='true'] [class*="alert"],
+:root[data-high-contrast='true'] .guidance-card,
+:root[data-high-contrast='true'] .panel,
+:root[data-high-contrast='true'] .my-med,
+html.hc-enabled [class*="safety"],
+html.hc-enabled [class*="danger"],
+html.hc-enabled [class*="warning"],
+html.hc-enabled [class*="alert"],
+html.hc-enabled .guidance-card,
+html.hc-enabled .panel,
+html.hc-enabled .my-med {
+  background-color: #0a0a0a !important;
+  background: #0a0a0a !important;
+  color: #ffffff !important;
+  border: 3px solid #ffffff !important;
+  border-radius: 14px !important;
+  padding: 20px !important;
+  margin-bottom: 18px !important;
+  box-shadow: none !important;
+}
+
+/* Ειδική έμφαση Lime στην κάρτα Ασφαλείας (παχιά αριστερή μπάρα + τίτλος Lime) */
+:root[data-high-contrast='true'] [class*="safety"],
+:root[data-high-contrast='true'] [class*="danger"],
+:root[data-high-contrast='true'] [class*="alert"],
+html.hc-enabled [class*="safety"],
+html.hc-enabled [class*="danger"],
+html.hc-enabled [class*="alert"] {
+  border-color: #bef264 !important;
+  border-left: 10px solid #bef264 !important;
+}
+
+:root[data-high-contrast='true'] [class*="safety"] :is(h1, h2, h3, strong, b, svg),
+:root[data-high-contrast='true'] [class*="danger"] :is(h1, h2, h3, strong, b, svg),
+html.hc-enabled [class*="safety"] :is(h1, h2, h3, strong, b, svg),
+html.hc-enabled [class*="danger"] :is(h1, h2, h3, strong, b, svg) {
+  color: #bef264 !important;
+}
+
+/* 3. Μεγαλύτερα διάκενα στις λίστες οδηγιών */
+:root[data-high-contrast='true'] li,
+html.hc-enabled li {
+  margin-bottom: 14px !important;
+  color: #ffffff !important;
+}
+
+/* 4. Κουμπιά & ενεργά στοιχεία σε Lime */
+:root[data-high-contrast='true'] .btn--primary,
+:root[data-high-contrast='true'] .tab-bar__main-circle,
+html.hc-enabled .btn--primary,
+html.hc-enabled .tab-bar__main-circle {
+  background-color: #bef264 !important;
+  color: #000000 !important;
+  border: 3px solid #bef264 !important;
+  font-weight: 800 !important;
+  min-height: 52px !important;
+}
+
+:root[data-high-contrast='true'] :is(a, button, summary, [role='button'], [tabindex]):focus-visible,
+html.hc-enabled :is(a, button, summary, [role='button'], [tabindex]):focus-visible {
+  outline: 4px solid #38bdf8 !important;
+  outline-offset: 3px !important;
+}

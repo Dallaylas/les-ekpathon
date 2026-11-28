@@ -1,3 +1,4 @@
+import { applyHighContrastToDocument } from "./lib/highContrast";
 import { useEffect, useState } from 'react'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { HomeScreen } from './features/home/HomeScreen'
@@ -19,6 +20,13 @@ export default function App() {
   const route = useRoute()
   const { assistantMode } = useSettings()
   const [viewOverride, setViewOverride] = useState<ReaderViewId | null>(null)
+  const activeReaderView: ReaderViewId = profile
+    ? (viewOverride ?? defaultReaderView(profile))
+    : "easy-read";
+
+  useEffect(() => {
+    applyHighContrastToDocument(activeReaderView === "enhanced-visibility");
+  }, [activeReaderView]);
 
   // The saved profile applies to every screen, on every launch.
   useApplyProfile(profile)

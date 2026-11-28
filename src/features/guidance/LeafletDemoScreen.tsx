@@ -11,6 +11,7 @@ import type { ReaderViewId } from './readerView'
 import { ReaderFold, ViewPicker } from './ViewPicker'
 import './guidance.css'
 import './leafletReader.css'
+import { applyHighContrastToDocument } from '../../lib/highContrast'
 
 function SourcePanel({ text }: { text: string }) {
   return (
@@ -107,6 +108,9 @@ export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
   const [result, setResult] = useState<LoadedDemo | 'missing' | 'error' | null>(null)
   const [selectedView, setSelectedView] = useState<ReaderViewId | null>(null)
   const view = selectedView ?? defaultView
+  useEffect(() => {
+    applyHighContrastToDocument(view === 'enhanced-visibility')
+  }, [view])
   const back = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {

@@ -19,7 +19,7 @@ const VIEWS = [
   },
   {
     id: 'enhanced-visibility',
-    label: 'Ενισχυμένη ορατότητα',
+    label: 'Υψηλη αντιθεση',
     icon: 'eye',
     recommendedFor: 'άτομα με χαμηλή όραση ή αχρωματοψία και άτομα μεγαλύτερης ηλικίας.',
   },
