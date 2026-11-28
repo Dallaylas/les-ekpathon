@@ -92,9 +92,8 @@ function speakWithEvents(text: string, handlers: SpeakHandlers) {
 
 /**
  * First launch, by touch or by voice: 1) voice help, 2) sight (only after
- * "Ναι, θέλω"), with the screen-description question for blind users ("Ναι, θέλω
- * περιγραφή" there skips step 3 and opens the assistant), 3) the
- * four blocks that set up the profile. The first touch anywhere reads the
+ * "Ναι, θέλω"; "Δεν βλέπω καθόλου" there finishes at once: blind mode, screen
+ * described, the assistant opens), 3) the four blocks that set up the profile. The first touch anywhere reads the
  * question and then opens the microphone; spoken answers are understood by
  * the model (/api/choose), and the browser applies only an option from the
  * screen's own list. Spoken text is exactly the visible text.
@@ -158,7 +157,8 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
     flowRef.current = result.state
     setFlow(result.state)
     if (result.effects.includes('unlock-speech')) speaker.unlock()
-    // Blind and wants the screen described: no blocks question; first launch ends here (onboardingFlow.skipsBlocks).
+    // First launch ends here without the remaining questions: "Ναι" + "Δεν βλέπω καθόλου"
+    // (onboardingFlow.takesBlindShortcut), or blind with the screen described (skipsBlocks).
     if (result.effects.includes('finish')) {
       finish()
       return

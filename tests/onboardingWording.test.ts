@@ -106,24 +106,24 @@ test('the model gets exactly the labels shown on screen', async () => {
   assert.deepEqual(sent[1].options.map((o) => o.label), [DESCRIBE_YES, DESCRIBE_NO])
 })
 
-test('skip: "Δεν βλέπω καθόλου" + "Ναι, θέλω περιγραφή" goes to the assistant and never shows the blocks step', () => {
-  const { state, steps, effects } = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: true })
+test('blind shortcut: "Ναι, θέλω" + "Δεν βλέπω καθόλου" goes to the assistant and skips every other question', () => {
+  const { state, steps, effects } = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' })
   assert.ok(skipsBlocks(state))
-  assert.ok(effects.includes('finish'))
-  assert.ok(!steps.includes('blocks'), `steps shown: ${steps.join(' → ')}`)
+  assert.deepEqual(effects, ['unlock-speech', 'start-microphone', 'finish'])
+  // Neither skipped step is ever shown, so neither is in the steps a progress count or back could use.
+  assert.deepEqual(steps, ['voice', 'sight'])
   assert.equal(state.assistantMode, 'blind')
   assert.equal(state.describeScreen, true)
   assert.equal(routeAfter(state.assistantMode), 'agent')
   // Default block answers: none chosen; the profile is complete and valid.
   assert.deepEqual(state.blocks, [])
   assert.deepEqual(profileFrom(state), { needs: { vision: 3 } })
-  // Not in the back history either: back from here goes to the sight question, not to the blocks.
-  assert.equal(next(state, { type: 'back' }).state.step, 'sight')
+  // Not in the back history either: back from here goes to the voice question, not to describe or blocks.
+  assert.equal(next(state, { type: 'back' }).state.step, 'voice')
 })
 
 test('every other combination still asks the blocks question', () => {
   const combos: Action[][] = [
-    [{ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false }],
     [{ type: 'voice-yes' }, { type: 'sight', sight: 'little' }],
     [{ type: 'voice-yes' }, { type: 'sight', sight: 'normal' }],
     [{ type: 'voice-no' }],

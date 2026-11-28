@@ -15,6 +15,7 @@ import {
   questionFor,
   replyThenQuestion,
   spokenText,
+  type FlowState,
   type Step,
 } from '../src/features/onboarding/onboardingFlow.ts'
 
@@ -165,10 +166,7 @@ test('unclear speech or no relay: one "not understood" sentence, then the questi
   // Every time, not only once.
   assert.deepEqual(decideAnswer('voice', { kind: 'no-match' }, INITIAL), { do: 'say', text: UNCLEAR })
   // With "Καθόλου", the hidden contrast block cannot be chosen by voice either.
-  const blind = next(next(next(INITIAL, { type: 'voice-yes' }).state, { type: 'sight', sight: 'none' }).state, {
-    type: 'describe',
-    yes: false,
-  }).state
+  const blind: FlowState = { ...INITIAL, step: 'blocks', voice: true, assistantMode: 'blind', sightVision: 3 }
   assert.deepEqual(decideAnswer('blocks', { kind: 'chosen', id: 'visibility' }, blind), { do: 'say', text: UNCLEAR })
   assert.equal(actionFor('blocks', 'visibility', blind), null)
 })

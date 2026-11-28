@@ -107,13 +107,14 @@ test('rows are whole tap targets of at least 48px, with the state in words', () 
   assert.match(rowsTsx, /export const ON_TEXT = 'Ενεργό'/)
 })
 
-test('blind users: no visual rows; "none + describe yes" still skips the screen', () => {
-  const blind = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false })
+test('blind users: no visual rows; "Ναι" + "Δεν βλέπω καθόλου" never shows the screen', () => {
+  const blind: FlowState = { ...INITIAL, step: 'blocks', voice: true, assistantMode: 'blind', sightVision: 3 }
   assert.equal(showsTextSize(blind), false)
   assert.ok(!visibleBlocks(blind).some((b) => b.id === 'visibility'))
-  const describe = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' })
-  assert.equal(skipsBlocks({ ...describe, describeScreen: true }), true)
-  assert.deepEqual(next(describe, { type: 'describe', yes: true }).effects, ['finish'])
+  assert.equal(skipsBlocks({ ...blind, describeScreen: true }), true)
+  const shortcut = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' })
+  assert.notEqual(shortcut.step, 'blocks')
+  assert.deepEqual(next(next(INITIAL, { type: 'voice-yes' }).state, { type: 'sight', sight: 'none' }).effects, ['finish'])
 })
 
 test('the dexterity level follows "Ευκολία χειρισμού" once set', async () => {

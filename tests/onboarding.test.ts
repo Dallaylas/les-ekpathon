@@ -32,6 +32,9 @@ function run(...actions: Action[]) {
   return { state, effects }
 }
 
+/** A blind user on the blocks screen. The flow itself no longer gets here ("Ναι" + "Δεν βλέπω καθόλου" finishes at once). */
+const BLIND_BLOCKS: FlowState = { ...INITIAL, step: 'blocks', voice: true, micOn: true, assistantMode: 'blind', sightVision: 3 }
+
 test('"Όχι": assistant off, sight skipped, never the microphone', () => {
   const { state, effects } = run({ type: 'voice-no' })
   assert.equal(state.assistantMode, 'off')
@@ -47,18 +50,19 @@ test('"Ναι, θέλω" is the tap that unlocks speech and starts the microphon
   assert.deepEqual(effects, ['unlock-speech', 'start-microphone'])
 })
 
-test('"Δεν βλέπω καθόλου": blind, vision 3, and the screen-description question', () => {
-  const asked = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' })
-  assert.equal(asked.state.assistantMode, 'blind')
-  assert.equal(asked.state.step, 'describe')
-  assert.equal(profileFrom(asked.state).needs.vision, 3)
+test('"Ναι, θέλω" + "Δεν βλέπω καθόλου": blind, vision 3, screen described, and first launch ends', () => {
+  const { state, effects } = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' })
+  assert.equal(state.assistantMode, 'blind')
+  assert.equal(state.describeScreen, true)
+  assert.equal(state.step, 'sight', 'never the describe or blocks step')
+  assert.deepEqual(effects.at(-1), 'finish')
+  assert.equal(profileFrom(state).needs.vision, 3)
+  assert.equal(routeAfter(state.assistantMode), 'agent')
 
-  const yes = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: true })
-  assert.equal(yes.state.describeScreen, true)
-  assert.deepEqual(yes.effects.at(-1), 'finish', '"Ναι, θέλω περιγραφή": straight to the assistant')
-  const no = run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false })
-  assert.equal(no.state.describeScreen, false)
-  assert.equal(no.state.step, 'blocks')
+  // The describe question still works for a blind state reached another way.
+  const describing: FlowState = { ...INITIAL, step: 'describe', voice: true, assistantMode: 'blind', sightVision: 3 }
+  assert.deepEqual(next(describing, { type: 'describe', yes: true }).effects, ['finish'])
+  assert.equal(next(describing, { type: 'describe', yes: false }).state.step, 'blocks')
 })
 
 test('"Λίγο" and "Κανονικά": low-vision, vision 2, no screen-description question', () => {
@@ -76,9 +80,7 @@ test('each block sets its needs; hearing is never set', () => {
     profileFrom(run(...before, { type: 'toggle', block }).state).needs
   assert.deepEqual(only('easy-read', { type: 'voice-no' }), { comprehension: 2, memory: 2, attention: 2 })
   assert.deepEqual(only('audio', { type: 'voice-no' }), { vision: 2 })
-  assert.deepEqual(only('audio', { type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false }), {
-    vision: 3,
-  })
+  assert.deepEqual(profileFrom(next(BLIND_BLOCKS, { type: 'toggle', block: 'audio' }).state).needs, { vision: 3 })
   // "Υψηλή αντίθεση" now only turns high contrast on (a settings switch), not a bigger text size.
   assert.deepEqual(only('visibility', { type: 'voice-no' }), {})
   assert.deepEqual(only('interaction', { type: 'voice-no' }), { dexterity: 2 })
@@ -99,10 +101,7 @@ test('routing after "Συνέχεια": blind → #agent, low-vision and off →
 test('back goes to the screen before, skipping screens that were not shown', () => {
   assert.equal(run({ type: 'voice-no' }, { type: 'back' }).state.step, 'voice')
   assert.equal(run({ type: 'voice-yes' }, { type: 'sight', sight: 'little' }, { type: 'back' }).state.step, 'sight')
-  assert.equal(
-    run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false }, { type: 'back' }).state.step,
-    'describe',
-  )
+  assert.equal(next(BLIND_BLOCKS, { type: 'back' }).state.step, 'describe')
 })
 
 test('spoken text is the visible text: question, then the buttons', () => {
@@ -144,8 +143,7 @@ test('the microphone is on through every voice screen, off after "no", and close
   let state = touched.state
   for (const action of [
     { type: 'voice-yes' },
-    { type: 'sight', sight: 'none' },
-    { type: 'describe', yes: false },
+    { type: 'sight', sight: 'little' },
     { type: 'toggle', block: 'audio' },
   ] as Action[]) {
     state = next(state, action).state
@@ -156,8 +154,7 @@ test('the microphone is on through every voice screen, off after "no", and close
   assert.equal(run({ type: 'mic-on' }, { type: 'voice-no' }).state.micOn, false)
 })
 
-const blindState = () =>
-  run({ type: 'voice-yes' }, { type: 'sight', sight: 'none' }, { type: 'describe', yes: false }).state
+const blindState = () => BLIND_BLOCKS
 
 test('"Καθόλου": the contrast block is left out, and the blocks screen reads only the shown blocks', () => {
   const state = blindState()
@@ -200,7 +197,6 @@ test('a contrast block chosen before switching to "Καθόλου" does not coun
     { type: 'toggle', block: 'visibility' },
     { type: 'back' },
     { type: 'sight', sight: 'none' },
-    { type: 'describe', yes: false },
   ).state
   assert.deepEqual(profileFrom(state).needs, { vision: 3 })
   assert.equal(onboardingHighContrast(state), false)

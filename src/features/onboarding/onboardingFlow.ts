@@ -5,8 +5,10 @@
 //
 //   voice    "Θέλετε η εφαρμογή να σας ακούει και να σας μιλά;"
 //   sight    "Πόσο καλά βλέπετε;"           only after "Ναι, θέλω"
-//   describe "Θέλετε να σας περιγράφω…"      only after "Δεν βλέπω καθόλου"
-//            ("Ναι, θέλω περιγραφή" there skips the blocks: straight to the assistant)
+//            "Ναι, θέλω" + "Δεν βλέπω καθόλου" ends first launch at once: blind mode, screen
+//            described, straight to the assistant (takesBlindShortcut)
+//   describe "Θέλετε να σας περιγράφω…"      (kept for a blind state reached another way;
+//            "Ναι, θέλω περιγραφή" there skips the blocks)
 //   blocks   "Τι σας βοηθά;"                 settings rows (text size and four switches), then "Συνέχεια"
 
 import type { ChoiceOption } from './chooseClient.ts'
@@ -179,6 +181,14 @@ export function next(state: FlowState, action: Action): { state: FlowState; effe
         effects: [],
       }
     case 'sight':
+      // "Ναι" + "Δεν βλέπω καθόλου": blind mode with the screen described, and first launch ends
+      // here. The describe and blocks questions are never shown (nor in the back history).
+      if (takesBlindShortcut(state, action.sight)) {
+        return {
+          state: { ...state, assistantMode: 'blind', sightVision: 3, describeScreen: true, blocks: [] },
+          effects: ['finish'],
+        }
+      }
       return action.sight === 'none'
         ? { state: { ...state, step: 'describe', assistantMode: 'blind', sightVision: 3 }, effects: [] }
         : { state: { ...state, step: 'blocks', assistantMode: 'low-vision', sightVision: 2, describeScreen: false }, effects: [] }
@@ -212,6 +222,16 @@ export function next(state: FlowState, action: Action): { state: FlowState; effe
       return { state: { ...state, step }, effects: [] }
     }
   }
+}
+
+/**
+ * The blind shortcut: the voice answer was "Ναι" and the sight answer "Δεν
+ * βλέπω καθόλου". The assistant opens in blind mode with the screen described,
+ * and every remaining question is skipped (their answers would not matter).
+ * Every other combination keeps the normal flow.
+ */
+export function takesBlindShortcut(state: FlowState, sight: Sight): boolean {
+  return state.voice && sight === 'none'
 }
 
 /**
