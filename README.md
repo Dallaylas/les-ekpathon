@@ -2,18 +2,20 @@
 
 Greek-language mobile web app: scan the barcode on a medicine's box, enter the prescribed dosage, and get an on-screen personalized guidance card built from the official Greek patient leaflet, adapted to the user's functioning profile (ICF).
 
-**Status: working prototype.** Profile, barcode identification, medicine search, dosage and the guidance card (simple/detailed) work against a 20-medicine database. Read-aloud is still a stub (`handlers/stubs.ts`).
+**Status: working prototype.** Profile, barcode identification, medicine search, dosage, the guidance card (simple/detailed, read aloud) and a Greek voice assistant for blind users work against a 20-medicine database.
 
 ## Run
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev      # http://localhost:5173 (everything except the voice assistant's model)
+vercel dev       # app + the /api/agent function, reading .env (see "Voice assistant")
 npm run build    # type-check + production build
 npm run lint
+npm test         # node:test suite in tests/
 ```
 
-The camera needs HTTPS or `localhost`. To test on a phone, deploy (Vercel) or use an HTTPS tunnel.
+The camera and the microphone need HTTPS or `localhost`. To test on a phone, deploy (Vercel) or use an HTTPS tunnel.
 
 ## Flow
 
@@ -90,12 +92,15 @@ src/
   lib/localStore.ts         a value saved in localStorage that components subscribe to
   data/placeholders.ts      fixed Greek content: profile options, presets, form choices,
                             MEDICINE_QUESTIONS (placeholder questions)
-  handlers/stubs.ts         features not built yet (read-aloud)
+  lib/speech.ts             Greek speech in (recognition) and out (synthesis, reply queue)
+  lib/motion.ts             reduced-motion check (system setting or attention need)
   components/
     layout/                 MobileShell (phone frame), TopBar, Disclaimer
     ui/                     Button, Panel, ChoiceChips, Icon (+ ui.css)
   features/
-    onboarding/             OnboardingScreen (first launch)
+    onboarding/             OnboardingScreen (first launch: needs, then blind or normal mode)
+    agent/                  voice assistant: AgentScreen, agent (loop, router), safety (pre-checks),
+                            tools, leafletQa, toolNames, relayClient, session, messages
     home/                   HomeScreen: the two tab pages and the bottom bar with ⊕
     myMedicines/            savedMedicinesStore, MyMedicinesPage (list), MedicineDetailScreen (card)
     add/                    AddMedicineScreen (identify → confirm → questions → save),
@@ -104,7 +109,9 @@ src/
     settings/               settingsStore, AppSettingsPanel (in the Profile tab)
     scan/                   ScanPage (barcode), useCamera, barcodeDetector
     medicines/              data layer: medicineStore (load), barcode (lookup), search,
-                            leaflet (load, parse, re-split), format (labels), types
+                            leaflet (load, parse, re-split), text (pure helpers), format, types
+api/agent.js                Vercel function: validates the chat and relays it to Gemini
+tests/                      node:test tests and agent-cases.md
     medication/             MedicationPicker (MedicationSearch, SelectedMedicine), RegimenFields, regimen
     guidance/               cardContent (leaflet → card text), CardToolbar, GuidanceCard, RedSafetyZone
   styles/
@@ -112,6 +119,73 @@ src/
     tokens.css              design tokens, safe-area insets, text scale
     base.css                reset + global rules
 ```
+
+## Voice assistant (blind mode)
+
+**Turning it on.** At first launch, after the needs form, the user chooses "Λειτουργία για τυφλούς χρήστες (φωνητικός βοηθός)" or "Κανονική λειτουργία". It can be changed later in Προφίλ → App settings, which also has "Άνοιγμα φωνητικού βοηθού". The setting is `blindMode` in `clearmed-icf.settings.v1`. It doesn't change the profile.
+
+**What happens on launch.** With blind mode on, the app opens `#agent` (with replace) when it loads. The "Κανονική λειτουργία" button at the top of the assistant opens the normal app for the rest of the session. That choice isn't saved (`features/agent/session.ts`), so the next launch opens the assistant again. `#agent` can always be reached through the address too.
+
+**The screen** (`features/agent/AgentScreen.tsx`):
+- The disclaimer and greeting are shown and spoken at the start.
+- Messages are in a `role="log"` list with `aria-live="polite"`, and focus moves to each new reply.
+- The round mic button has `aria-label="Μιλήστε"`, `aria-pressed`, and a text label that changes: tap to listen, tap again to stop.
+- There's also a text box and Send button, plus Repeat and Stop speech buttons.
+- If a browser blocks speech until the first tap, an "Ενεργοποίηση φωνής" button appears.
+- If speech recognition or speech output is missing, a Greek message says so, and the text box still works.
+
+**Speech** (`lib/speech.ts`):
+- Input uses the Web Speech API (`el-GR`, final results only).
+- Output uses `speechSynthesis` with a Greek voice if the device has one, at rate 0.95.
+- Replies are queued sentence by sentence, so repeat, stop and next work.
+- Nothing is spoken while the mic is listening, and tapping the mic stops speech.
+- The card's "Ανάγνωση φωναχτά" button uses the same speaker.
+
+**How a turn works** (`features/agent/agent.ts`):
+1. **Local safety checks, before any model call** (`safety.ts`). Emergency words (breathing, fainting, heavy bleeding, seizures, poisoning, suicide, overdose) get a fixed reply: call 112. Dose questions (how many pills, double dose, stopping, changing the dose) get a fixed reply: ask a doctor or pharmacist. Neither reaches the server, then or in later requests.
+2. Otherwise, the last 10 chat messages go to `/api/agent`. The disclaimer, greeting and tool notices are never sent, and neither is the profile.
+3. The model may call tools, which run in the browser (`tools.ts`), with at most 4 rounds per turn:
+
+| Tool | What it does |
+|---|---|
+| `list_my_medicines()` | Saved medicines: id, brand, strength, form |
+| `add_medicine(candidate_id?)` | Without arguments: speaks instructions and opens the barcode scanner, then saves what it finds (dosage empty: fill it in normal mode). If scanning isn't possible it returns `scan_unavailable`, and the model asks for a name |
+| `search_medicine(name)` | Up to 5 database matches, so the user can pick one by voice. The pick is then added with `add_medicine(candidate_id)`. The model never supplies a barcode |
+| `read_section(medicine_id, section 1–7, from?)` | The leaflet section for that package: 600 characters, plus `more` and `next_from` |
+| `ask_leaflet(medicine_id, question)` | Up to 5 leaflet sentences with section numbers, matched by keyword stems with accents ignored (`leafletQa.ts`), or `not_covered_by_leaflet` |
+| `playback(command)` | Repeat, stop or next for the spoken reply |
+
+**The model relay** (`api/agent.js`, a Vercel Node function using plain `fetch` and no packages):
+- Accepts POST only, and rejects bodies over 32 KB.
+- Validates messages: `user`, `assistant` (text, or tool calls to known tools only) and `tool`. At most 10 chat messages and 4 tool rounds. `system` messages are refused.
+- Adds the system prompt and tool list, both kept on the server, then calls Gemini's OpenAI-compatible endpoint.
+- Returns only the model's `content` and `tool_calls`.
+- The system prompt says: explain only the leaflet text received, never give or change dosing, say "δεν το αναφέρει το φύλλο οδηγιών" when the leaflet doesn't cover it, and refer anything else to a pharmacist or doctor.
+
+### Configuration
+
+| Variable | Where it's set | Value |
+|---|---|---|
+| `GEMINI_API_KEY` | Vercel → Project → Settings → Environment Variables. Locally, in `.env` | A key from [Google AI Studio](https://aistudio.google.com/apikey) |
+| `GEMINI_MODEL` | Same places | A current model id, copied from Google AI Studio |
+
+Both are server-only. Never give them a `VITE_` prefix, or they would be built into the page. `.env.example` is the template, and every other `.env*` file is git-ignored.
+
+- **Check the model id.** It isn't hard-coded because Google retires models over time. If `GEMINI_MODEL` is missing, `/api/agent` answers 500 with a clear message. If the model has been retired, calls fail with `model_error`. Check the id in Google AI Studio before deploying, and again whenever the assistant stops answering.
+- **Free tier and privacy.** On Google's free tier, prompts may be used to improve Google's products. Use test data only: no real patients' questions or medicine lists.
+- **Locally:** install the Vercel CLI (`npm i -g vercel`), run `vercel link` once, put the two variables in `.env`, then run `vercel dev`. `npm run dev` has no `/api`, so the assistant says it isn't available.
+- **After changing them in Vercel:** redeploy, because environment variables apply to new deployments only.
+
+### Tests
+
+`npm test` runs Node's built-in test runner, with no extra framework. Node 24 runs the `.ts` tests directly, which is why the modules they import use explicit `.ts` import paths. The tests cover:
+- the emergency and dose pre-checks;
+- the tool router (unknown tool, bad arguments);
+- the 4-step limit and the last-10 history window;
+- `ask_leaflet` returning `not_covered_by_leaflet`;
+- the relay's method, size limit, validation, missing model and response trimming, with `fetch` mocked.
+
+`tests/agent-cases.md` lists 15 Greek questions to check by hand against a real model.
 
 ## Medicine data
 

@@ -6,6 +6,7 @@ import type { RouteId } from '../types'
 //   #profile          profile and settings      ┘ between them replaces history
 //   #add              add a medicine (pushed)
 //   #medicine/<id>    one saved medicine's card (pushed)
+//   #agent            voice assistant (blind mode opens it on launch)
 
 export interface Route {
   id: RouteId
@@ -13,7 +14,7 @@ export interface Route {
   param: string | null
 }
 
-const ROUTES: readonly RouteId[] = ['medicines', 'profile', 'add', 'medicine']
+const ROUTES: readonly RouteId[] = ['medicines', 'profile', 'add', 'medicine', 'agent']
 export const DEFAULT_ROUTE: RouteId = 'medicines'
 
 function parse(hash: string): Route {

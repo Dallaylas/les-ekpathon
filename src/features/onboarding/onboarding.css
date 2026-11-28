@@ -1,0 +1,12 @@
+.mode-choice {
+  display: flex;
+  flex-direction: column;
+  gap: max(var(--space-4), var(--tap-gap));
+}
+
+/* Two large, easy-to-hit choices. */
+.mode-choice__button {
+  min-height: max(5rem, calc(var(--target-min) * 1.5));
+  font-size: var(--text-lg);
+  white-space: normal;
+}

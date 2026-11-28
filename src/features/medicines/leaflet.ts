@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DATA_URL } from './medicineStore'
 import { strengthCode } from './format'
+import { SECTION_3_OPENING, sentences, stripAccents } from './text.ts'
 import type { MedicinePackage } from './types'
 
 // Reads a brand's document file (public/data/medicines/leaflets/*.md):
@@ -26,13 +27,12 @@ export interface LeafletDoc {
   sections: LeafletSection[]
 }
 
-/** Removes Greek accents one character for one, so string positions stay the same. */
-export function stripAccents(text: string): string {
-  return text.replace(/[ά-ώΆ-Ώΐΰϊϋ]/g, (c) => c.normalize('NFD')[0])
-}
+// Pure text helpers live in text.ts (node-testable); re-exported for existing imports.
+export { SECTION_3_OPENING, sentences, stripAccents }
 
 // The numbered headings as they appear inside patient-leaflet text, written
 // without accents (the source has "Πως", "ανεπιθυμήτες" and the like).
+// Section 7 ("Οδηγίες χρήσης", e.g. for inhalers) exists in some leaflets only.
 const PIL_HEADINGS: [string, string][] = [
   ['1', 'Τι ειναι'],
   ['2', 'Τι (?:πρεπει|χρειαζεται) να (?:γνωριζετε|ξερετε)'],
@@ -40,10 +40,8 @@ const PIL_HEADINGS: [string, string][] = [
   ['4', 'Πιθανες ανεπιθυμητες'],
   ['5', '(?:Πως (?:να )?(?:φυλασσ|φυλαξετε|φυλαγετε|φυλασετε)|Φυλαξη)'],
   ['6', 'Περιεχομεν'],
+  ['7', 'Οδηγιες (?:χρησης|για τη χρηση)'],
 ]
-
-/** The standard first sentence of section 3, without accents. */
-export const SECTION_3_OPENING = /(?:Παντοτε|Παντα|Πρεπει παντοτε|Να παιρνετε παντοτε) /
 
 /** Real sections are longer than this; table-of-contents entries are much closer together. */
 const MIN_SECTION = 200
@@ -158,22 +156,13 @@ export function sectionText(doc: LeafletDoc, number: string): string {
     .join('\n')
 }
 
-/** Splits leaflet text into sentences (Greek uses ";" as a question mark). */
-export function sentences(text: string): string[] {
-  return text
-    .replace(/\s+/g, ' ')
-    .replace(/^\d+\.\s*/, '')
-    .split(/(?<=[.;!·])\s+(?=[«"(]?[\p{Lu}\d•-])/u)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 15)
-}
-
 // --- Loading ---------------------------------------------------------------
 
 const cache = new Map<string, LeafletDoc[]>()
 const pending = new Map<string, Promise<LeafletDoc[]>>()
 
-function loadLeaflet(path: string): Promise<LeafletDoc[]> {
+/** Fetches and parses a leaflet file once per session (used by the card and the voice assistant). */
+export function loadLeaflet(path: string): Promise<LeafletDoc[]> {
   const cached = cache.get(path)
   if (cached) return Promise.resolve(cached)
   let request = pending.get(path)

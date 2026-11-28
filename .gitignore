@@ -10,7 +10,10 @@ lerna-debug.log*
 node_modules
 dist
 
-.env
+# Secrets (GEMINI_API_KEY etc.): every .env file except the template.
+.env*
+!.env.example
+.vercel
 
 # Full drugbase-gr checkout (~1 GB). Only the subset built by
 # scripts/build-medicines.mjs (public/data/medicines/) is committed.

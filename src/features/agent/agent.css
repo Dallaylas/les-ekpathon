@@ -1,0 +1,162 @@
+/* Voice assistant (#agent). Larger text throughout; sizes are rem, so the
+   profile's vision level scales it like the rest of the app. */
+.agent {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  font-size: var(--text-lg);
+}
+
+.agent__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tap-gap);
+  flex: none;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.agent__playback {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--tap-gap);
+}
+
+/* ---- Messages ---- */
+.agent__log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.agent-msg {
+  max-width: 92%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  line-height: var(--leading);
+  overflow-wrap: anywhere;
+  scroll-margin: var(--space-4);
+}
+.agent-msg:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.agent-msg--assistant {
+  align-self: flex-start;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.agent-msg--user {
+  align-self: flex-end;
+  background: var(--color-primary-soft);
+  border: var(--border-width) solid var(--color-primary);
+}
+
+.agent-msg--disclaimer {
+  max-width: 100%;
+  border-left: 6px solid var(--color-primary);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+}
+
+.agent__status {
+  flex: none;
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-bold);
+}
+.agent__status:empty {
+  display: none;
+}
+
+.agent-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+}
+
+/* ---- Controls: microphone and text input ---- */
+.agent-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  flex: none;
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + var(--safe-bottom));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.agent-mic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.agent-mic__button {
+  display: grid;
+  place-items: center;
+  width: max(5rem, calc(var(--target-min) * 1.5));
+  height: max(5rem, calc(var(--target-min) * 1.5));
+  padding: 0;
+  background: var(--color-fill);
+  color: var(--color-on-fill);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.agent-mic__button:hover {
+  background: var(--color-fill-hover);
+}
+.agent-mic__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Pressed (listening): dark fill and a thick ring; the label text also changes. */
+.agent-mic__button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: 0 0 0 6px var(--color-primary-soft), 0 0 0 9px var(--color-primary);
+}
+
+/* A gentle pulse while listening, only when motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  .agent-mic__button[aria-pressed='true'] {
+    animation: agent-pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes agent-pulse {
+  50% {
+    box-shadow: 0 0 0 10px var(--color-primary-soft), 0 0 0 13px var(--color-primary);
+  }
+}
+
+.agent-mic__label {
+  font-weight: var(--weight-bold);
+}
+
+.agent-form {
+  display: flex;
+  gap: var(--tap-gap);
+}
+.agent-form .input {
+  flex: 1;
+  min-width: 0;
+}
+.agent-form .btn:disabled,
+.agent__playback .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

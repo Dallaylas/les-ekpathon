@@ -1,9 +1,13 @@
+import { useEffect } from 'react'
 import { OnboardingScreen } from './features/onboarding/OnboardingScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
 import { MedicineDetailScreen } from './features/myMedicines/MedicineDetailScreen'
-import { useApplyProfile, useProfile } from './features/profile/profileStore'
-import { useRoute } from './routing/useRoute'
+import { AgentScreen } from './features/agent/AgentScreen'
+import { isNormalModeThisSession } from './features/agent/session'
+import { profileStore, useApplyProfile, useProfile } from './features/profile/profileStore'
+import { settingsStore } from './features/settings/settingsStore'
+import { navigate, useRoute } from './routing/useRoute'
 
 export default function App() {
   const profile = useProfile()
@@ -12,9 +16,18 @@ export default function App() {
   // The saved profile applies to every screen, on every launch.
   useApplyProfile(profile)
 
+  // On launch: blind mode opens the voice assistant, unless the user chose
+  // normal mode earlier in this session (not persisted).
+  useEffect(() => {
+    if (profileStore.get() && settingsStore.get().blindMode && !isNormalModeThisSession()) {
+      navigate('agent', { replace: true })
+    }
+  }, [])
+
   // First launch: build the profile once.
   if (!profile) return <OnboardingScreen />
 
+  if (route.id === 'agent') return <AgentScreen />
   if (route.id === 'add') return <AddMedicineScreen />
   if (route.id === 'medicine' && route.param) {
     return <MedicineDetailScreen key={route.param} id={route.param} profile={profile} />

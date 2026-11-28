@@ -21,6 +21,12 @@
   font-weight: var(--weight-bold);
 }
 
+/* A toggle row inside a setting that also holds other controls. */
+.setting__row {
+  display: flex;
+  align-self: stretch;
+}
+
 .setting--toggle {
   flex-direction: row;
   align-items: center;

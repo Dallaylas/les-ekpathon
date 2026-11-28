@@ -27,6 +27,8 @@ interface ScanPageProps {
   onFound: (selection: Selection) => void
   /** Switch to finding the medicine by name. */
   onSearchInstead: () => void
+  /** Optional: the camera can't be used (no camera, permission refused, error). */
+  onCameraFailed?: () => void
 }
 
 /**
@@ -34,7 +36,7 @@ interface ScanPageProps {
  * (EAN-13, Greek codes start with 280) and looks it up in the database.
  * It does not read the leaflet: the card's text comes from the database.
  */
-export function ScanPage({ active, onFound, onSearchInstead }: ScanPageProps) {
+export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: ScanPageProps) {
   const medicines = useMedicines()
   const { vibrate } = useSettings()
   const db = medicines.status === 'ready' ? medicines.db : null
@@ -131,6 +133,10 @@ export function ScanPage({ active, onFound, onSearchInstead }: ScanPageProps) {
   }
 
   const cameraFailed = state === 'denied' || state === 'unavailable' || state === 'error'
+  const reportCameraFailed = useEffectEvent(() => onCameraFailed?.())
+  useEffect(() => {
+    if (cameraFailed) reportCameraFailed()
+  }, [cameraFailed])
   const message =
     medicines.status === 'loading'
       ? 'Φόρτωση βάσης φαρμάκων…'

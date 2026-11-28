@@ -30,7 +30,7 @@ export function GuidanceCard({ selection, regimen, mode, leaflet, sourceUrl }: G
   const unit = label(DURATION_UNITS, regimen.unit)
 
   return (
-    <article className="guidance-card" aria-labelledby="guidance-card-title">
+    <article id="guidance-card" className="guidance-card" aria-labelledby="guidance-card-title">
       <header className="guidance-card__header">
         <p className="guidance-card__eyebrow">Κάρτα οδηγιών</p>
         <h2 id="guidance-card-title" className="guidance-card__title">

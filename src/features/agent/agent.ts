@@ -1,0 +1,131 @@
+// The agent loop: safety pre-check, then model ↔ browser tools, at most
+// MAX_TOOL_STEPS rounds of tool calls per user turn. The model runs behind
+// the /api/agent relay; tools run here in the browser. Pure module (explicit
+// .ts imports, dependencies passed in) so node:test can run it.
+
+import { precheck, type PrecheckKind } from './safety.ts'
+import { isToolName } from './toolNames.ts'
+
+export const MAX_TOOL_STEPS = 4
+/** Chat messages (user and assistant text) sent with each request. */
+export const MAX_HISTORY = 10
+/** Tool calls answered per model step; extra calls in one step are dropped. */
+export const MAX_CALLS_PER_STEP = 4
+
+export const STEP_LIMIT_REPLY =
+  'Δεν μπόρεσα να ολοκληρώσω την απάντηση. Δοκιμάστε μια πιο απλή ερώτηση, για ένα φάρμακο τη φορά.'
+export const EMPTY_REPLY = 'Δεν έχω απάντηση γι’ αυτό. Ρωτήστε τον φαρμακοποιό ή τον γιατρό σας.'
+export const RELAY_ERROR_REPLY =
+  'Ο βοηθός δεν είναι διαθέσιμος αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο ή πατήστε «Κανονική λειτουργία».'
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface ToolCall {
+  id: string
+  type: 'function'
+  function: { name: string; arguments: string }
+}
+
+/** Messages as sent to the relay (OpenAI-compatible chat format). */
+export type WireMessage =
+  | ChatMessage
+  | { role: 'assistant'; content: string | null; tool_calls: ToolCall[] }
+  | { role: 'tool'; tool_call_id: string; content: string }
+
+/** What the relay returns: the model's message only. */
+export interface ModelMessage {
+  content: string | null
+  tool_calls?: ToolCall[]
+}
+
+export type Relay = (messages: WireMessage[]) => Promise<ModelMessage>
+export type ToolHandler = (args: Record<string, unknown>) => Promise<unknown> | unknown
+export type ToolRouter = (name: string, rawArguments: string) => Promise<unknown>
+
+/**
+ * Dispatches a tool call to its handler. Never throws: unknown tools, bad
+ * JSON and handler failures come back as { error } for the model to see.
+ */
+export function createToolRouter(handlers: Partial<Record<string, ToolHandler>>): ToolRouter {
+  return async (name, rawArguments) => {
+    const handler = isToolName(name) ? handlers[name] : undefined
+    if (!handler) return { error: 'unknown_tool', name }
+    let args: unknown
+    try {
+      args = rawArguments.trim() ? JSON.parse(rawArguments) : {}
+    } catch {
+      return { error: 'bad_arguments' }
+    }
+    if (typeof args !== 'object' || args === null || Array.isArray(args)) return { error: 'bad_arguments' }
+    try {
+      return await handler(args as Record<string, unknown>)
+    } catch {
+      return { error: 'tool_failed' }
+    }
+  }
+}
+
+export interface TurnResult {
+  reply: string
+  /** Where the reply came from. Pre-checks and errors never reached (or failed at) the model. */
+  kind: PrecheckKind | 'model' | 'step_limit' | 'error'
+  /** Don't speak the reply aloud (a playback command already handled speech). */
+  silent: boolean
+  /** Tool calls run this turn, in order (for tests and debugging). */
+  toolCalls: string[]
+}
+
+/**
+ * One user turn. `history` is the visible chat so far (user/assistant text);
+ * only its last MAX_HISTORY − 1 messages plus the new one are sent.
+ */
+export async function runAgentTurn({
+  history,
+  userText,
+  relay,
+  router,
+  maxSteps = MAX_TOOL_STEPS,
+}: {
+  history: ChatMessage[]
+  userText: string
+  relay: Relay
+  router: ToolRouter
+  maxSteps?: number
+}): Promise<TurnResult> {
+  const toolCalls: string[] = []
+
+  const safety = precheck(userText)
+  if (safety) return { reply: safety.reply, kind: safety.kind, silent: false, toolCalls }
+
+  const wire: WireMessage[] = [
+    ...history.slice(-(MAX_HISTORY - 1)),
+    { role: 'user', content: userText },
+  ]
+  let steps = 0
+  let silent = false
+
+  try {
+    for (;;) {
+      const message = await relay(wire)
+      const calls = (message.tool_calls ?? []).slice(0, MAX_CALLS_PER_STEP)
+      if (calls.length === 0) {
+        return { reply: message.content?.trim() || EMPTY_REPLY, kind: 'model', silent, toolCalls }
+      }
+      if (steps >= maxSteps) return { reply: STEP_LIMIT_REPLY, kind: 'step_limit', silent, toolCalls }
+      steps++
+
+      wire.push({ role: 'assistant', content: message.content ?? null, tool_calls: calls })
+      for (const call of calls) {
+        toolCalls.push(call.function.name)
+        if (call.function.name === 'playback') silent = true
+        const result = await router(call.function.name, call.function.arguments ?? '')
+        wire.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result ?? null) })
+      }
+    }
+  } catch {
+    return { reply: RELAY_ERROR_REPLY, kind: 'error', silent: false, toolCalls }
+  }
+}

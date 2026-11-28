@@ -19,6 +19,7 @@ const CARD_MODE_OPTIONS = [
 export function AppSettingsPanel() {
   const settings = useSettings()
   const vibrateId = useId()
+  const blindId = useId()
   const [confirmReset, setConfirmReset] = useState(false)
 
   function deleteEverything() {
@@ -31,6 +32,27 @@ export function AppSettingsPanel() {
   return (
     <Panel title="Ρυθμίσεις εφαρμογής">
       <div className="settings-list">
+        <div className="setting">
+          <label className="setting--toggle setting__row" htmlFor={blindId}>
+            <span>
+              <span className="setting__label">Λειτουργία για τυφλούς χρήστες</span>
+              <span className="field-hint">
+                Η εφαρμογή ανοίγει με φωνητικό βοηθό. Η κανονική λειτουργία μένει ένα κουμπί μακριά.
+              </span>
+            </span>
+            <input
+              id={blindId}
+              type="checkbox"
+              className="setting__switch"
+              checked={settings.blindMode}
+              onChange={(e) => updateSettings({ blindMode: e.target.checked })}
+            />
+          </label>
+          <Button variant="secondary" onClick={() => navigate('agent')}>
+            Άνοιγμα φωνητικού βοηθού
+          </Button>
+        </div>
+
         <div className="setting">
           <ChoiceChips
             legend="Προβολή της κάρτας οδηγιών όταν ανοίγει"
