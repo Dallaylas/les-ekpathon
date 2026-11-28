@@ -1,6 +1,6 @@
 // First launch, as data: the screens, what each answer sets, the four
-// blocks and the profile they make, spoken commands on the blocks screen,
-// and where the app goes afterwards. Pure module (explicit .ts imports) so
+// blocks and the profile they make, the options a spoken answer is matched
+// against (by the model, see chooseClient.ts), and where the app goes afterwards. Pure module (explicit .ts imports) so
 // node:test can run it; OnboardingScreen.tsx draws it and speaks it.
 //
 //   voice    "Θέλετε η εφαρμογή να σας ακούει και να σας μιλά;"
@@ -8,7 +8,7 @@
 //   describe "Θέλετε να σας περιγράφω…"      only after "Καθόλου"
 //   blocks   "Τι σας βοηθά;"                 the four blocks, then "Συνέχεια"
 
-import { normalizeForCheck } from '../agent/safety.ts'
+import type { ChoiceOption } from './chooseClient.ts'
 import type { AssistantMode } from '../settings/settingsStore'
 import type { Intensity, NeedId, Profile } from '../../types'
 
@@ -40,8 +40,6 @@ export interface Block {
   /** Read back after a toggle: "Η Ευκολία Χειρισμού είναι ενεργή." */
   on: string
   off: string
-  /** Words that toggle it when spoken (normalized: lowercase, no accents, final σ as σ). */
-  keywords: string[]
 }
 
 export const BLOCKS: readonly Block[] = [
@@ -51,7 +49,6 @@ export const BLOCKS: readonly Block[] = [
     text: 'Πιο απλές λέξεις και μικρότερες προτάσεις.',
     on: 'Το Κείμενο σε Απλή Μορφή είναι ενεργό.',
     off: 'Το Κείμενο σε Απλή Μορφή είναι ανενεργό.',
-    keywords: ['απλη μορφη', 'απλο κειμενο', 'κειμενο σε απλη'],
   },
   {
     id: 'audio',
@@ -59,7 +56,6 @@ export const BLOCKS: readonly Block[] = [
     text: 'Οι οδηγίες διαβάζονται φωναχτά.',
     on: 'Ο Αναγνώστης Οθόνης είναι ενεργός.',
     off: 'Ο Αναγνώστης Οθόνης είναι ανενεργός.',
-    keywords: ['αναγνωστησ'],
   },
   {
     id: 'visibility',
@@ -67,7 +63,6 @@ export const BLOCKS: readonly Block[] = [
     text: 'Μεγαλύτερα γράμματα και πιο έντονα χρώματα.',
     on: 'Η Υψηλή Αντίθεση είναι ενεργή.',
     off: 'Η Υψηλή Αντίθεση είναι ανενεργή.',
-    keywords: ['αντιθεση'],
   },
   {
     id: 'interaction',
@@ -75,14 +70,15 @@ export const BLOCKS: readonly Block[] = [
     text: 'Μεγαλύτερα κουμπιά και λιγότερα βήματα.',
     on: 'Η Ευκολία Χειρισμού είναι ενεργή.',
     off: 'Η Ευκολία Χειρισμού είναι ανενεργή.',
-    keywords: ['ευκολια', 'χειρισμου'],
   },
 ]
 
 export interface FlowState {
   step: Step
-  /** Answered "Ναι, θέλω": speech and the microphone are on from that tap. */
+  /** Answered "Ναι, θέλω": the assistant is on and the next screens are read aloud. */
   voice: boolean
+  /** The microphone is on: from the first touch (after the question is read) until "Όχι, τώρα όχι". */
+  micOn: boolean
   assistantMode: AssistantMode
   /** Vision level from the sight question (null if not asked). */
   sightVision: Intensity | null
@@ -96,6 +92,7 @@ export type Effect = 'unlock-speech' | 'start-microphone'
 export const INITIAL: FlowState = {
   step: 'voice',
   voice: false,
+  micOn: false,
   assistantMode: 'off',
   sightVision: null,
   describeScreen: false,
@@ -103,6 +100,7 @@ export const INITIAL: FlowState = {
 }
 
 export type Action =
+  | { type: 'mic-on' }
   | { type: 'voice-yes' }
   | { type: 'voice-no' }
   | { type: 'sight'; sight: Sight }
@@ -112,12 +110,22 @@ export type Action =
 
 export function next(state: FlowState, action: Action): { state: FlowState; effects: Effect[] } {
   switch (action.type) {
+    case 'mic-on':
+      return { state: { ...state, micOn: true }, effects: [] }
     case 'voice-yes':
-      // The tap that unlocks speech and the microphone for everything after it.
-      return { state: { ...state, step: 'sight', voice: true }, effects: ['unlock-speech', 'start-microphone'] }
+      // Also a tap that unlocks speech and the microphone, if the first touch was this button.
+      return { state: { ...state, step: 'sight', voice: true, micOn: true }, effects: ['unlock-speech', 'start-microphone'] }
     case 'voice-no':
       return {
-        state: { ...state, step: 'blocks', voice: false, assistantMode: 'off', sightVision: null, describeScreen: false },
+        state: {
+          ...state,
+          step: 'blocks',
+          voice: false,
+          micOn: false,
+          assistantMode: 'off',
+          sightVision: null,
+          describeScreen: false,
+        },
         effects: [],
       }
     case 'sight':
@@ -183,12 +191,47 @@ export function spokenText(step: Step, state: FlowState): string {
   return `${BLOCKS_TITLE} ${blocks.join(' ')} ${CONTINUE}.`
 }
 
-/** A spoken command on the blocks screen: "συνέχεια", or a block name. */
-export function matchCommand(heard: string): { type: 'continue' } | { type: 'toggle'; block: BlockId } | null {
-  const text = normalizeForCheck(heard)
-  if (!text) return null
-  const block = BLOCKS.find((b) => b.keywords.some((k) => text.includes(k)))
-  if (block) return { type: 'toggle', block: block.id }
-  if (/(^| )συνεχεια( |$)/.test(text)) return { type: 'continue' }
-  return null
+/** The microphone is open while it is on and the app is not speaking (so it never hears itself). */
+export function micWanted(state: FlowState, speaking: boolean): boolean {
+  return state.micOn && !speaking
+}
+
+/** The question a spoken answer on this screen is matched against. */
+export function questionFor(step: Step): string {
+  return step === 'blocks' ? BLOCKS_TITLE : QUESTIONS[step]
+}
+
+/** The options a spoken answer can choose on each screen. */
+export function optionsFor(step: Step): ChoiceOption[] {
+  if (step === 'voice' || step === 'describe') {
+    return [
+      { id: 'yes', label: YES },
+      { id: 'no', label: NO },
+    ]
+  }
+  if (step === 'sight') return SIGHT_CHOICES.map(({ id, label }) => ({ id, label }))
+  return [...BLOCKS.map(({ id, name }) => ({ id, label: name })), { id: 'continue', label: CONTINUE }]
+}
+
+/** What a chosen option does on this screen. Null for an id that is not one of its options. */
+export function actionFor(step: Step, id: string): Action | 'continue' | null {
+  if (!optionsFor(step).some((o) => o.id === id)) return null
+  if (step === 'voice') return id === 'yes' ? { type: 'voice-yes' } : { type: 'voice-no' }
+  if (step === 'describe') return { type: 'describe', yes: id === 'yes' }
+  if (step === 'sight') return { type: 'sight', sight: id as Sight }
+  return id === 'continue' ? 'continue' : { type: 'toggle', block: id as BlockId }
+}
+
+/**
+ * What to do with an understood answer: apply its action, or, when nothing
+ * matched (or the relay was unreachable), repeat the question once and then wait.
+ */
+export function decideAnswer(
+  step: Step,
+  result: { kind: 'chosen'; id: string } | { kind: 'no-match' | 'unavailable' },
+  alreadyRepeated: boolean,
+): { do: 'apply'; action: Action | 'continue' } | { do: 'repeat' } | { do: 'wait' } {
+  const action = result.kind === 'chosen' ? actionFor(step, result.id) : null
+  if (action) return { do: 'apply', action }
+  return alreadyRepeated ? { do: 'wait' } : { do: 'repeat' }
 }

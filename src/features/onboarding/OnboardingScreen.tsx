@@ -1,13 +1,22 @@
-import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
 import { Button } from '../../components/ui/Button'
-import { createCallListener, speaker, type CallListener, type ListenerState } from '../../lib/speech'
-import { MicIndicator } from './MicIndicator'
+import {
+  createCallListener,
+  speaker,
+  speechSupport,
+  useSpeakerState,
+  type CallListener,
+  type ListenerState,
+} from '../../lib/speech'
 import { navigate } from '../../routing/useRoute'
 import { ECHO_TAIL_MS, isLikelyEcho } from '../agent/echo.ts'
 import { saveProfile } from '../profile/profileStore'
 import { updateSettings } from '../settings/settingsStore'
+import { chooseOption } from './chooseClient'
+import { installFirstTouch, type SpeakHandlers } from './firstTouch'
+import { MicIndicator } from './MicIndicator'
 import {
   BLOCKS,
   BLOCKS_TITLE,
@@ -17,34 +26,74 @@ import {
   QUESTIONS,
   SIGHT_CHOICES,
   YES,
-  matchCommand,
+  decideAnswer,
+  micWanted,
   next,
+  optionsFor,
   profileFrom,
+  questionFor,
   routeAfter,
   spokenText,
   type Action,
   type BlockId,
   type FlowState,
+  type Step,
 } from './onboardingFlow'
 import './onboarding.css'
 
+/** Speech that has not started this long after a touch counts as blocked. */
+const SPEECH_START_TIMEOUT_MS = 2000
+const TAP_AGAIN = 'Πατήστε ξανά για να ξεκινήσει η φωνή'
+
+/** Speaks text, reporting start, end and blocks (also when speech is unsupported or silently refused). */
+function speakWithEvents(text: string, handlers: SpeakHandlers) {
+  if (!speechSupport().synthesis) {
+    handlers.onStart()
+    handlers.onEnd()
+    return
+  }
+  let started = false
+  const timer = window.setTimeout(() => {
+    if (!started) handlers.onBlocked()
+  }, SPEECH_START_TIMEOUT_MS)
+  speaker.speak(text, {
+    onStart: () => {
+      started = true
+      window.clearTimeout(timer)
+      handlers.onStart()
+    },
+    onEnd: handlers.onEnd,
+    onBlocked: () => {
+      window.clearTimeout(timer)
+      handlers.onBlocked()
+    },
+  })
+}
+
 /**
- * First launch: 1) voice help, 2) sight (only after "Ναι, θέλω"), with the
- * screen-description question for blind users, 3) the four blocks that set
- * up the profile. Spoken text is exactly the visible text, and nothing is
- * spoken before the user's first tap.
+ * First launch, by touch or by voice: 1) voice help, 2) sight (only after
+ * "Ναι, θέλω"), with the screen-description question for blind users, 3) the
+ * four blocks that set up the profile. The first touch anywhere reads the
+ * question and then opens the microphone; spoken answers are understood by
+ * the model (/api/choose), and the browser applies only an option from the
+ * screen's own list. Spoken text is exactly the visible text.
  */
 export function OnboardingScreen() {
   const [flow, setFlow] = useState<FlowState>(INITIAL)
   const flowRef = useRef(flow)
   const [readBack, setReadBack] = useState('')
-  /** The microphone's real state and what it is picking up, for the indicator. */
+  const [tapAgain, setTapAgain] = useState(false)
+  const speakerState = useSpeakerState()
+
+  // --- Microphone: real state and what it picks up, for the indicator ---
+  const listenerRef = useRef<CallListener | null>(null)
   const [micState, setMicState] = useState<ListenerState>('idle')
   const [blockedReason, setBlockedReason] = useState<string | null>(null)
   const [heard, setHeard] = useState('')
-  const listenerRef = useRef<CallListener | null>(null)
-  /** Screen 1 has been touched once (its question has been read, or a button took over). */
-  const [touched, setTouched] = useState(false)
+  /** A spoken answer is being understood: further speech waits. */
+  const choosing = useRef(false)
+  /** Screens whose question was already repeated after an answer that matched nothing. */
+  const repeated = useRef(new Set<Step>())
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const firstStep = useRef(true)
@@ -63,19 +112,21 @@ export function OnboardingScreen() {
     [],
   )
 
-  /** Applies an answer: new state, its effects, and the next screen read aloud (after a tap only). */
+  /** Applies an answer: new state, its effects, and the next screen read aloud. */
   function act(action: Action) {
     const previous = flowRef.current
     const result = next(previous, action)
     flowRef.current = result.state
     setFlow(result.state)
-    if (result.effects.includes('start-microphone')) startListening()
-    if (action.type !== 'toggle') {
+    if (result.effects.includes('unlock-speech')) speaker.unlock()
+    if (action.type !== 'toggle' && action.type !== 'mic-on') {
       setReadBack('')
       setHeard('')
     }
-    if (result.state.voice && result.state.step !== previous.step) speaker.speak(spokenText(result.state.step, result.state))
-    else if (!result.state.voice) speaker.stop()
+    if (result.state.step !== previous.step) {
+      if (result.state.voice) speaker.speak(spokenText(result.state.step, result.state))
+      else speaker.stop()
+    }
   }
 
   function toggle(block: BlockId) {
@@ -95,41 +146,87 @@ export function OnboardingScreen() {
     saveProfile(profileFrom(state)) // last: the app leaves first launch once a profile exists
   }
 
+  // --- First touch anywhere on the page: read the question, then open the microphone ---
+  const onVoiceScreen = flow.step === 'voice'
+  useEffect(() => {
+    if (!onVoiceScreen) return
+    return installFirstTouch({
+      target: window,
+      isOnButton: (event) => Boolean((event.target as Element | null)?.closest?.('button')),
+      unlock: () => speaker.unlock(),
+      speakQuestion: (handlers) => speakWithEvents(spokenText('voice', flowRef.current), handlers),
+      startMicrophone: () => {
+        // Only if no button has answered meanwhile ("Όχι, τώρα όχι" keeps it off).
+        if (flowRef.current.step === 'voice') act({ type: 'mic-on' })
+      },
+      onBlocked: () => setTapAgain(true),
+      onStarted: () => setTapAgain(false),
+    })
+  }, [onVoiceScreen])
+
   /** The app's own voice picked up by the microphone. */
   const isEcho = (text: string) =>
     performance.now() - speaker.lastSpokeAt < ECHO_TAIL_MS && isLikelyEcho(text, speaker.lastText)
 
-  // --- Voice commands on the blocks screen: "συνέχεια" or a block name ---
-  function startListening() {
+  // --- A spoken answer: the model picks an option; the browser applies it ---
+  async function understand(transcript: string) {
+    if (choosing.current) return
+    choosing.current = true
+    const step = flowRef.current.step
+    try {
+      const result = await chooseOption({ question: questionFor(step), options: optionsFor(step), transcript })
+      if (flowRef.current.step !== step) return // answered by touch meanwhile
+      const decision = decideAnswer(step, result, repeated.current.has(step))
+      if (decision.do === 'repeat') {
+        // Not understood: ask once more, then wait.
+        repeated.current.add(step)
+        speaker.speak(spokenText(step, flowRef.current))
+      } else if (decision.do === 'apply') {
+        const { action } = decision
+        if (action === 'continue') finish()
+        else if (action.type === 'toggle') toggle(action.block)
+        else act(action)
+      }
+    } finally {
+      choosing.current = false
+    }
+  }
+
+  function listener(): CallListener | null {
     listenerRef.current ??= createCallListener({
       onInterim: (text) => {
         if (!isEcho(text)) setHeard(text)
+      },
+      onUtterance: (text) => {
+        if (isEcho(text)) return
+        setHeard(text)
+        void understand(text)
       },
       onStateChange: (state, reason) => {
         setMicState(state)
         setBlockedReason(reason)
       },
-      onUtterance: (heard) => {
-        if (isEcho(heard)) return
-        setHeard(heard)
-        if (flowRef.current.step !== 'blocks') return
-        const command = matchCommand(heard)
-        if (command?.type === 'toggle') toggle(command.block)
-        else if (command?.type === 'continue') finish()
-      },
     })
-    listenerRef.current?.start()
+    return listenerRef.current
   }
 
-  /** Screen 1: the first touch anywhere except a button reads the question. */
-  function firstTouch(event: PointerEvent | KeyboardEvent) {
-    if (touched || flow.step !== 'voice') return
-    setTouched(true)
-    if ((event.target as HTMLElement).closest('button')) return // the button speaks (or stays silent) itself
-    speaker.speak(spokenText('voice', flow))
-  }
+  // Open while the microphone is on and the app is not speaking, so it never hears itself.
+  const micOpen = micWanted(flow, speakerState.speaking)
+  useEffect(() => {
+    if (micOpen) listener()?.start()
+    else listenerRef.current?.stop()
+  }, [micOpen])
 
   const back = flow.step === 'voice' ? undefined : () => act({ type: 'back' })
+  const indicator = flow.micOn && (
+    <MicIndicator
+      state={micState}
+      speaking={speakerState.speaking}
+      heard={heard}
+      blockedReason={blockedReason}
+      onRetry={() => listenerRef.current?.retry()}
+    />
+  )
 
   if (flow.step === 'blocks') {
     return (
@@ -145,9 +242,7 @@ export function OnboardingScreen() {
         }
       >
         <div className="screen">
-          {flow.voice && (
-            <MicIndicator state={micState} heard={heard} blockedReason={blockedReason} onRetry={() => listenerRef.current?.retry()} />
-          )}
+          {indicator}
           <div className="onboarding-blocks">
             {BLOCKS.map((block) => {
               const on = flow.blocks.includes(block.id)
@@ -192,9 +287,12 @@ export function OnboardingScreen() {
 
   return (
     <MobileShell key={flow.step} header={<TopBar title={QUESTIONS[flow.step]} onBack={back} headingRef={headingRef} />}>
-      <div className="screen onboarding-question-screen" onPointerDownCapture={firstTouch} onKeyDownCapture={firstTouch}>
-        {flow.voice && (
-          <MicIndicator state={micState} heard={heard} blockedReason={blockedReason} onRetry={() => listenerRef.current?.retry()} />
+      <div className="screen onboarding-question-screen">
+        {indicator}
+        {onVoiceScreen && tapAgain && (
+          <p className="onboarding-tap-again" role="status">
+            {TAP_AGAIN}
+          </p>
         )}
         <div className="mode-choice" role="group" aria-label={QUESTIONS[flow.step]}>
           {choices.map((choice) => (

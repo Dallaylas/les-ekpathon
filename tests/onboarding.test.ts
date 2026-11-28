@@ -5,7 +5,9 @@ import {
   BLOCKS_TITLE,
   INITIAL,
   QUESTIONS,
-  matchCommand,
+  actionFor,
+  micWanted,
+  optionsFor,
   next,
   profileFrom,
   routeAfter,
@@ -106,12 +108,41 @@ test('spoken text is the visible text: question, then the buttons', () => {
   assert.ok(blocks.endsWith('Συνέχεια.'))
 })
 
-test('spoken commands on the blocks screen', () => {
-  assert.deepEqual(matchCommand('Συνέχεια'), { type: 'continue' })
-  assert.deepEqual(matchCommand('ευκολία χειρισμού'), { type: 'toggle', block: 'interaction' })
-  assert.deepEqual(matchCommand('Υψηλή αντίθεση παρακαλώ'), { type: 'toggle', block: 'visibility' })
-  assert.deepEqual(matchCommand('αναγνώστης οθόνης'), { type: 'toggle', block: 'audio' })
-  assert.deepEqual(matchCommand('κείμενο σε απλή μορφή'), { type: 'toggle', block: 'easy-read' })
-  assert.equal(matchCommand('τι ώρα είναι'), null)
+test('options per screen, and what a chosen id does', () => {
+  assert.deepEqual(optionsFor('voice').map((o) => o.id), ['yes', 'no'])
+  assert.deepEqual(optionsFor('sight').map((o) => o.id), ['none', 'little', 'normal'])
+  assert.deepEqual(optionsFor('describe').map((o) => o.id), ['yes', 'no'])
+  assert.deepEqual(optionsFor('blocks').map((o) => o.id), ['easy-read', 'audio', 'visibility', 'interaction', 'continue'])
+  assert.equal(optionsFor('blocks').at(-1)?.label, 'Συνέχεια')
+
+  assert.deepEqual(actionFor('voice', 'yes'), { type: 'voice-yes' })
+  assert.deepEqual(actionFor('sight', 'normal'), { type: 'sight', sight: 'normal' })
+  assert.deepEqual(actionFor('describe', 'no'), { type: 'describe', yes: false })
+  assert.deepEqual(actionFor('blocks', 'interaction'), { type: 'toggle', block: 'interaction' })
+  assert.equal(actionFor('blocks', 'continue'), 'continue')
+  // Ids from another screen, or made up, do nothing.
+  assert.equal(actionFor('voice', 'none'), null)
+  assert.equal(actionFor('sight', 'delete_all'), null)
   assert.equal(BLOCKS.find((b) => b.id === 'interaction')?.on, 'Η Ευκολία Χειρισμού είναι ενεργή.')
+})
+
+test('the microphone is on through every voice screen, off after "no", and closed while the app speaks', () => {
+  const touched = run({ type: 'mic-on' })
+  assert.equal(touched.state.micOn, true)
+  assert.equal(micWanted(touched.state, false), true)
+  assert.equal(micWanted(touched.state, true), false, 'never while speaking')
+
+  let state = touched.state
+  for (const action of [
+    { type: 'voice-yes' },
+    { type: 'sight', sight: 'none' },
+    { type: 'describe', yes: true },
+    { type: 'toggle', block: 'audio' },
+  ] as Action[]) {
+    state = next(state, action).state
+    assert.equal(state.micOn, true, `${action.type} keeps the microphone on`)
+  }
+  assert.equal(state.step, 'blocks')
+
+  assert.equal(run({ type: 'mic-on' }, { type: 'voice-no' }).state.micOn, false)
 })

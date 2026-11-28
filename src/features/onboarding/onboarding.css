@@ -156,3 +156,13 @@
 .mic-indicator__reason {
   color: var(--color-text);
 }
+
+/* Speech was blocked by the browser: ask for another tap. */
+.onboarding-tap-again {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-primary-soft);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}

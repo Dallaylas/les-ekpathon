@@ -88,6 +88,16 @@ function chunks(text: string): string[] {
     .filter(Boolean)
 }
 
+/** Callbacks for one speak() call: it really started, finished to the end, or was blocked by the browser. */
+export interface SpeakEvents {
+  onStart?: () => void
+  onEnd?: () => void
+  onBlocked?: () => void
+}
+/** The events of the reply being spoken; dropped when it is replaced or stopped. */
+let events: SpeakEvents | null = null
+let eventsStarted = false
+
 function playFrom(index: number) {
   if (!speechSupport().synthesis) return
   const synth = window.speechSynthesis
@@ -95,7 +105,10 @@ function playFrom(index: number) {
   synth.cancel()
   position = index
   if (position >= queue.length) {
+    const finished = queue.length > 0 ? events : null
+    events = null
     setState({ speaking: false })
+    finished?.onEnd?.()
     return
   }
   const myGeneration = generation
@@ -104,13 +117,24 @@ function playFrom(index: number) {
   utterance.rate = RATE
   const voice = greekVoice()
   if (voice) utterance.voice = voice
-  utterance.onstart = () => setState({ speaking: true, blocked: false })
+  utterance.onstart = () => {
+    setState({ speaking: true, blocked: false })
+    if (myGeneration === generation && events && !eventsStarted) {
+      eventsStarted = true
+      events.onStart?.()
+    }
+  }
   utterance.onend = () => {
     if (myGeneration === generation) playFrom(position + 1)
   }
   utterance.onerror = (event) => {
     if (myGeneration !== generation) return
-    if (event.error === 'not-allowed') setState({ speaking: false, blocked: true })
+    if (event.error === 'not-allowed') {
+      setState({ speaking: false, blocked: true })
+      const blocked = events
+      events = null
+      blocked?.onBlocked?.()
+    }
     else if (event.error !== 'interrupted' && event.error !== 'canceled') playFrom(position + 1)
   }
   setState({ speaking: true })
@@ -119,15 +143,31 @@ function playFrom(index: number) {
 
 export const speaker = {
   /** Speaks text, replacing anything being spoken. */
-  speak(text: string) {
+  speak(text: string, on?: SpeakEvents) {
     lastText = text
     queue = chunks(text)
+    events = on ?? null
+    eventsStarted = false
     playFrom(0)
   },
   /** Stops speaking and drops the rest of the reply. */
   stop() {
     queue = []
+    events = null
     playFrom(0)
+  },
+  /**
+   * Call inside a tap or key press: browsers allow speech only after one. Speaks
+   * a silent utterance so later speech (also outside the tap) is allowed.
+   */
+  unlock() {
+    if (!speechSupport().synthesis) return
+    const synth = window.speechSynthesis
+    synth.resume?.()
+    const silent = new SpeechSynthesisUtterance(' ')
+    silent.volume = 0
+    silent.lang = LANG
+    synth.speak(silent)
   },
   /** Speaks the last reply again from the start. */
   repeat() {
