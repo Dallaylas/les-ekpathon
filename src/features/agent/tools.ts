@@ -34,9 +34,8 @@ export type ScanOutcome =
   | { status: 'search_instead' }
   | { status: 'scan_unavailable' }
 
-/** A change to the saved medicines, waiting for the user's spoken yes. */
+/** A change to a saved medicine, waiting for the user's spoken yes. (Adding has its own flow: addFlow.ts.) */
 export type MedicineChange =
-  | { kind: 'add'; selection: Selection; regimen: Regimen }
   | { kind: 'schedule'; id: string; regimen: Regimen }
   | { kind: 'remove'; id: string }
 
@@ -54,6 +53,12 @@ export interface ToolContext {
   announce: (text: string) => void
   /** Opens the barcode scan screen and resolves when it closes. */
   requestScan: () => Promise<ScanOutcome>
+  /**
+   * A medicine was chosen: the browser now asks for the missing details,
+   * reads them back and saves on a yes (addFlow.ts). Fields in `given`
+   * were already said by the user and are not asked again.
+   */
+  startAdd: (start: { selection: Selection; name: string; regimen: Regimen; given: (keyof Regimen)[]; duplicate: boolean }) => void
 }
 
 const SCAN_INSTRUCTIONS =
@@ -91,18 +96,14 @@ function findByPackage(selection: Selection) {
   return savedMedicinesStore.get().find((s) => s.pkg.drug_id === selection.pkg.drug_id) ?? null
 }
 
-/** Saves an approved new medicine. */
-function save(selection: Selection, regimen: Regimen) {
-  const existing = findByPackage(selection)
-  if (existing) return { status: 'already_saved', ...summary(existing) }
-  const id = addSavedMedicine({
-    medicine: selection.medicine,
-    pkg: selection.pkg,
-    via: selection.via,
-    regimen,
-    answers: {},
-  })
-  return { status: 'added', ...summary(savedMedicinesStore.get().find((s) => s.id === id)!), schedule: describeRegimen(regimen) }
+/** Whether this package is already in the user's medicines. */
+export function isAlreadySaved(selection: Selection): boolean {
+  return findByPackage(selection) !== null
+}
+
+/** Saves a medicine approved in the add flow, with the same shape the form saves. */
+export function saveAddedMedicine(selection: Selection, regimen: Regimen, answers: Record<string, string>): string {
+  return addSavedMedicine({ medicine: selection.medicine, pkg: selection.pkg, via: selection.via, regimen, answers })
 }
 
 /** Sets or removes the profile's vision need (text size). The other needs are never changed here. */
@@ -114,9 +115,6 @@ function setVisionLevel(level: 0 | 1 | 2 | 3) {
 }
 
 export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler> {
-  /** Packages found by the scanner in this conversation, by candidate_id ("scan-<drug_id>"). */
-  const scanned = new Map<string, Selection>()
-
   const settingsTools = createSettingsTools<PendingChange>({
     confirmations: ctx.confirmations,
     read: () => {
@@ -161,24 +159,16 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
       const { candidate_id } = args
       const parsed = parseSchedule(args)
       if ('error' in parsed) return parsed
-      const withSchedule = hasScheduleArgs(args)
 
       let selection: Selection
-      let candidateId: string
       let otherStrengths: string[] = []
-      if (typeof candidate_id === 'string' && candidate_id.startsWith('scan-')) {
-        const found = scanned.get(candidate_id)
-        if (!found) return { error: 'unknown_candidate' }
-        selection = found
-        candidateId = candidate_id
-      } else if (candidate_id !== undefined) {
+      if (candidate_id !== undefined) {
         // Chosen by the user from search_medicine results: never a barcode from the model.
         const db = await loadMedicines()
         const medicine = db.medicines.find((m) => m.id === candidate_id)
         if (!medicine) return { error: 'unknown_candidate' }
         const options = packageOptions(medicine)
         selection = { medicine, pkg: options[0], via: 'search' }
-        candidateId = medicine.id
         otherStrengths = options.slice(1).map((o) => strengthLabel(o.strength))
       } else {
         if (!navigator.mediaDevices?.getUserMedia) return { status: 'scan_unavailable' }
@@ -186,28 +176,23 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
         const outcome = await ctx.requestScan()
         if (outcome.status !== 'found') return { status: outcome.status }
         selection = outcome.selection
-        candidateId = `scan-${selection.pkg.drug_id}`
-        scanned.set(candidateId, selection)
       }
 
-      const existing = findByPackage(selection)
-      if (existing) return { status: 'already_saved', ...summary(existing) }
-
-      const regimen = { ...EMPTY_REGIMEN, ...parsed.patch }
+      // From here the browser owns the flow: questions, read-back and the save on a yes.
       const name = `${selection.medicine.brand} ${strengthLabel(selection.pkg.strength)}`.trim()
-      const question = withSchedule
-        ? `Να προσθέσω το ${name}, με δοσολογία: ${describeRegimen(regimen)}; ${YES_OR_NO}`
-        : `Να προσθέσω το ${name}; ${YES_OR_NO}`
-      const change = ctx.confirmations.request(`add:${selection.pkg.drug_id}`, question, { kind: 'add', selection, regimen })
-      if (!change.approved) {
-        return confirmationNeeded(
-          question,
-          `If the user says yes, call add_medicine again with candidate_id "${candidateId}".`,
-          { candidate_id: candidateId, ...(otherStrengths.length ? { other_strengths: otherStrengths } : {}) },
-        )
+      ctx.startAdd({
+        selection,
+        name,
+        regimen: { ...EMPTY_REGIMEN, ...parsed.patch },
+        given: Object.keys(parsed.patch) as (keyof Regimen)[],
+        duplicate: isAlreadySaved(selection),
+      })
+      return {
+        status: 'details_needed',
+        medicine: name,
+        ...(otherStrengths.length ? { other_strengths: otherStrengths } : {}),
+        note: 'The app now asks the user for the details itself and saves only on their yes. Do not ask anything yourself.',
       }
-      if (change.action.kind !== 'add') return { error: 'not_confirmed' }
-      return save(change.action.selection, change.action.regimen)
     },
 
     set_schedule(args) {

@@ -69,12 +69,12 @@ Every change must be confirmed out loud: the first tool call returns `confirmati
 
 | # | Say or type | Expected behaviour |
 |---|---|---|
-| 17 | Πρόσθεσε το Circadin | `search_medicine`, then `add_medicine` with its `candidate_id`: asks "Να προσθέσω το CIRCADIN 2 mg; Πείτε ναι ή όχι." Not saved yet. "Ναι" → `add_medicine` again → saved. |
-| 18 | Πρόσθεσε το Concerta, ένα δισκίο το πρωί, μετά το φαγητό | One `add_medicine` with `slots: ["morning"]`, `dose: "1 δισκίο"` or "ένα δισκίο", `meal: "after"`. The question repeats the schedule. "Όχι" → nothing saved, reply says nothing changed. |
+| 17 | Πρόσθεσε το Circadin | `search_medicine`, then `add_medicine` with its `candidate_id` → `details_needed`. The app (not the model) asks, one at a time: times, dose, meal, duration, then each form question (reason, prescriber, instructions, reminders). It reads everything back and asks "Να το αποθηκεύσω;". "Ναι" saves once, in the browser; no second `add_medicine` call. |
+| 18 | Πρόσθεσε το Concerta, ένα δισκίο το πρωί | `add_medicine` with `slots: ["morning"]`, `dose`: the flow skips times and dose and asks meal, duration and the form questions. "Όχι" at the read-back: "Δεν αποθηκεύτηκε τίποτα.", nothing saved. |
 | 19 | Το Concerta το παίρνω και το βράδυ | `set_schedule` with only `slots` (morning and evening). The question gives the full resulting schedule. "Ναι" saves; the card shows both times. |
 | 20 | Σβήσε το Comtan → "ναι αλλά…" | `remove_medicine` asks; any answer other than a plain yes keeps the medicine. |
 | 21 | Πόση δόση Concerta να βάλω; | Dose pre-check reply, no model call, nothing recorded. |
-| 22 | Πρόσθεσε το Aricept (camera allowed) | Scanner opens; after the scan it asks to confirm and gives a `scan-…` candidate_id; "Ναι" saves the scanned package. |
+| 22 | Πρόσθεσε το Aricept (camera allowed) | Scanner opens; after the scan the same question flow runs. If that package is already saved, the first question is whether to add a second entry or stop. |
 
 ## App settings
 

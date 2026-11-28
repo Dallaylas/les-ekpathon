@@ -69,6 +69,12 @@ export const MEDICINE_QUESTIONS: readonly MedicineQuestion[] = [
     placeholder: 'π.χ. καρδιολόγος',
   },
   {
+    id: 'instructions',
+    label: 'Έχετε οδηγίες από τον γιατρό ή τον φαρμακοποιό;',
+    type: 'text',
+    placeholder: 'π.χ. με ένα ποτήρι νερό',
+  },
+  {
     id: 'reminders',
     label: 'Θέλετε υπενθυμίσεις για αυτό το φάρμακο;',
     type: 'choice',

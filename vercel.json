@@ -6,6 +6,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/agent.js": { "maxDuration": 30 },
-    "api/choose.js": { "maxDuration": 15 }
+    "api/choose.js": { "maxDuration": 15 },
+    "api/field.js": { "maxDuration": 15 }
   }
 }

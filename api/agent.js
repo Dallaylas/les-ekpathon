@@ -43,7 +43,8 @@ Rules (must follow):
 - To know the user's medicines, call list_my_medicines and use the ids it returns. Never guess an id.
 - To add a medicine, call add_medicine without candidate_id: the app opens the barcode scanner itself. If it returns "scan_unavailable", "search_instead" or "cancelled", ask the user for the brand name, call search_medicine, read the candidates aloud, and when the user picks one call add_medicine with its candidate_id.
 - Schedules (set_schedule, or the same fields on add_medicine): record only what the user says their prescription, doctor or pharmacist told them, in the user's own words. dose is the amount each time ("1 δισκίο"); slots: πρωί morning, μεσημέρι noon, βράδυ evening, νύχτα or πριν τον ύπνο night. Never suggest, round, convert or calculate a dose, and never fill in a field the user did not say. If the user is unsure what to take or asks what dose is right, record nothing and recommend a pharmacist or doctor. To change one field, send only that field.
-- add_medicine, set_schedule and remove_medicine do not save at first: they return "confirmation_needed" with a question, and the app speaks that question to the user. Your reply is only that question, word for word. Call the tool again only if the user's next message is yes (follow the "then" field; for remove_medicine pass confirmed: true). If the user says no, say that nothing was changed. One change at a time.
+- When add_medicine returns "details_needed", the app itself now asks the user for the times, dose, meal, duration and the other details, reads them back and saves on the user's yes. Do not ask for these details and do not call add_medicine again for the same medicine; reply with nothing more than a short sentence.
+- set_schedule and remove_medicine do not save at first: they return "confirmation_needed" with a question, and the app speaks that question to the user. Your reply is only that question, word for word. Call the tool again only if the user's next message is yes (follow the "then" field; for remove_medicine pass confirmed: true). If the user says no, say that nothing was changed. One change at a time.
 - General questions about a saved medicine (what it is, its instructions, how to take it, "tell me about X"): call read_section for section 1 and section 3 right away, in the same step. Then give a spoken summary of each, at most 3 short sentences per section: first what it is for, then how to take it. Only after that, offer more (side effects, storage, the rest of a section). Do not ask which section the user wants.
 - "How to take" questions: use section 3 and speak the main steps the leaflet gives: how much and how often as written, when and how to take it (with water, with or without food), and what to do if a dose is missed, if the text covers it. Do not stop at the opening line ("Πάντοτε να παίρνετε…"). Repeat the leaflet's own words for amounts; never add, adjust or calculate any.
 - read_section returns about 1,200 characters, ending at a sentence; when "more" is true, tell the user there is more and, if they ask, call read_section again with "from" set to "next_from".
@@ -105,11 +106,11 @@ export const TOOLS = [
     function: {
       name: 'add_medicine',
       description:
-        'Adds a medicine. Without candidate_id it opens the barcode scanner and waits. With candidate_id (from search_medicine, or from an earlier confirmation_needed result) it adds that medicine. Optional schedule fields save the schedule in the same step. Returns confirmation_needed first: the medicine is saved only after the user says yes.',
+        'Starts adding a medicine. Without candidate_id it opens the barcode scanner and waits. With candidate_id (from search_medicine) it uses that medicine. Optional schedule fields are details the user already said. Returns details_needed: the app then asks for the rest, reads it back and saves only when the user says yes.',
       parameters: {
         type: 'object',
         properties: {
-          candidate_id: { ...str, description: 'candidate_id from search_medicine or confirmation_needed' },
+          candidate_id: { ...str, description: 'candidate_id from search_medicine' },
           ...SCHEDULE_PROPERTIES,
         },
       },

@@ -17,7 +17,12 @@ import { callRelay, type ReplyStyle } from './relayClient'
 import { canSend, createMicGate, turnState, type MicGate } from './turns.ts'
 import { navigate } from '../../routing/useRoute'
 import { settingsStore, updateSettings, type AssistantMode } from '../settings/settingsStore'
-import { createAgentTools, type PendingChange, type ScanOutcome } from './tools'
+import { createAgentTools, saveAddedMedicine, type PendingChange, type ScanOutcome } from './tools'
+import { MEDICINE_QUESTIONS } from '../../data/placeholders'
+import type { Selection } from '../medicines/types'
+import { answerAddFlow, currentQuestion, startAddFlow, type AddFlowState } from './addFlow.ts'
+import { interpretField } from './fieldClient.ts'
+import { EMERGENCY_REPLY, precheck } from './safety.ts'
 
 export interface AssistantMessage extends ChatEntry {
   id: number
@@ -122,6 +127,11 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
             speakUnlessSilenced(silencedRef, text)
           },
           requestScan: () => new Promise<ScanOutcome>((resolve) => setScan({ resolve })),
+          startAdd({ selection, name, regimen, given, duplicate }) {
+            const step = startAddFlow({ name, regimen, given, duplicate, questions: MEDICINE_QUESTIONS })
+            addRef.current = { flow: step.state, selection }
+            addFirstSayRef.current = step.say
+          },
         }),
       ),
     [confirmations],
@@ -137,9 +147,52 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
   /** The relay, with this conversation's reply style (the only extra field sent). */
   const relay = useMemo<Relay>(() => (messages, signal) => callRelay(messages, signal, style), [style])
 
+  // --- Adding a medicine: the browser asks, reads back and saves (addFlow.ts) ---
+  /** The add flow in progress, with the chosen package. Lives here until the yes (no model memory needed). */
+  const addRef = useRef<{ flow: AddFlowState; selection: Selection } | null>(null)
+  /** The flow's first question, spoken instead of the model's reply to the add_medicine turn. */
+  const addFirstSayRef = useRef<string | null>(null)
+
+  /** One answer in the add flow: understood (fieldClient.ts), checked and applied (addFlow.ts); never sent to the chat model. */
+  async function answerAdd(text: string) {
+    const current = addRef.current
+    if (!current) return
+    const question = currentQuestion(current.flow)
+    addMessage({ role: 'user', text, local: true })
+    // An emergency still gets the 112 reply at once; the flow waits.
+    if (precheck(text)?.kind === 'emergency') {
+      addMessage({ role: 'assistant', text: EMERGENCY_REPLY, local: true })
+      speakUnlessSilenced(silencedRef, EMERGENCY_REPLY)
+      return
+    }
+    setBusy(true)
+    setConfirmQuestion(null)
+    const value = question ? await interpretField(question, text, { trace: trace.enabled ? trace.record : undefined }) : null
+    if (addRef.current !== current) return // the flow ended meanwhile
+    const step = answerAddFlow(current.flow, value)
+    trace.record('add: step', { value, say: step.say, finished: step.finished ?? null })
+    if (step.save) {
+      // The single save: the reducer returns `save` only once, at the yes.
+      saveAddedMedicine(current.selection, step.save.regimen, step.save.answers)
+    }
+    addRef.current = step.finished ? null : { ...current, flow: step.state }
+    if (step.say) {
+      // The outcome goes into the chat history (status and name), so the model knows; questions stay local.
+      addMessage({ role: 'assistant', text: step.say, local: !step.finished })
+      speakUnlessSilenced(silencedRef, step.say)
+    }
+    const next = addRef.current ? currentQuestion(addRef.current.flow) : null
+    if (next?.field === 'confirm' || next?.field === 'duplicate') setConfirmQuestion(next.text)
+    setBusy(false)
+  }
+
   async function send(text: string) {
     const question = text.trim()
     if (!question) return
+    if (addRef.current) {
+      void answerAdd(question)
+      return
+    }
     speaker.stop()
     setInterim('')
 
@@ -173,7 +226,12 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied }
     }
     let reply = result.reply
     let silent = result.silent
-    if (result.kind === 'model') {
+    if (result.kind === 'model' && addFirstSayRef.current) {
+      // A medicine was chosen: the add flow's first question, not the model's words.
+      reply = addFirstSayRef.current
+      silent = false
+      addFirstSayRef.current = null
+    } else if (result.kind === 'model') {
       // A change waits for a yes: the user hears the app's own question, whatever the model wrote.
       const confirm = confirmations.deliver()
       if (confirm) {
