@@ -20,6 +20,7 @@ export interface MedicinePackage {
 export interface Medicine {
   id: string
   brand: string
+  aliases?: string[]
   substances: string[]
   primary_atc: string
   mahs: string[]

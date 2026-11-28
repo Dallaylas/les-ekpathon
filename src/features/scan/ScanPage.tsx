@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../../components/ui/Icon'
-import { findLeafletDemo } from '../guidance/leafletDemo'
+import { findLeafletDemo, leafletDemoMedicines } from '../guidance/leafletDemo'
 import { findByBarcode, normalizeBarcode } from '../medicines/barcode'
 import { useMedicines } from '../medicines/medicineStore'
 import type { MedicineDb, Selection } from '../medicines/types'
@@ -127,11 +127,12 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
     if (handleCode(typed, db)) setTyped('')
   }
 
-  // --- Demo: a real code from the database, for trying the flow without a box ---
+  // Use the bundled leaflet demo first so the sample works without the catalog.
+  const sample = leafletDemoMedicines[0]
+  const sampleBarcode = sample?.packages[0]?.barcode ??
+    db?.medicines.flatMap((medicine) => medicine.packages).find((pkg) => pkg.barcode)?.barcode
   function tryDemo() {
-    if (!db) return
-    const demo = db.medicines.flatMap((m) => m.packages).find((p) => p.barcode)?.barcode
-    if (demo) handleCode(demo, db)
+    if (sampleBarcode) handleCode(sampleBarcode, db)
   }
 
   const cameraFailed = state === 'denied' || state === 'unavailable' || state === 'error'
@@ -212,9 +213,9 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
             <Icon name="upload" size={24} />
             Φωτογραφία barcode
           </button>
-          <button type="button" className="scan__alt" disabled={!db} onClick={tryDemo}>
+          <button type="button" className="scan__alt" disabled={!sampleBarcode} onClick={tryDemo}>
             <Icon name="document" size={24} />
-            Δοκιμή με δείγμα
+            {sample ? `Δοκιμή με ${sample.brand}` : 'Δοκιμή με δείγμα'}
           </button>
         </div>
 

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '../../components/ui/Icon'
+import { leafletDemoMedicines } from '../guidance/leafletDemo'
 import { useMedicines } from '../medicines/medicineStore'
 import { searchMedicines } from '../medicines/search'
 import {
@@ -27,7 +28,7 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
     onSelect({ medicine, pkg: packageOptions(medicine)[0], via: 'search' })
   }
 
-  const all = medicines.status === 'ready' ? medicines.db.medicines : []
+  const all = medicines.status === 'ready' ? medicines.db.medicines : leafletDemoMedicines
   const results = query.trim() ? searchMedicines(all, query) : all
 
   return (
@@ -67,14 +68,16 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
         </p>
       )}
 
-      {medicines.status === 'ready' && (
+      {(medicines.status === 'ready' || results.length > 0) && (
         <>
           <p className="field-hint" role="status">
             {query.trim()
               ? results.length === 0
                 ? 'Δεν βρέθηκε φάρμακο.'
                 : `${results.length} ${results.length === 1 ? 'αποτέλεσμα' : 'αποτελέσματα'}`
-              : `Όλα τα φάρμακα της βάσης (${all.length})`}
+              : medicines.status === 'ready'
+                ? `Όλα τα φάρμακα της βάσης (${all.length})`
+                : 'Διαθέσιμα φάρμακα'}
           </p>
           <ul className="med-list">
             {results.map((medicine) => (

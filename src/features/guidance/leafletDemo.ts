@@ -26,6 +26,7 @@ export interface ReaderChapter {
 
 interface DemoPackage {
   brand: string
+  aliases?: string[]
   substance: string
   formLabel: string
   form: string
@@ -59,6 +60,7 @@ for (const [path, details] of Object.entries(packages)) {
   const medicine: Medicine = {
     id: `leaflet-demo/${barcode}`,
     brand: details.brand,
+    aliases: details.aliases,
     substances: [details.substance],
     primary_atc: '',
     mahs: [],
