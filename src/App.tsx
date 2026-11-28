@@ -4,17 +4,20 @@ import { HomeScreen } from './features/home/HomeScreen'
 import { AddMedicineScreen } from './features/add/AddMedicineScreen'
 import { MedicineDetailScreen } from './features/myMedicines/MedicineDetailScreen'
 import { AgentScreen } from './features/agent/AgentScreen'
+import { AssistantBubble } from './features/agent/AssistantBubble'
 import { ProfileScreen } from './features/profile/ProfileScreen'
 import { findLeafletDemo } from './features/guidance/leafletDemo'
 import { defaultReaderView, type ReaderViewId } from './features/guidance/readerView'
 import { isNormalModeThisSession } from './features/agent/session'
 import { profileStore, useApplyProfile, useProfile } from './features/profile/profileStore'
-import { settingsStore } from './features/settings/settingsStore'
-import { navigate, useRoute } from './routing/useRoute'
+import { settingsStore, useSettings } from './features/settings/settingsStore'
+import { navigate, useRoute, type Route } from './routing/useRoute'
+import type { Profile } from './types'
 
 export default function App() {
   const profile = useProfile()
   const route = useRoute()
+  const { assistantMode } = useSettings()
   const [viewOverride, setViewOverride] = useState<ReaderViewId | null>(null)
 
   // The saved profile applies to every screen, on every launch.
@@ -23,16 +26,46 @@ export default function App() {
   // On launch: blind mode opens the voice assistant, unless the user chose
   // normal mode earlier in this session (not persisted).
   useEffect(() => {
-    if (profileStore.get() && settingsStore.get().blindMode && !isNormalModeThisSession()) {
+    if (profileStore.get() && settingsStore.get().assistantMode === 'blind' && !isNormalModeThisSession()) {
       navigate('agent', { replace: true })
     }
   }, [])
+
+  // Low-vision mode: room under each screen's content so the bubble covers nothing.
+  const bubble = Boolean(profile) && assistantMode === 'low-vision'
+  useEffect(() => {
+    const root = document.documentElement
+    if (bubble) root.dataset.assistantBubble = ''
+    else delete root.dataset.assistantBubble
+  }, [bubble])
 
   // First launch: build the profile once.
   if (!profile) return <OnboardingScreen />
 
   const readerView = viewOverride ?? defaultReaderView(profile)
 
+  return (
+    <>
+      <Screen route={route} profile={profile} readerView={readerView} viewOverride={viewOverride} onViewChange={setViewOverride} />
+      {/* Above the screens, so the conversation carries on across navigation. */}
+      {bubble && <AssistantBubble hidden={route.id === 'agent'} />}
+    </>
+  )
+}
+
+function Screen({
+  route,
+  profile,
+  readerView,
+  viewOverride,
+  onViewChange,
+}: {
+  route: Route
+  profile: Profile
+  readerView: ReaderViewId
+  viewOverride: ReaderViewId | null
+  onViewChange: (view: ReaderViewId | null) => void
+}) {
   if (route.id === 'agent') return <AgentScreen />
   if (route.id === 'add') return <AddMedicineScreen />
   if (route.id === 'leaflet-demo' && route.param) {
@@ -47,7 +80,7 @@ export default function App() {
       view={readerView}
       isAutomatic={viewOverride === null}
       hasProfileNeeds={Object.keys(profile.needs).length > 0}
-      onViewChange={setViewOverride}
+      onViewChange={onViewChange}
     />
   )
 }

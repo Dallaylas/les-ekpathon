@@ -1,4 +1,5 @@
 import type { ReaderIconName } from './LeafletReaderIcon'
+import { sameOption } from '../medicines/format'
 import type { Medicine, Selection } from '../medicines/types'
 
 export type ReaderRow = { icon: ReaderIconName } & ({ text: string } | { lines: string[] })
@@ -79,6 +80,29 @@ export function findLeafletDemo(barcode: string | null) {
 
 export function loadLeafletDemoSource(barcode: string) {
   return leaflets[`../../data/leaflet-demos/${barcode}/leaflet.md`]?.()
+}
+
+/** A curated guide is only valid for the matching brand, form and strength. */
+export function leafletDemoForPackage({ medicine, pkg }: Pick<Selection, 'medicine' | 'pkg'>) {
+  return Array.from(demoSelections.values()).find((demo) =>
+    demo.medicine.brand.toUpperCase() === medicine.brand.toUpperCase() && sameOption(demo.pkg, pkg),
+  )
+}
+
+/** Keep catalog packages and leaflet paths while adding the demo's search aliases. */
+export function mergeLeafletDemoMedicines(catalog: readonly Medicine[]): Medicine[] {
+  const medicines = new Map(catalog.map((medicine) => [medicine.brand.toUpperCase(), medicine]))
+  for (const demo of leafletDemoMedicines) {
+    const brand = demo.brand.toUpperCase()
+    const entry = medicines.get(brand)
+    medicines.set(brand, entry ? {
+      ...entry,
+      brand: demo.brand,
+      aliases: [...new Set([...(entry.aliases ?? []), ...(demo.aliases ?? [])])],
+      substances: [...new Set([...entry.substances, ...demo.substances])],
+    } : demo)
+  }
+  return [...medicines.values()]
 }
 
 export async function loadLeafletDemo(barcode: string) {

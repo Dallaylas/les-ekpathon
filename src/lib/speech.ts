@@ -166,12 +166,16 @@ export function createCallListener(
 
 export interface SpeakerState {
   speaking: boolean
+  /** The card is using speech, or its full-screen reader is active. */
+  readingCard: boolean
   /** The browser refused to speak until the user taps something (autoplay rule). */
   blocked: boolean
 }
 
-let state: SpeakerState = { speaking: false, blocked: false }
+let state: SpeakerState = { speaking: false, blocked: false, readingCard: false }
 const listeners = new Set<() => void>()
+let readerOpen = false
+let cardPlayback = false
 let lastSpokeAt = -Infinity
 function setState(patch: Partial<SpeakerState>) {
   if (state.speaking && patch.speaking === false) lastSpokeAt = performance.now()
@@ -205,7 +209,8 @@ function playFrom(index: number) {
   synth.cancel()
   position = index
   if (position >= queue.length) {
-    setState({ speaking: false })
+    cardPlayback = false
+    setState({ speaking: false, readingCard: readerOpen })
     return
   }
   const myGeneration = generation
@@ -220,16 +225,20 @@ function playFrom(index: number) {
   }
   utterance.onerror = (event) => {
     if (myGeneration !== generation) return
-    if (event.error === 'not-allowed') setState({ speaking: false, blocked: true })
+    if (event.error === 'not-allowed') {
+      cardPlayback = false
+      setState({ speaking: false, blocked: true, readingCard: readerOpen })
+    }
     else if (event.error !== 'interrupted' && event.error !== 'canceled') playFrom(position + 1)
   }
-  setState({ speaking: true })
+  setState({ speaking: true, readingCard: readerOpen || cardPlayback })
   synth.speak(utterance)
 }
 
 export const speaker = {
   /** Speaks text, replacing anything being spoken. */
-  speak(text: string) {
+  speak(text: string, source?: 'card') {
+    cardPlayback = source === 'card'
     lastText = text
     queue = chunks(text)
     playFrom(0)
@@ -258,6 +267,17 @@ export const speaker = {
   get lastSpokeAt(): number {
     return state.speaking ? performance.now() : lastSpokeAt
   },
+}
+
+/** Pause the assistant microphone while the full-screen leaflet reader is open. */
+export function openCardReader() {
+  readerOpen = true
+  speaker.stop()
+  setState({ readingCard: true })
+  return () => {
+    readerOpen = false
+    setState({ readingCard: cardPlayback })
+  }
 }
 
 // Voices load asynchronously on some browsers; reading them once warms the list.

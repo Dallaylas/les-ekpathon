@@ -16,20 +16,23 @@ interface CardToolbarProps {
 
 /** Simple / detailed switch, and read-aloud of the card (Greek voice, src/lib/speech.ts). */
 export function CardToolbar({ mode, onModeChange }: CardToolbarProps) {
-  const { speaking } = useSpeakerState()
+  const { speaking, readingCard } = useSpeakerState()
+  const reading = speaking && readingCard
   const canSpeak = speechSupport().synthesis
 
   // Leaving the card stops reading it.
-  useEffect(() => () => speaker.stop(), [])
+  useEffect(() => () => {
+    if (speaker.state.readingCard) speaker.stop()
+  }, [])
 
   function readAloud() {
-    if (speaking) {
+    if (reading) {
       speaker.stop()
       return
     }
     // innerText skips the folded full leaflet, so only what's on screen is read.
     const text = document.getElementById(CARD_ELEMENT_ID)?.innerText
-    if (text) speaker.speak(text)
+    if (text) speaker.speak(text, 'card')
   }
 
   return (
@@ -43,9 +46,9 @@ export function CardToolbar({ mode, onModeChange }: CardToolbarProps) {
         selected={[mode]}
         onChange={(id) => onModeChange(id as CardMode)}
       />
-      <Button onClick={readAloud} disabled={!canSpeak} aria-pressed={speaking}>
+      <Button onClick={readAloud} disabled={!canSpeak} aria-pressed={reading}>
         <Icon name="speaker" size={22} />
-        {speaking ? 'Διακοπή ανάγνωσης' : 'Ανάγνωση φωναχτά'}
+        {reading ? 'Διακοπή ανάγνωσης' : 'Ανάγνωση φωναχτά'}
       </Button>
       {!canSpeak && (
         <p className="field-hint">Η ανάγνωση δεν υποστηρίζεται σε αυτό το πρόγραμμα περιήγησης.</p>

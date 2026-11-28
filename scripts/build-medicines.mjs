@@ -14,26 +14,10 @@ import { join, resolve } from 'node:path'
 
 /** The brands to include. Add or remove names (catalog "brand" values) and re-run. */
 const BRANDS = [
-  // Pain and fever
-  'DEPON', 'NUROFEN', 'ASPIRIN',
-  // Heart and blood pressure
-  'NORVASC', 'CONCOR', 'DIOVAN', 'LASIX',
-  // Cholesterol
-  'LIPITOR',
-  // Blood thinners
-  'ELIQUIS', 'SINTROM', 'PLAVIX',
-  // Diabetes
-  'GLUCOPHAGE',
-  // Thyroid
-  'EUTHYROX',
-  // Stomach
-  'LOSEC',
-  // Antibiotic
-  'AUGMENTIN',
-  // Mood, anxiety, memory
-  'CIPRALEX', 'XANAX', 'ARICEPT',
-  // Allergy and asthma
-  'AERIUS', 'AEROLIN',
+  'DEPON', 'NUROFEN', 'ASPIRIN', 'NORVASC', 'CONCOR', 'DIOVAN', 'LASIX', 'LIPITOR',
+  'ELIQUIS', 'SINTROM', 'PLAVIX', 'GLUCOPHAGE', 'EUTHYROX', 'LOSEC', 'AUGMENTIN',
+  'CIPRALEX', 'XANAX', 'ARICEPT', 'AERIUS', 'AEROLIN',
+  'CONCERTA', 'CIRCADIN', 'COMTAN', 'BETASERC',
 ]
 
 const source = resolve(process.argv[2] ?? 'drugbase-gr')

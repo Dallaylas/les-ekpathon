@@ -8,13 +8,20 @@ import { loadMedicines } from '../medicines/medicineStore'
 import { searchMedicines } from '../medicines/search'
 import { sentenceChunkEnd } from '../medicines/text.ts'
 import type { Selection } from '../medicines/types'
-import { EMPTY_REGIMEN } from '../medication/regimen'
+import { EMPTY_REGIMEN, type Regimen } from '../medication/regimen'
 import {
   addSavedMedicine,
+  removeSavedMedicine,
   savedMedicinesStore,
+  updateSavedMedicine,
   type SavedMedicine,
 } from '../myMedicines/savedMedicinesStore'
 import type { ToolHandler } from './agent.ts'
+import type { Confirmations } from './confirmation.ts'
+import { createSettingsTools, type AssistantModeSetting, type SettingsChange, type SettingsPatch } from './settingsTools.ts'
+import { saveProfile, profileStore } from '../profile/profileStore'
+import { settingsStore, updateSettings, type AppSettings } from '../settings/settingsStore'
+import { describeRegimen, hasScheduleArgs, parseSchedule } from './schedule.ts'
 import { NOT_COVERED, matchLeaflet } from './leafletQa.ts'
 import type { ToolName } from './toolNames.ts'
 
@@ -27,7 +34,22 @@ export type ScanOutcome =
   | { status: 'search_instead' }
   | { status: 'scan_unavailable' }
 
+/** A change to the saved medicines, waiting for the user's spoken yes. */
+export type MedicineChange =
+  | { kind: 'add'; selection: Selection; regimen: Regimen }
+  | { kind: 'schedule'; id: string; regimen: Regimen }
+  | { kind: 'remove'; id: string }
+
+/** Any change waiting for the user's spoken yes: medicines or settings. */
+export type PendingChange = MedicineChange | SettingsChange
+
 export interface ToolContext {
+  /** Holds each change until the user confirms it out loud (see confirmation.ts). */
+  confirmations: Confirmations<PendingChange>
+  /** The voice-help mode, including a change still waiting to apply. */
+  assistantMode: () => AssistantModeSetting
+  /** Switches voice help; applied once the reply has been spoken, since it can close this assistant. */
+  setAssistantMode: (mode: AssistantModeSetting) => void
   /** Shows and speaks a message from the assistant while a tool is working. */
   announce: (text: string) => void
   /** Opens the barcode scan screen and resolves when it closes. */
@@ -56,22 +78,72 @@ async function patientLeaflet(saved: SavedMedicine) {
   return pickPatientLeaflet(docs, saved.pkg)
 }
 
-/** Saves the identified package (dosage left empty: it can be filled in later in normal mode). */
-function save(selection: Selection) {
-  const existing = savedMedicinesStore.get().find((s) => s.pkg.drug_id === selection.pkg.drug_id)
+const YES_OR_NO = 'Πείτε ναι ή όχι.'
+
+const named = (saved: SavedMedicine) => `${saved.medicine.brand} ${strengthLabel(saved.pkg.strength)}`.trim()
+
+/** The tool result while a change waits for the user's answer. The screen speaks the question. */
+function confirmationNeeded(question: string, then: string, extra: Record<string, unknown> = {}) {
+  return { status: 'confirmation_needed', question, ...extra, then }
+}
+
+function findByPackage(selection: Selection) {
+  return savedMedicinesStore.get().find((s) =>
+    s.pkg.drug_id === selection.pkg.drug_id ||
+    (selection.pkg.barcode !== null && s.pkg.barcode === selection.pkg.barcode),
+  ) ?? null
+}
+
+/** Saves an approved new medicine. */
+function save(selection: Selection, regimen: Regimen) {
+  const existing = findByPackage(selection)
   if (existing) return { status: 'already_saved', ...summary(existing) }
   const id = addSavedMedicine({
     medicine: selection.medicine,
     pkg: selection.pkg,
     via: selection.via,
-    regimen: EMPTY_REGIMEN,
+    regimen,
     answers: {},
   })
-  return { status: 'added', ...summary(savedMedicinesStore.get().find((s) => s.id === id)!) }
+  return { status: 'added', ...summary(savedMedicinesStore.get().find((s) => s.id === id)!), schedule: describeRegimen(regimen) }
+}
+
+/** Sets or removes the profile's vision need (text size). The other needs are never changed here. */
+function setVisionLevel(level: 0 | 1 | 2 | 3) {
+  const profile = profileStore.get()
+  if (!profile) return
+  const { vision: _vision, ...others } = profile.needs
+  saveProfile({ needs: level ? { ...others, vision: level } : others })
 }
 
 export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler> {
+  /** Packages found by the scanner in this conversation, by candidate_id ("scan-<drug_id>"). */
+  const scanned = new Map<string, Selection>()
+
+  const settingsTools = createSettingsTools<PendingChange>({
+    confirmations: ctx.confirmations,
+    read: () => {
+      const settings = settingsStore.get()
+      return {
+        card_mode: settings.cardMode,
+        vibrate: settings.vibrate,
+        assistant_mode: ctx.assistantMode(),
+        vision_level: profileStore.get()?.needs.vision ?? 0,
+      }
+    },
+    write: (patch: SettingsPatch) => {
+      const app: Partial<AppSettings> = {}
+      if (patch.card_mode !== undefined) app.cardMode = patch.card_mode
+      if (patch.vibrate !== undefined) app.vibrate = patch.vibrate
+      if (Object.keys(app).length) updateSettings(app)
+      if (patch.vision_level !== undefined) setVisionLevel(patch.vision_level)
+      if (patch.assistant_mode !== undefined) ctx.setAssistantMode(patch.assistant_mode)
+    },
+  })
+
   return {
+    ...settingsTools,
+
     list_my_medicines() {
       const medicines = savedMedicinesStore.get().map(summary)
       return { count: medicines.length, medicines }
@@ -88,24 +160,110 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
       }
     },
 
-    async add_medicine({ candidate_id }) {
-      // Chosen by the user from search_medicine results: never a barcode from the model.
-      if (candidate_id !== undefined) {
+    async add_medicine(args) {
+      const { candidate_id, package_id } = args
+      const parsed = parseSchedule(args)
+      if ('error' in parsed) return parsed
+      const withSchedule = hasScheduleArgs(args)
+
+      let selection: Selection
+      let candidateId: string
+      if (typeof candidate_id === 'string' && candidate_id.startsWith('scan-')) {
+        const found = scanned.get(candidate_id)
+        if (!found) return { error: 'unknown_candidate' }
+        selection = found
+        candidateId = candidate_id
+      } else if (candidate_id !== undefined) {
+        // Chosen by the user from search_medicine results: never a barcode from the model.
         const db = await loadMedicines()
         const medicine = db.medicines.find((m) => m.id === candidate_id)
         if (!medicine) return { error: 'unknown_candidate' }
         const options = packageOptions(medicine)
-        return {
-          ...save({ medicine, pkg: options[0], via: 'search' }),
-          other_strengths: options.slice(1).map((o) => strengthLabel(o.strength)),
+        if (package_id === undefined && options.length > 1) {
+          return {
+            status: 'choose_package',
+            candidate_id,
+            packages: options.map((pkg) => ({
+              package_id: pkg.drug_id,
+              strength: strengthLabel(pkg.strength),
+              form: formLabel(pkg.form),
+            })),
+          }
         }
+        const pkg = package_id === undefined ? options[0] : options.find((p) => p.drug_id === package_id)
+        if (!pkg) return { error: 'unknown_package' }
+        selection = { medicine, pkg, via: 'search' }
+        candidateId = medicine.id
+      } else {
+        if (!navigator.mediaDevices?.getUserMedia) return { status: 'scan_unavailable' }
+        ctx.announce(SCAN_INSTRUCTIONS)
+        const outcome = await ctx.requestScan()
+        if (outcome.status !== 'found') return { status: outcome.status }
+        selection = outcome.selection
+        candidateId = `scan-${selection.pkg.drug_id}`
+        scanned.set(candidateId, selection)
       }
 
-      if (!navigator.mediaDevices?.getUserMedia) return { status: 'scan_unavailable' }
-      ctx.announce(SCAN_INSTRUCTIONS)
-      const outcome = await ctx.requestScan()
-      if (outcome.status !== 'found') return { status: outcome.status }
-      return save(outcome.selection)
+      const existing = findByPackage(selection)
+      if (existing) return { status: 'already_saved', ...summary(existing) }
+
+      const regimen = { ...EMPTY_REGIMEN, ...parsed.patch }
+      const name = `${selection.medicine.brand} ${strengthLabel(selection.pkg.strength)}`.trim()
+      const question = withSchedule
+        ? `Να προσθέσω το ${name}, με δοσολογία: ${describeRegimen(regimen)}; ${YES_OR_NO}`
+        : `Να προσθέσω το ${name}; ${YES_OR_NO}`
+      const change = ctx.confirmations.request(`add:${selection.pkg.drug_id}`, question, { kind: 'add', selection, regimen })
+      if (!change.approved) {
+        const packageId = selection.via === 'search' ? selection.pkg.drug_id : null
+        const confirmationArgs = { candidate_id: candidateId, ...(packageId ? { package_id: packageId } : {}) }
+        return confirmationNeeded(
+          question,
+          'If the user says yes, call add_medicine again with the returned candidate_id and package_id, if present.',
+          confirmationArgs,
+        )
+      }
+      if (change.action.kind !== 'add') return { error: 'not_confirmed' }
+      return save(change.action.selection, change.action.regimen)
+    },
+
+    set_schedule(args) {
+      const saved = findSaved(args.medicine_id)
+      if (!saved) return { error: 'unknown_medicine', hint: 'call list_my_medicines' }
+      const parsed = parseSchedule(args)
+      if ('error' in parsed) return parsed
+      if (!hasScheduleArgs(args)) return { error: 'nothing_to_change' }
+
+      const regimen = { ...saved.regimen, ...parsed.patch }
+      const question = `Να αποθηκεύσω για το ${named(saved)}: ${describeRegimen(regimen)}; ${YES_OR_NO}`
+      const change = ctx.confirmations.request(`schedule:${saved.id}`, question, { kind: 'schedule', id: saved.id, regimen })
+      if (!change.approved) {
+        return confirmationNeeded(question, 'If the user says yes, call set_schedule again for this medicine_id.')
+      }
+      if (change.action.kind !== 'schedule') return { error: 'not_confirmed' }
+      updateSavedMedicine(saved.id, { regimen: change.action.regimen })
+      return { status: 'saved', medicine: named(saved), schedule: describeRegimen(change.action.regimen) }
+    },
+
+    remove_medicine({ medicine_id, confirmed }) {
+      const saved = findSaved(medicine_id)
+      if (!saved) return { error: 'unknown_medicine', hint: 'call list_my_medicines' }
+      const question = `Να αφαιρέσω το ${named(saved)} από τα φάρμακά σας; ${YES_OR_NO}`
+      const target = `remove:${saved.id}`
+      const action: MedicineChange = { kind: 'remove', id: saved.id }
+      // confirmed: true counts only if the user said yes to this question in their last message.
+      const change =
+        confirmed === true
+          ? ctx.confirmations.request(target, question, action)
+          : ctx.confirmations.ask(target, question, action)
+      if (!change.approved) {
+        return confirmationNeeded(
+          question,
+          'If the user says yes, call remove_medicine again with confirmed: true.',
+          confirmed === true ? { error: 'user_has_not_confirmed' } : {},
+        )
+      }
+      removeSavedMedicine(saved.id)
+      return { status: 'removed', medicine: named(saved) }
     },
 
     async read_section({ medicine_id, section, from }) {

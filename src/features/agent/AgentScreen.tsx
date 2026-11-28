@@ -1,44 +1,16 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { MobileShell } from '../../components/layout/MobileShell'
 import { TopBar } from '../../components/layout/TopBar'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
-import { createCallListener, speaker, speechSupport, useSpeakerState, type CallListener } from '../../lib/speech'
+import { speaker } from '../../lib/speech'
 import { navigate } from '../../routing/useRoute'
-import { ScanPage } from '../scan/ScanPage'
-import { createToolRouter, runAgentTurn, type ChatMessage } from './agent.ts'
+import { AssistantLog, AssistantScan, ConfirmButtons } from './AssistantParts'
 import { ChatHistory } from './ChatHistory'
-import { newChatId, saveChat, type ChatEntry } from './chatStore'
-import { ECHO_TAIL_MS, isLikelyEcho } from './echo.ts'
-import { callRelay } from './relayClient'
-import { normalizeForCheck } from './safety.ts'
 import { chooseNormalModeThisSession } from './session'
-import { createAgentTools, type ScanOutcome } from './tools'
-import { DISCLAIMER, GREETING } from './messages'
+import { PHASE_LABEL, useAssistantCall } from './useAssistantCall'
 import '../medication/medication.css'
 import './agent.css'
-
-interface Message extends ChatEntry {
-  id: number
-  /** The disclaimer and greeting: shown at the top, never saved or sent. */
-  intro?: boolean
-}
-
-type CallPhase = 'off' | 'muted' | 'listening' | 'hearing' | 'thinking' | 'speaking'
-
-const PHASE_LABEL: Record<CallPhase, string> = {
-  off: 'Η κλήση έκλεισε',
-  muted: 'Μικρόφωνο σε σίγαση',
-  listening: 'Σας ακούω. Ρωτήστε ό,τι θέλετε.',
-  hearing: 'Σας ακούω…',
-  thinking: 'Σκέφτομαι…',
-  speaking: 'Μιλάω. Μιλήστε για να με διακόψετε.',
-}
-
-let nextId = 1
-
-/** Was the assistant speaking just now? Recognition lags, so a short tail counts too. */
-const recentlySpoke = () => performance.now() - speaker.lastSpokeAt < ECHO_TAIL_MS
 
 /**
  * Voice assistant for blind users (#agent), working like a phone call: the
@@ -47,192 +19,24 @@ const recentlySpoke = () => performance.now() - speaker.lastSpokeAt < ECHO_TAIL_
  * alternative; each conversation is saved on the device.
  */
 export function AgentScreen() {
-  const support = useMemo(() => speechSupport(), [])
-  const speakerState = useSpeakerState()
-  const [chat] = useState(() => ({ id: newChatId(), startedAt: new Date().toISOString() }))
-  const [messages, setMessages] = useState<Message[]>(() => [
-    { id: nextId++, role: 'assistant', text: DISCLAIMER, local: true, intro: true },
-    { id: nextId++, role: 'assistant', text: GREETING, local: true, intro: true },
-  ])
-  // Latest messages for send(), which runs from speech callbacks.
-  const messagesRef = useRef(messages)
-  useLayoutEffect(() => {
-    messagesRef.current = messages
-  }, [messages])
-
-  const [callOn, setCallOn] = useState(support.recognition)
-  const [muted, setMuted] = useState(false)
-  const [interim, setInterim] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState('')
-  const [typing, setTyping] = useState(!support.recognition)
-  const [input, setInput] = useState('')
   const [showHistory, setShowHistory] = useState(false)
-  const [scan, setScan] = useState<{ resolve: (outcome: ScanOutcome) => void } | null>(null)
+  const [typing, setTyping] = useState(false)
+  const call = useAssistantCall({ enabled: !showHistory, onMicDenied: () => setTyping(true) })
+  const { support, speakerState, messages, phase, caption, interim, status, busy, callOn, muted } = call
+  const showTyping = typing || !support.recognition
+  const [input, setInput] = useState('')
   const inputId = useId()
-
-  function addMessage(entry: ChatEntry): number {
-    const id = nextId++
-    setMessages((list) => [...list, { id, ...entry }])
-    return id
-  }
-
-  // Save the conversation on the device after every change.
-  useEffect(() => {
-    saveChat({
-      ...chat,
-      messages: messages.filter((m) => !m.intro).map(({ role, text, local, interrupted }) => ({ role, text, local, interrupted })),
-    })
-  }, [chat, messages])
-
-  // Speak the disclaimer and greeting on open. Browsers may block speech until
-  // the first tap: then "Ενεργοποίηση φωνής" appears (speakerState.blocked).
-  useEffect(() => {
-    speaker.speak(`${DISCLAIMER} ${GREETING}`)
-    return () => speaker.stop()
-  }, [])
-
-  // --- Tools ---
-  const router = useMemo(
-    () =>
-      createToolRouter(
-        createAgentTools({
-          announce(text) {
-            addMessage({ role: 'assistant', text, local: true })
-            speaker.speak(text)
-          },
-          requestScan: () => new Promise<ScanOutcome>((resolve) => setScan({ resolve })),
-        }),
-      ),
-    [],
-  )
-
-  function closeScan(outcome: ScanOutcome) {
-    scan?.resolve(outcome)
-    setScan(null)
-  }
-
-  // --- A turn. A new question cancels the one still being answered. ---
-  const turnRef = useRef<{ controller: AbortController; questionId: number } | null>(null)
-
-  async function send(text: string) {
-    const question = text.trim()
-    if (!question) return
-    speaker.stop()
-    setInterim('')
-
-    const previous = turnRef.current
-    if (previous) {
-      previous.controller.abort()
-      // The cut-off question stays in the log but isn't sent to the model again.
-      setMessages((list) =>
-        list.map((m) => (m.id === previous.questionId ? { ...m, local: true, interrupted: true } : m)),
-      )
-    }
-    const history: ChatMessage[] = messagesRef.current
-      .filter((m) => !m.local && m.id !== previous?.questionId)
-      .map((m) => ({ role: m.role, content: m.text }))
-    const questionId = addMessage({ role: 'user', text: question })
-    const controller = new AbortController()
-    turnRef.current = { controller, questionId }
-    setInput('')
-    setBusy(true)
-    setStatus('')
-
-    const result = await runAgentTurn({ history, userText: question, relay: callRelay, router, signal: controller.signal })
-    if (result.kind === 'cancelled' || turnRef.current?.controller !== controller) return
-    turnRef.current = null
-    // Emergency and dose turns never reach the model: keep them out of later requests too.
-    const prechecked = result.kind === 'emergency' || result.kind === 'dose'
-    if (prechecked) {
-      setMessages((list) => list.map((m) => (m.id === questionId ? { ...m, local: true } : m)))
-    }
-    addMessage({ role: 'assistant', text: result.reply, local: prechecked })
-    if (!result.silent) speaker.speak(result.reply)
-    setBusy(false)
-  }
-
-  // Stop the current turn if the screen closes mid-answer.
-  useEffect(() => () => turnRef.current?.controller.abort(), [])
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    void send(input)
-  }
-
-  // --- The call: microphone open while the call is on, not muted, and nothing covers the screen ---
-  // Whether the utterance being heard began while the assistant was (just) speaking.
-  // Decided at its first words: by the time it ends, the speech may long be over.
-  const heardDuringSpeech = useRef<boolean | null>(null)
-  const isEcho = (text: string) => {
-    heardDuringSpeech.current ??= recentlySpoke()
-    return !normalizeForCheck(text) || (heardDuringSpeech.current && isLikelyEcho(text, speaker.lastText))
-  }
-
-  const onInterim = useEffectEvent((text: string) => {
-    if (isEcho(text)) return
-    // The user is talking: stop speaking at once (the question is sent after the pause).
-    if (speaker.state.speaking) speaker.stop()
-    setInterim(text)
-  })
-  const onUtterance = useEffectEvent((text: string) => {
-    const echo = isEcho(text)
-    heardDuringSpeech.current = null
-    if (echo) {
-      setInterim('')
-      return
-    }
-    void send(text)
-  })
-  const onListenError = useEffectEvent((code: string) => {
-    if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
-      setCallOn(false)
-      setTyping(true)
-      setStatus('Δεν δόθηκε άδεια για το μικρόφωνο. Επιτρέψτε την από τις ρυθμίσεις και πατήστε το μικρόφωνο, ή γράψτε την ερώτησή σας.')
-    } else if (code === 'network') {
-      setStatus('Η αναγνώριση φωνής χρειάζεται σύνδεση στο διαδίκτυο.')
-    }
-  })
-
-  const listenerRef = useRef<CallListener | null>(null)
-  useEffect(() => {
-    listenerRef.current = createCallListener({
-      onInterim: (text) => onInterim(text),
-      onUtterance: (text) => onUtterance(text),
-      onError: (code) => onListenError(code),
-    })
-    return () => listenerRef.current?.stop()
-  }, [])
-
-  const micOpen = callOn && !muted && !scan && !showHistory
-  useEffect(() => {
-    const listener = listenerRef.current
-    if (!listener) return
-    if (micOpen) listener.start()
-    else listener.stop()
-  }, [micOpen])
-
-  function startCall() {
-    setStatus('')
-    setMuted(false)
-    setCallOn(true)
-    // A tap also unlocks speech on browsers that block it until then.
-    if (speakerState.blocked) speaker.repeat()
-  }
-
-  function endCall() {
-    setCallOn(false)
-    setInterim('')
-    speaker.stop()
-    turnRef.current?.controller.abort()
-    turnRef.current = null
-    setBusy(false)
+    void call.send(input)
+    setInput('')
   }
 
   // --- Normal mode, always one tap away ---
   function goNormal() {
     chooseNormalModeThisSession()
-    endCall()
+    call.endCall()
     navigate('medicines', { replace: true })
   }
 
@@ -241,40 +45,10 @@ export function AgentScreen() {
   useEffect(() => {
     const log = logRef.current
     if (log) log.scrollTop = log.scrollHeight
-  }, [messages, typing])
+  }, [messages, showTyping])
 
-  // --- Scan screen (opened by the add_medicine tool) ---
-  if (scan) {
-    return (
-      <MobileShell
-        scroll={false}
-        header={<TopBar title="Σάρωση barcode" onBack={() => closeScan({ status: 'cancelled' })} />}
-      >
-        <ScanPage
-          active
-          onFound={(selection) => closeScan({ status: 'found', selection })}
-          onSearchInstead={() => closeScan({ status: 'search_instead' })}
-          onCameraFailed={() => closeScan({ status: 'scan_unavailable' })}
-        />
-      </MobileShell>
-    )
-  }
-
-  if (showHistory) return <ChatHistory currentId={chat.id} onClose={() => setShowHistory(false)} />
-
-  const phase: CallPhase = busy
-    ? 'thinking'
-    : speakerState.speaking
-      ? 'speaking'
-      : !callOn
-        ? 'off'
-        : muted
-          ? 'muted'
-          : interim
-            ? 'hearing'
-            : 'listening'
-  const lastReply = [...messages].reverse().find((m) => m.role === 'assistant')?.text ?? ''
-  const caption = interim || (phase === 'speaking' || phase === 'off' || phase === 'muted' ? lastReply : '')
+  if (call.scan) return <AssistantScan onClose={call.closeScan} />
+  if (showHistory) return <ChatHistory currentId={call.chat.id} onClose={() => setShowHistory(false)} />
 
   return (
     <MobileShell
@@ -296,7 +70,7 @@ export function AgentScreen() {
       }
       footer={
         <div className="call-controls">
-          {typing && (
+          {showTyping && (
             <form className="agent-form" onSubmit={submit}>
               <label className="visually-hidden" htmlFor={inputId}>
                 Γράψτε την ερώτησή σας
@@ -315,21 +89,17 @@ export function AgentScreen() {
               </Button>
             </form>
           )}
+          {call.confirmQuestion && !busy && <ConfirmButtons onAnswer={(answer) => void call.send(answer)} />}
           <div className="call-controls__row">
             {support.recognition && (
-              <button
-                type="button"
-                className="call-button"
-                aria-pressed={muted || !callOn}
-                onClick={() => (callOn ? setMuted((m) => !m) : startCall())}
-              >
+              <button type="button" className="call-button" aria-pressed={muted || !callOn} onClick={call.toggleMute}>
                 <span className="call-button__circle">
                   <Icon name={muted || !callOn ? 'micOff' : 'mic'} size={32} />
                 </span>
                 Σίγαση
               </button>
             )}
-            <button type="button" className="call-button" aria-pressed={typing} onClick={() => setTyping((t) => !t)}>
+            <button type="button" className="call-button" aria-pressed={showTyping} onClick={() => setTyping((t) => !t)}>
               <span className="call-button__circle">
                 <Icon name="keyboard" size={32} />
               </span>
@@ -375,20 +145,9 @@ export function AgentScreen() {
           )}
         </div>
 
-        <details ref={logRef} className="call__transcript" open={typing || undefined}>
+        <details ref={logRef} className="call__transcript" open={showTyping || undefined}>
           <summary>Κείμενο συνομιλίας</summary>
-          <ol className="agent__log" role="log" aria-live="polite" aria-label="Συνομιλία">
-            {messages.map((m) => (
-              <li
-                key={m.id}
-                className={`agent-msg agent-msg--${m.role}${m.text === DISCLAIMER ? ' agent-msg--disclaimer' : ''}${m.interrupted ? ' agent-msg--interrupted' : ''}`}
-              >
-                <span className="visually-hidden">{m.role === 'user' ? 'Εσείς: ' : 'Βοηθός: '}</span>
-                {m.text}
-                {m.interrupted && <span className="agent-msg__note"> (διακόπηκε)</span>}
-              </li>
-            ))}
-          </ol>
+          <AssistantLog messages={messages} />
         </details>
       </div>
     </MobileShell>

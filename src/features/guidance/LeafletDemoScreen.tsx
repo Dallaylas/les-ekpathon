@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { MobileShell } from '../../components/layout/MobileShell'
 import { Icon } from '../../components/ui/Icon'
 import { navigateBack } from '../../routing/useRoute'
 import { RegimenSummary } from '../medication/RegimenSummary'
@@ -126,47 +127,49 @@ export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
   const loaded = result && typeof result === 'object' ? result : null
 
   return (
-    <div className="leaflet-reader" data-icf-mode={view}>
-      <header className="leaflet-reader__header">
-        <div className="leaflet-reader__brand">
-          <b>ClearMed</b>
-          <button ref={back} type="button" onClick={navigateBack} aria-label="Πίσω">
-            <Icon name="back" size={22} />
-          </button>
+    <MobileShell>
+      <div className="leaflet-reader" data-icf-mode={view}>
+        <header className="leaflet-reader__header">
+          <div className="leaflet-reader__brand">
+            <b>ClearMed</b>
+            <button ref={back} type="button" onClick={navigateBack} aria-label="Πίσω">
+              <Icon name="back" size={22} />
+            </button>
+          </div>
+          {loaded && <ViewPicker view={view} onSelect={setSelectedView} />}
+        </header>
+        <div className="leaflet-reader__layout">
+          {!result && <p role="status">Φόρτωση φύλλου οδηγιών…</p>}
+          {result === 'missing' && <p role="alert">Δεν υπάρχει δοκιμαστικό φύλλο οδηγιών για αυτόν τον κωδικό.</p>}
+          {result === 'error' && <p role="alert">Το δοκιμαστικό φύλλο οδηγιών δεν φορτώθηκε. Δοκιμάστε ξανά.</p>}
+          {loaded && (
+            <>
+              <div className="leaflet-reader__hero">
+                <small>ΠΡΟΣΒΑΣΙΜΟΣ ΟΔΗΓΟΣ</small>
+                <h1>{loaded.details.brand} {strengthLabel(loaded.details.strength)}</h1>
+                <p>{loaded.details.substance} · {loaded.details.formLabel}</p>
+                <p className="leaflet-reader__notice">
+                  Πρωτότυπο επίδειξης για την ανάγνωση του φύλλου οδηγιών. Το ΦΟΧ και οι απλές
+                  αποδόσεις δεν έχουν επικυρωθεί ανεξάρτητα.
+                </p>
+                <p className="leaflet-reader__status" role="status">Επίσημο κείμενο πηγής σε ευανάγνωστες γραμμές.</p>
+              </div>
+              {loaded.chapters.map((chapter) => (
+                <LeafletChapter key={chapter.id} chapter={chapter}>
+                  {chapter.id === 'ch3' && (
+                    <section className="reader-regimen" aria-labelledby="reader-regimen-title">
+                      <h3 id="reader-regimen-title">Το πρόγραμμα λήψης σας</h3>
+                      <RegimenSummary regimen={regimen} />
+                    </section>
+                  )}
+                </LeafletChapter>
+              ))}
+              <SourcePanel text={loaded.source} />
+            </>
+          )}
+          {children}
         </div>
-        {loaded && <ViewPicker view={view} onSelect={setSelectedView} />}
-      </header>
-      <main className="leaflet-reader__layout">
-        {!result && <p role="status">Φόρτωση φύλλου οδηγιών…</p>}
-        {result === 'missing' && <p role="alert">Δεν υπάρχει δοκιμαστικό φύλλο οδηγιών για αυτόν τον κωδικό.</p>}
-        {result === 'error' && <p role="alert">Το δοκιμαστικό φύλλο οδηγιών δεν φορτώθηκε. Δοκιμάστε ξανά.</p>}
-        {loaded && (
-          <>
-            <div className="leaflet-reader__hero">
-              <small>ΠΡΟΣΒΑΣΙΜΟΣ ΟΔΗΓΟΣ</small>
-              <h1>{loaded.details.brand} {strengthLabel(loaded.details.strength)}</h1>
-              <p>{loaded.details.substance} · {loaded.details.formLabel}</p>
-              <p className="leaflet-reader__notice">
-                Πρωτότυπο επίδειξης για την ανάγνωση του φύλλου οδηγιών. Το ΦΟΧ και οι απλές
-                αποδόσεις δεν έχουν επικυρωθεί ανεξάρτητα.
-              </p>
-              <p className="leaflet-reader__status" role="status">Επίσημο κείμενο πηγής σε ευανάγνωστες γραμμές.</p>
-            </div>
-            {loaded.chapters.map((chapter) => (
-              <LeafletChapter key={chapter.id} chapter={chapter}>
-                {chapter.id === 'ch3' && (
-                  <section className="reader-regimen" aria-labelledby="reader-regimen-title">
-                    <h3 id="reader-regimen-title">Το πρόγραμμα λήψης σας</h3>
-                    <RegimenSummary regimen={regimen} />
-                  </section>
-                )}
-              </LeafletChapter>
-            ))}
-            <SourcePanel text={loaded.source} />
-          </>
-        )}
-        {children}
-      </main>
-    </div>
+      </div>
+    </MobileShell>
   )
 }

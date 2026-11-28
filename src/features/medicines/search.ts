@@ -1,7 +1,7 @@
 import type { Medicine } from './types'
 
-// Brand and substance names are stored in Latin capitals (DEPON, PARACETAMOL).
-// People may type them in Greek letters ("ντεπον"), so queries are also
+// Brand and substance names are stored in Latin capitals (CONCERTA, METHYLPHENIDATE).
+// People may type them in Greek letters ("κονσερτα"), so queries are also
 // compared after a simple Greek-to-Latin transliteration.
 
 const DIGRAPHS: [RegExp, string][] = [

@@ -4,7 +4,7 @@
   "source_commit": "006e514b33fc65088fc366125bb509e40f0adf87",
   "license": "CC BY 4.0",
   "attribution": "Papadopoulos, D. (2026). drugbase-gr: A structured corpus of authorized pharmaceutical products in Greece. Data from ΕΟΦ and EMA.",
-  "count": 20,
+  "count": 24,
   "medicines": [
     {
       "id": "depon",
@@ -7093,6 +7093,643 @@
             }
           ],
           "strength": "200MCG/DOSE Ταινια x60 BLISTERS AL σε πλαστικη συσκευή DISKUS"
+        }
+      ]
+    },
+    {
+      "id": "concerta",
+      "brand": "CONCERTA",
+      "substances": [
+        "METHYLPHENIDATE",
+        "METHYLPHENIDATE HYDROCHLORIDE"
+      ],
+      "atc_codes": [
+        "N06BA04"
+      ],
+      "primary_atc": "N06BA04",
+      "atc_level1": "N",
+      "atc_level2": "N06",
+      "mahs": [
+        "JANSSEN-CILAG ΦΑΡΜΑΚΕΥΤΙΚΗ ΜΟΝΟΠΡΟΣΩΠΗ ΑΕΒΕ"
+      ],
+      "package_forms": [
+        "PR.TAB 18MG/TAB(ΚΙΤΡΙΝΑ)",
+        "PR.TAB 36MG/TAB (ΛΕΥΚΑ)"
+      ],
+      "drug_count": 4,
+      "doc_count": 4,
+      "has_pil": true,
+      "has_smpc": true,
+      "has_labelling": false,
+      "sources": [
+        "EOF"
+      ],
+      "leaflet": "leaflets/CONCERTA.md",
+      "packages": [
+        {
+          "active_substances": [
+            {
+              "name": "METHYLPHENIDATE HYDROCHLORIDE",
+              "normalized_name": "methylphenidate hydrochloride"
+            }
+          ],
+          "atc_code": "N06BA04",
+          "barcode": null,
+          "brand_name": "CONCERTA",
+          "classification": {
+            "generic_or_originator": "Π",
+            "legal_basis": "8(3) - Πλήρης αίτηση",
+            "reimbursement_group": "G"
+          },
+          "document_refs": [
+            "gr-doc-pil-pl-2571801",
+            "gr-doc-smpc-spc-2571801"
+          ],
+          "drug_id": "gr-eof-pack-2571801",
+          "form": "PR.TAB",
+          "mah": {
+            "name": "JANSSEN-CILAG ΦΑΡΜΑΚΕΥΤΙΚΗ ΜΟΝΟΠΡΟΣΩΠΗ ΑΕΒΕ"
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": true
+          },
+          "package_code": "2571801",
+          "packaging": "BTx1 BOTTLE x 30",
+          "pricing": {
+            "pricing_source_urls": [],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "oral",
+          "source_refs": [
+            {
+              "source_type": "eof_reimbursement_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/09/LISTA_INPUT-September-2025.xlsx"
+            },
+            {
+              "source_type": "eof_reimbursement_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/09/LISTA_INPUT-September-2025.xlsx"
+            },
+            {
+              "source_type": "eof_positive_list_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2026/02/LISTA_INPUT-February-2026.xlsx"
+            },
+            {
+              "source_type": "eof_positive_list_n3816_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2026/02/LISTA_INPUT-February-2026.xlsx"
+            }
+          ],
+          "strength": "18MG/TAB(ΚΙΤΡΙΝΑ)"
+        },
+        {
+          "active_substances": [
+            {
+              "name": "METHYLPHENIDATE",
+              "normalized_name": "methylphenidate"
+            }
+          ],
+          "atc_code": "N06BA04",
+          "barcode": "2802571801028",
+          "brand_name": "CONCERTA",
+          "classification": {
+            "generic_or_originator": null,
+            "legal_basis": null,
+            "reimbursement_group": null
+          },
+          "document_refs": [
+            "gr-doc-pil-pl-2571801",
+            "gr-doc-smpc-spc-2571801"
+          ],
+          "drug_id": "gr-eof-pack-257180102",
+          "form": "PR.TAB",
+          "mah": {
+            "name": "JANSSEN-CILAG ΦΑΡΜΑΚΕΥΤΙΚΗ ΜΟΝΟΠΡΟΣΩΠΗ ΑΕΒΕ"
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": false
+          },
+          "package_code": "257180102",
+          "packaging": "BTx1 BOTTLE x 30",
+          "pricing": {
+            "pricing_source_urls": [
+              "https://www.eof.gr/wp-content/uploads/2025/10/ΛΙΣΤΑ-ΑΝΑΤΙΜΟΛΟΓΗΣΗΣ-2025-_-ΠΡΟΣ-ΔΙΑΒΟΥΛΕΥΣΗ.xlsx"
+            ],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "oral",
+          "source_refs": [
+            {
+              "source_type": "eof_repricing_2025_add_delete_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/10/ΛΙΣΤΑ-ΑΝΑΤΙΜΟΛΟΓΗΣΗΣ-2025-_-ΠΡΟΣ-ΔΙΑΒΟΥΛΕΥΣΗ.xlsx"
+            }
+          ],
+          "strength": "18MG/TAB(ΚΙΤΡΙΝΑ)"
+        },
+        {
+          "active_substances": [
+            {
+              "name": "METHYLPHENIDATE HYDROCHLORIDE",
+              "normalized_name": "methylphenidate hydrochloride"
+            }
+          ],
+          "atc_code": "N06BA04",
+          "barcode": null,
+          "brand_name": "CONCERTA",
+          "classification": {
+            "generic_or_originator": "Π",
+            "legal_basis": "8(3) - Πλήρης αίτηση",
+            "reimbursement_group": "G"
+          },
+          "document_refs": [
+            "gr-doc-pil-pl-2571802",
+            "gr-doc-smpc-spc-2571802"
+          ],
+          "drug_id": "gr-eof-pack-2571802",
+          "form": "PR.TAB",
+          "mah": {
+            "name": "JANSSEN-CILAG ΦΑΡΜΑΚΕΥΤΙΚΗ ΜΟΝΟΠΡΟΣΩΠΗ ΑΕΒΕ"
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": true
+          },
+          "package_code": "2571802",
+          "packaging": "BT x 1 BOTTLE x 30",
+          "pricing": {
+            "pricing_source_urls": [],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "oral",
+          "source_refs": [
+            {
+              "source_type": "eof_reimbursement_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/09/LISTA_INPUT-September-2025.xlsx"
+            },
+            {
+              "source_type": "eof_reimbursement_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/09/LISTA_INPUT-September-2025.xlsx"
+            },
+            {
+              "source_type": "eof_positive_list_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2026/02/LISTA_INPUT-February-2026.xlsx"
+            },
+            {
+              "source_type": "eof_positive_list_n3816_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2026/02/LISTA_INPUT-February-2026.xlsx"
+            }
+          ],
+          "strength": "36MG/TAB (ΛΕΥΚΑ)"
+        },
+        {
+          "active_substances": [
+            {
+              "name": "METHYLPHENIDATE",
+              "normalized_name": "methylphenidate"
+            }
+          ],
+          "atc_code": "N06BA04",
+          "barcode": "2802571802025",
+          "brand_name": "CONCERTA",
+          "classification": {
+            "generic_or_originator": null,
+            "legal_basis": null,
+            "reimbursement_group": null
+          },
+          "document_refs": [
+            "gr-doc-pil-pl-2571802",
+            "gr-doc-smpc-spc-2571802"
+          ],
+          "drug_id": "gr-eof-pack-257180202",
+          "form": "PR.TAB",
+          "mah": {
+            "name": "JANSSEN-CILAG ΦΑΡΜΑΚΕΥΤΙΚΗ ΜΟΝΟΠΡΟΣΩΠΗ ΑΕΒΕ"
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": false
+          },
+          "package_code": "257180202",
+          "packaging": "BT x 1 BOTTLE x 30",
+          "pricing": {
+            "pricing_source_urls": [
+              "https://www.eof.gr/wp-content/uploads/2025/10/ΛΙΣΤΑ-ΑΝΑΤΙΜΟΛΟΓΗΣΗΣ-2025-_-ΠΡΟΣ-ΔΙΑΒΟΥΛΕΥΣΗ.xlsx"
+            ],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "oral",
+          "source_refs": [
+            {
+              "source_type": "eof_repricing_2025_add_delete_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/10/ΛΙΣΤΑ-ΑΝΑΤΙΜΟΛΟΓΗΣΗΣ-2025-_-ΠΡΟΣ-ΔΙΑΒΟΥΛΕΥΣΗ.xlsx"
+            }
+          ],
+          "strength": "36MG/TAB (ΛΕΥΚΑ)"
+        }
+      ]
+    },
+    {
+      "id": "circadin",
+      "brand": "CIRCADIN",
+      "substances": [
+        "MELATONIN"
+      ],
+      "atc_codes": [
+        "N05CH01"
+      ],
+      "primary_atc": "N05CH01",
+      "atc_level1": "N",
+      "atc_level2": "N05",
+      "mahs": [
+        "RAD NEURIM PHARMACEUTICALS EEC LTD, U.K.",
+        "RAD NEURIM PHARMACEUTICALS EEC SARL, FRANCE"
+      ],
+      "package_forms": [
+        "PR.TAB 2MG/TAB"
+      ],
+      "drug_count": 2,
+      "doc_count": 4,
+      "has_pil": true,
+      "has_smpc": true,
+      "has_labelling": true,
+      "sources": [
+        "EMA",
+        "EOF"
+      ],
+      "leaflet": "leaflets/CIRCADIN.md",
+      "packages": [
+        {
+          "active_substances": [
+            {
+              "name": "MELATONIN",
+              "normalized_name": "melatonin"
+            }
+          ],
+          "atc_code": "N05CH01",
+          "barcode": null,
+          "brand_name": "CIRCADIN",
+          "classification": {
+            "generic_or_originator": "Π",
+            "legal_basis": "8(3) - Πλήρης αίτηση",
+            "reimbursement_group": "MG"
+          },
+          "document_refs": [
+            "gr-doc-labelling-circadin-epar-product-information-el",
+            "gr-doc-pil-circadin-epar-product-information-el",
+            "gr-doc-smpc-circadin-epar-product-information-el"
+          ],
+          "drug_id": "gr-eof-pack-2484301",
+          "form": "PR.TAB",
+          "mah": {
+            "name": "RAD NEURIM PHARMACEUTICALS EEC LTD, U.K."
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": true
+          },
+          "package_code": "2484301",
+          "packaging": "BT x 21 σε BLISTERS",
+          "pricing": {
+            "pricing_source_urls": [],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "oral",
+          "source_refs": [
+            {
+              "source_type": "eof_reimbursement_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/09/LISTA_INPUT-September-2025.xlsx"
+            }
+          ],
+          "strength": "2MG/TAB"
+        },
+        {
+          "active_substances": [
+            {
+              "name": "MELATONIN",
+              "normalized_name": "melatonin"
+            }
+          ],
+          "atc_code": "N05CH01",
+          "barcode": "2802484301011",
+          "brand_name": "CIRCADIN",
+          "classification": {
+            "generic_or_originator": null,
+            "legal_basis": null,
+            "reimbursement_group": null
+          },
+          "document_refs": [
+            "gr-doc-product_information-circadin-epar-summary-public-el"
+          ],
+          "drug_id": "gr-eof-pack-248430101",
+          "form": "PR.TAB",
+          "mah": {
+            "name": "RAD NEURIM PHARMACEUTICALS EEC SARL, FRANCE"
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": false
+          },
+          "package_code": "248430101",
+          "packaging": "BT x 21 σε BLISTERS PVC/PVDC/ALU",
+          "pricing": {
+            "pricing_source_urls": [
+              "https://www.eof.gr/wp-content/uploads/2025/10/ΛΙΣΤΑ-ΑΝΑΤΙΜΟΛΟΓΗΣΗΣ-2025-_-ΠΡΟΣ-ΔΙΑΒΟΥΛΕΥΣΗ.xlsx"
+            ],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "oral",
+          "source_refs": [
+            {
+              "source_type": "eof_repricing_2025_add_delete_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/10/ΛΙΣΤΑ-ΑΝΑΤΙΜΟΛΟΓΗΣΗΣ-2025-_-ΠΡΟΣ-ΔΙΑΒΟΥΛΕΥΣΗ.xlsx"
+            }
+          ],
+          "strength": "2MG/TAB"
+        }
+      ]
+    },
+    {
+      "id": "comtan",
+      "brand": "COMTAN",
+      "substances": [
+        "ENTACAPONE"
+      ],
+      "atc_codes": [
+        "N04BX02"
+      ],
+      "primary_atc": "N04BX02",
+      "atc_level1": "N",
+      "atc_level2": "N04",
+      "mahs": [
+        "ORION CORPORATION ESPOO, ΦΙΝΛΑΝΔΙΑ"
+      ],
+      "package_forms": [
+        "F.C.TAB 200MG/TAB",
+        "F.C.TAB 200MG/TAB Φιάλη (HDPE) x 60"
+      ],
+      "drug_count": 2,
+      "doc_count": 4,
+      "has_pil": true,
+      "has_smpc": true,
+      "has_labelling": true,
+      "sources": [
+        "EMA",
+        "EOF"
+      ],
+      "leaflet": "leaflets/COMTAN.md",
+      "packages": [
+        {
+          "active_substances": [
+            {
+              "name": "ENTACAPONE",
+              "normalized_name": "entacapone"
+            }
+          ],
+          "atc_code": "N04BX02",
+          "barcode": null,
+          "brand_name": "COMTAN",
+          "classification": {
+            "generic_or_originator": "Π",
+            "legal_basis": "8(3) - Πλήρης αίτηση",
+            "reimbursement_group": "G"
+          },
+          "document_refs": [
+            "gr-doc-labelling-comtan-epar-product-information-el",
+            "gr-doc-pil-comtan-epar-product-information-el",
+            "gr-doc-smpc-comtan-epar-product-information-el"
+          ],
+          "drug_id": "gr-eof-pack-2359901",
+          "form": "F.C.TAB",
+          "mah": {
+            "name": "ORION CORPORATION ESPOO, ΦΙΝΛΑΝΔΙΑ"
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": true
+          },
+          "package_code": "2359901",
+          "packaging": "ΦΙΑΛΗ (HDPE)x60",
+          "pricing": {
+            "pricing_source_urls": [],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "oral",
+          "source_refs": [
+            {
+              "source_type": "eof_reimbursement_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/09/LISTA_INPUT-September-2025.xlsx"
+            }
+          ],
+          "strength": "200MG/TAB"
+        },
+        {
+          "active_substances": [
+            {
+              "name": "ENTACAPONE",
+              "normalized_name": "entacapone"
+            }
+          ],
+          "atc_code": "N04BX02",
+          "barcode": "2802359901070",
+          "brand_name": "COMTAN",
+          "classification": {
+            "generic_or_originator": null,
+            "legal_basis": null,
+            "reimbursement_group": null
+          },
+          "document_refs": [
+            "gr-doc-product_information-comtan-epar-summary-public-el"
+          ],
+          "drug_id": "gr-eof-pack-235990107",
+          "form": "F.C.TAB",
+          "mah": {
+            "name": "ORION CORPORATION ESPOO, ΦΙΝΛΑΝΔΙΑ"
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": false
+          },
+          "package_code": "235990107",
+          "packaging": null,
+          "pricing": {
+            "pricing_source_urls": [
+              "https://www.eof.gr/wp-content/uploads/2025/10/ΛΙΣΤΑ-ΑΝΑΤΙΜΟΛΟΓΗΣΗΣ-2025-_-ΠΡΟΣ-ΔΙΑΒΟΥΛΕΥΣΗ.xlsx"
+            ],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "oral",
+          "source_refs": [
+            {
+              "source_type": "eof_repricing_2025_add_delete_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/10/ΛΙΣΤΑ-ΑΝΑΤΙΜΟΛΟΓΗΣΗΣ-2025-_-ΠΡΟΣ-ΔΙΑΒΟΥΛΕΥΣΗ.xlsx"
+            }
+          ],
+          "strength": "200MG/TAB Φιάλη (HDPE) x 60"
+        }
+      ]
+    },
+    {
+      "id": "betaserc",
+      "brand": "BETASERC",
+      "substances": [
+        "BETAHISTINE"
+      ],
+      "atc_codes": [
+        "N07CA01"
+      ],
+      "primary_atc": "N07CA01",
+      "atc_level1": "N",
+      "atc_level2": "N07",
+      "mahs": [
+        "VIATRIS HEALTHCARE LIMITED, IRELAND"
+      ],
+      "package_forms": [
+        "OR.DISP.TA 24MG/TAB",
+        "TAB 8MG/TAB"
+      ],
+      "drug_count": 2,
+      "doc_count": 1,
+      "has_pil": false,
+      "has_smpc": false,
+      "has_labelling": false,
+      "sources": [
+        "EOF"
+      ],
+      "leaflet": "leaflets/BETASERC.md",
+      "packages": [
+        {
+          "active_substances": [
+            {
+              "name": "BETAHISTINE",
+              "normalized_name": "betahistine"
+            }
+          ],
+          "atc_code": "N07CA01",
+          "barcode": null,
+          "brand_name": "BETASERC",
+          "classification": {
+            "generic_or_originator": "Π",
+            "legal_basis": "8(3) - Πλήρης αίτηση",
+            "reimbursement_group": "G"
+          },
+          "document_refs": [
+            "gr-doc-product-information-betahistine-dihydrochloride"
+          ],
+          "drug_id": "gr-eof-pack-118701",
+          "form": "TAB",
+          "mah": {
+            "name": "VIATRIS HEALTHCARE LIMITED, IRELAND"
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": true
+          },
+          "package_code": "118701",
+          "packaging": "BTx50",
+          "pricing": {
+            "pricing_source_urls": [],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "oral",
+          "source_refs": [
+            {
+              "source_type": "eof_reimbursement_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/09/LISTA_INPUT-September-2025.xlsx"
+            }
+          ],
+          "strength": "8MG/TAB"
+        },
+        {
+          "active_substances": [
+            {
+              "name": "BETAHISTINE",
+              "normalized_name": "betahistine"
+            }
+          ],
+          "atc_code": "N07CA01",
+          "barcode": null,
+          "brand_name": "BETASERC",
+          "classification": {
+            "generic_or_originator": "Π",
+            "legal_basis": "8(3) - Πλήρης αίτηση",
+            "reimbursement_group": "G"
+          },
+          "document_refs": [
+            "gr-doc-product-information-betahistine-dihydrochloride"
+          ],
+          "drug_id": "gr-eof-pack-118704",
+          "form": "OR.DISP.TA",
+          "mah": {
+            "name": "VIATRIS HEALTHCARE LIMITED, IRELAND"
+          },
+          "market_status": {
+            "alternatives_note": null,
+            "discontinuation_date": null,
+            "is_discontinued": false,
+            "is_reimbursed": true
+          },
+          "package_code": "118704",
+          "packaging": "BTx60",
+          "pricing": {
+            "pricing_source_urls": [],
+            "producer_price": null,
+            "retail_price": null,
+            "vat_percent": null,
+            "wholesale_price": null
+          },
+          "route": "Από του στόματος χορήγηση (στερεές μορφές)",
+          "source_refs": [
+            {
+              "source_type": "eof_reimbursement_xlsx",
+              "source_url": "https://www.eof.gr/wp-content/uploads/2025/09/LISTA_INPUT-September-2025.xlsx"
+            }
+          ],
+          "strength": "24MG/TAB"
         }
       ]
     }

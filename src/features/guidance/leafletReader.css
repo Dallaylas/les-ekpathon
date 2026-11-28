@@ -1,13 +1,6 @@
-/* The reader uses the prototype's dimensions at the default ICF profile size. */
-body:has(.leaflet-reader) {
-  display: block;
-  background: var(--color-bg);
-}
-
 .leaflet-reader {
-  min-height: 100dvh;
   color: var(--color-text);
-  font: 1.375rem/1.7 var(--font-body);
+  font: 1.25rem/1.7 var(--font-body);
   overflow-wrap: anywhere;
   -webkit-font-smoothing: auto;
 }
@@ -22,20 +15,12 @@ body:has(.leaflet-reader) {
   outline-offset: 4px;
 }
 
-.leaflet-reader__header,
-.leaflet-reader__layout {
-  width: 100%;
-  max-width: 58.75rem;
-  margin-inline: auto;
-}
-
 .leaflet-reader__header {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
-  flex-wrap: wrap;
   gap: 0.75rem;
-  padding: calc(1.25rem + var(--safe-top)) 1.5rem 1.25rem;
+  padding: calc(var(--space-3) + var(--safe-top)) var(--space-4) var(--space-3);
 }
 
 .leaflet-reader__brand {
@@ -62,8 +47,7 @@ body:has(.leaflet-reader) {
 }
 
 .leaflet-reader__layout {
-  padding: 1.5rem;
-  padding-bottom: calc(1.5rem + var(--safe-bottom));
+  padding: 0 var(--space-4) calc(var(--space-4) + var(--safe-bottom));
 }
 
 .leaflet-reader__hero {
@@ -72,7 +56,7 @@ body:has(.leaflet-reader) {
 }
 
 .leaflet-reader__hero h1 {
-  font-size: 2.625rem;
+  font-size: 2.125rem;
   line-height: 1.15;
 }
 
@@ -103,11 +87,6 @@ body:has(.leaflet-reader) {
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.leaflet-reader__header > .reader-view {
-  width: min(100%, 24.375rem);
-  flex: 0 1 24.375rem;
 }
 
 .reader-toggle > summary {
@@ -159,8 +138,8 @@ body:has(.leaflet-reader) {
 }
 
 .reader-toggle--chapter > summary {
-  min-height: 6rem;
-  padding: 1.5625rem 1.375rem;
+  min-height: 5.25rem;
+  padding: 1.25rem 1rem;
   background: var(--color-fill-soft);
 }
 
@@ -172,7 +151,7 @@ body:has(.leaflet-reader) {
 }
 
 .reader-toggle h2 {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   line-height: 1.3;
 }
 
@@ -195,8 +174,8 @@ body:has(.leaflet-reader) {
 }
 
 .reader-toggle h2 svg {
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 2.625rem;
+  height: 2.625rem;
 }
 
 .reader-toggle h3 svg {
@@ -205,8 +184,8 @@ body:has(.leaflet-reader) {
 }
 
 #ch4 .reader-toggle h3 svg {
-  width: 3.375rem;
-  height: 3.375rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0.1875rem;
 }
 
@@ -259,9 +238,9 @@ body:has(.leaflet-reader) {
 
 .reader-row {
   display: grid;
-  grid-template-columns: 5.375rem minmax(0, 1fr);
+  grid-template-columns: 3.75rem minmax(0, 1fr);
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
   padding: 1.375rem 0;
   border-bottom: 1px solid var(--color-border);
   list-style: none;
@@ -270,16 +249,16 @@ body:has(.leaflet-reader) {
 .reader-row__icon {
   display: grid;
   place-items: center;
-  width: 5.375rem;
-  height: 5.375rem;
+  width: 3.75rem;
+  height: 3.75rem;
   border-radius: 17px;
   box-shadow: var(--shadow-control);
   color: var(--color-text);
 }
 
 .reader-row__icon svg {
-  width: 4rem;
-  height: 4rem;
+  width: 3rem;
+  height: 3rem;
 }
 
 .reader-row__text { max-width: 50ch; }
@@ -345,40 +324,4 @@ body:has(.leaflet-reader) {
   font-size: 1rem;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-
-@media (max-width: 47.5rem) {
-  .leaflet-reader { font-size: 1.25rem; }
-  .leaflet-reader__hero h1 { font-size: 2.125rem; }
-}
-
-@media (max-width: 37.5rem) {
-  .leaflet-reader__header { padding: calc(0.75rem + var(--safe-top)) 0.75rem 0.75rem; }
-  .leaflet-reader__layout { padding: 0.625rem; }
-  .leaflet-reader__header > .reader-view { flex-basis: 100%; }
-  .reader-toggle--chapter > summary {
-    min-height: 5.25rem;
-    padding: 1.25rem 1rem;
-  }
-  .reader-toggle h2 { font-size: 1.25rem; }
-  .reader-toggle h2 svg {
-    width: 2.625rem;
-    height: 2.625rem;
-  }
-  #ch4 .reader-toggle h3 svg {
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-  .reader-row {
-    grid-template-columns: 3.75rem minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-  .reader-row__icon {
-    width: 3.75rem;
-    height: 3.75rem;
-  }
-  .reader-row__icon svg {
-    width: 3rem;
-    height: 3rem;
-  }
 }

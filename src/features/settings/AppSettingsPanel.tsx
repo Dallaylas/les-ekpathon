@@ -6,7 +6,7 @@ import { navigate } from '../../routing/useRoute'
 import { SOURCE_URL } from '../medicines/medicineStore'
 import { savedMedicinesStore } from '../myMedicines/savedMedicinesStore'
 import { profileStore } from '../profile/profileStore'
-import { settingsStore, updateSettings, useSettings, type AppSettings } from './settingsStore'
+import { settingsStore, updateSettings, useSettings, type AppSettings, type AssistantMode } from './settingsStore'
 import './settings.css'
 
 const CARD_MODE_OPTIONS = [
@@ -15,11 +15,22 @@ const CARD_MODE_OPTIONS = [
   { id: 'detailed', label: 'Αναλυτική' },
 ]
 
+const ASSISTANT_MODE_OPTIONS: { id: AssistantMode; label: string }[] = [
+  { id: 'off', label: 'Ανενεργή' },
+  { id: 'low-vision', label: 'Για χαμηλή όραση' },
+  { id: 'blind', label: 'Για τυφλούς' },
+]
+
+const ASSISTANT_MODE_HINTS: Record<AssistantMode, string> = {
+  off: 'Ο φωνητικός βοηθός ανοίγει μόνο όταν τον ζητήσετε.',
+  'low-vision': 'Το κουμπί «Βοηθός» παραμένει διαθέσιμο στην εφαρμογή. Το κουμπί σίγασης ελέγχει πότε ακούει.',
+  blind: 'Η εφαρμογή ανοίγει με τον φωνητικό βοηθό σε όλη την οθόνη. Η κανονική λειτουργία μένει ένα κουμπί μακριά.',
+}
+
 /** App settings, in the Profile tab. Changes apply at once. */
 export function AppSettingsPanel() {
   const settings = useSettings()
   const vibrateId = useId()
-  const blindId = useId()
   const [confirmReset, setConfirmReset] = useState(false)
 
   function deleteEverything() {
@@ -33,21 +44,16 @@ export function AppSettingsPanel() {
     <Panel title="Ρυθμίσεις εφαρμογής">
       <div className="settings-list">
         <div className="setting">
-          <label className="setting--toggle setting__row" htmlFor={blindId}>
-            <span>
-              <span className="setting__label">Λειτουργία για τυφλούς χρήστες</span>
-              <span className="field-hint">
-                Η εφαρμογή ανοίγει με φωνητικό βοηθό. Η κανονική λειτουργία μένει ένα κουμπί μακριά.
-              </span>
-            </span>
-            <input
-              id={blindId}
-              type="checkbox"
-              className="setting__switch"
-              checked={settings.blindMode}
-              onChange={(e) => updateSettings({ blindMode: e.target.checked })}
-            />
-          </label>
+          <ChoiceChips
+            legend="Βοήθεια φωνής"
+            name="setting-assistant-mode"
+            type="radio"
+            size="sm"
+            options={ASSISTANT_MODE_OPTIONS}
+            selected={[settings.assistantMode]}
+            onChange={(id) => updateSettings({ assistantMode: id as AssistantMode })}
+          />
+          <p className="field-hint">{ASSISTANT_MODE_HINTS[settings.assistantMode]}</p>
           <Button variant="secondary" onClick={() => navigate('agent')}>
             Άνοιγμα φωνητικού βοηθού
           </Button>

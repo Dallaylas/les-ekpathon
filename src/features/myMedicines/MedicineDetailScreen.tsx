@@ -12,7 +12,7 @@ import { CardToolbar } from '../guidance/CardToolbar'
 import { GuidanceCard } from '../guidance/GuidanceCard'
 import { LeafletDemoScreen } from '../guidance/LeafletDemoScreen'
 import type { CardMode } from '../guidance/cardContent'
-import { findLeafletDemo } from '../guidance/leafletDemo'
+import { leafletDemoForPackage } from '../guidance/leafletDemo'
 import type { ReaderViewId } from '../guidance/readerView'
 import { useLeaflet } from '../medicines/leaflet'
 import { SOURCE_URL } from '../medicines/medicineStore'
@@ -33,7 +33,7 @@ export function MedicineDetailScreen({ id, profile, readerView }: {
   const settings = useSettings()
   const [mode, setMode] = useState<CardMode>(() => defaultCardMode(settings, profile))
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const demoBarcode = findLeafletDemo(saved?.pkg.barcode ?? null)?.pkg.barcode
+  const demoBarcode = saved && leafletDemoForPackage(saved)?.pkg.barcode
   const leaflet = useLeaflet(demoBarcode ? null : saved?.medicine.leaflet ?? null)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
