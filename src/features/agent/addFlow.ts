@@ -9,6 +9,8 @@
 import { DURATION_UNITS, MEAL_RELATIONS, TIME_SLOTS, type MedicineQuestion } from '../../data/placeholders.ts'
 import type { Regimen } from '../medication/regimen'
 import { MAX_DOSE_CHARS, describeRegimen } from './schedule.ts'
+import { normalizeForCheck } from './safety.ts'
+import { isYes } from './confirmation.ts'
 
 export type FieldId = 'duplicate' | 'slots' | 'dose' | 'meal' | 'duration' | `q:${string}` | 'confirm'
 /** How an answer is understood: one option, several options, a duration, or the user's own words. */
@@ -61,7 +63,10 @@ export interface AddFlowState {
   questions: readonly MedicineQuestion[]
   /** What is still to be asked; the first is being asked now. */
   queue: FieldId[]
-  stage: 'asking' | 'waiting' | 'done' | 'cancelled'
+  /** Fields already answered or skipped, in order: "πίσω" goes back through them. */
+  asked?: FieldId[]
+  /** 'cancelling': "ακύρωσε" was said and the flow waits for a spoken yes or no. */
+  stage: 'asking' | 'waiting' | 'cancelling' | 'done' | 'cancelled'
   /** The current question was already asked again once. */
   retried: boolean
 }
@@ -251,6 +256,107 @@ export function answerAddFlow(state: AddFlowState, value: unknown): AddStep {
   if (applied.kind === 'finished') {
     return { state: applied.state, say: applied.say, finished: applied.finished, ...(applied.save ? { save: applied.save } : {}) }
   }
-  const next: AddFlowState = { ...applied.state, queue: applied.state.queue.slice(1), stage: 'asking', retried: false }
+  const next: AddFlowState = {
+    ...applied.state,
+    queue: applied.state.queue.slice(1),
+    asked: [...(applied.state.asked ?? []), question.field],
+    stage: 'asking',
+    retried: false,
+  }
   return { state: next, say: questionFor(next, next.queue[0]).text }
+}
+
+// ---- Voice commands inside the flow: skip, back, cancel ----
+
+export type AddCommand = 'skip' | 'back' | 'cancel'
+
+/** Said (accent-insensitive, alone or with a word or two around them): what each command answers to. */
+const COMMAND_WORDS: Record<AddCommand, readonly string[]> = {
+  skip: [
+    'επόμενο', 'επόμενη', 'επόμενη ερώτηση', 'παράλειψε', 'παράλειψη', 'παράλειψέ το', 'προσπέρασε', 'προσπέρασέ το',
+    'παρακάτω', 'πάμε παρακάτω', 'πάμε στο επόμενο', 'πήγαινε στο επόμενο', 'άλλη ερώτηση', 'skip', 'next',
+  ],
+  back: ['πίσω', 'πήγαινε πίσω', 'γύρνα πίσω', 'γύρισε πίσω', 'προηγούμενο', 'προηγούμενη', 'προηγούμενη ερώτηση'],
+  cancel: ['ακύρωσε', 'ακύρωση', 'ακύρωσέ το', 'ακύρωσε την προσθήκη', 'σταμάτα την προσθήκη', 'άκυρο', 'cancel'],
+}
+const COMMAND_SETS = Object.fromEntries(
+  Object.entries(COMMAND_WORDS).map(([command, words]) => [command, new Set(words.map((w) => normalizeForCheck(w)))]),
+) as Record<AddCommand, Set<string>>
+/** Allowed around a command: "επόμενο παρακαλώ", "εντάξει, πίσω". */
+const COMMAND_FILLER = new Set(['παρακαλω', 'εντασει', 'ενταξει', 'λοιπον', 'ναι', 'το', 'αυτο', 'αυτη', 'ερωτηση'].map((w) => normalizeForCheck(w)))
+
+/** The flow command in what the user said, or null (then it is an answer to the question). */
+export function addCommand(text: string): AddCommand | null {
+  const said = normalizeForCheck(text)
+  if (!said) return null
+  const core = said
+    .split(' ')
+    .filter((w) => !COMMAND_FILLER.has(w))
+    .join(' ')
+  for (const command of ['skip', 'back', 'cancel'] as const) {
+    if (COMMAND_SETS[command].has(said) || COMMAND_SETS[command].has(core)) return command
+  }
+  return null
+}
+
+export const NOT_SKIPPABLE = 'Αυτή η ερώτηση δεν παραλείπεται.'
+export const FIRST_QUESTION = 'Είμαστε στην πρώτη ερώτηση.'
+export const cancelQuestion = (name: string) => `Να ακυρώσω την προσθήκη του ${name}; Πείτε ναι ή όχι.`
+
+/** The current field saved empty (a skipped step). */
+function emptied(state: AddFlowState, field: FieldId): AddFlowState {
+  if (field === 'slots') return { ...state, regimen: { ...state.regimen, slots: [] } }
+  if (field === 'dose') return { ...state, regimen: { ...state.regimen, dose: '' } }
+  if (field === 'meal') return { ...state, regimen: { ...state.regimen, meal: null } }
+  if (field === 'duration') return { ...state, regimen: { ...state.regimen, duration: '' } }
+  if (field.startsWith('q:')) {
+    const { [field.slice(2)]: _skipped, ...answers } = state.answers
+    return { ...state, answers }
+  }
+  return state
+}
+
+/**
+ * "επόμενο" / "παράλειψε": the current step (times, dose, meal, duration or one
+ * of the questions, e.g. the instructions) is saved empty and the next question
+ * is read. "πίσω": one step back. "ακύρωσε": asks first (answerCancel).
+ * The duplicate and the final save questions are not skipped: the save always
+ * needs a spoken yes.
+ */
+export function commandAddFlow(state: AddFlowState, command: AddCommand): AddStep {
+  const question = currentQuestion(state)
+  if (!question) return { state, say: '' }
+  if (command === 'cancel') return { state: { ...state, stage: 'cancelling' }, say: cancelQuestion(state.name) }
+  if (command === 'back') {
+    const asked = state.asked ?? []
+    const previous = asked.at(-1)
+    if (!previous) return { state: { ...state, stage: 'asking', retried: false }, say: `${FIRST_QUESTION} ${question.text}` }
+    const next: AddFlowState = { ...state, queue: [previous, ...state.queue], asked: asked.slice(0, -1), stage: 'asking', retried: false }
+    return { state: next, say: questionFor(next, previous).text }
+  }
+  // skip
+  if (question.field === 'confirm' || question.field === 'duplicate') {
+    return { state: { ...state, stage: 'asking' }, say: `${NOT_SKIPPABLE} ${question.text}` }
+  }
+  const skipped = emptied(state, question.field)
+  const next: AddFlowState = {
+    ...skipped,
+    queue: skipped.queue.slice(1),
+    asked: [...(skipped.asked ?? []), question.field],
+    stage: 'asking',
+    retried: false,
+  }
+  return { state: next, say: questionFor(next, next.queue[0]).text }
+}
+
+/** The answer to "Να ακυρώσω την προσθήκη;": yes cancels (nothing saved), no goes back to the question, anything else asks again. */
+export function answerCancel(state: AddFlowState, text: string): AddStep {
+  if (state.stage !== 'cancelling') return { state, say: '' }
+  if (isYes(text)) return { state: { ...state, stage: 'cancelled' }, say: NOTHING_SAVED, finished: 'cancelled' }
+  const said = normalizeForCheck(text)
+  if (/^(?:οχι|οχι ευχαριστω|μη|μην|συνεχισε|συνεχεια|οχι συνεχισε)$/.test(said)) {
+    const back: AddFlowState = { ...state, stage: 'asking', retried: false }
+    return { state: back, say: questionFor(back, back.queue[0]).text }
+  }
+  return { state, say: cancelQuestion(state.name) }
 }

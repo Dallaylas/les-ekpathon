@@ -20,7 +20,7 @@ import { settingsStore, updateSettings, type AssistantMode } from '../settings/s
 import { createAgentTools, saveAddedMedicine, type PendingChange, type ScanOutcome } from './tools'
 import { MEDICINE_QUESTIONS } from '../../data/placeholders'
 import type { Selection } from '../medicines/types'
-import { answerAddFlow, currentQuestion, startAddFlow, type AddFlowState } from './addFlow.ts'
+import { addCommand, answerAddFlow, answerCancel, commandAddFlow, currentQuestion, startAddFlow, type AddFlowState, type AddStep } from './addFlow.ts'
 import { interpretField } from './fieldClient.ts'
 import { EMERGENCY_REPLY, precheck } from './safety.ts'
 import { START_NAME_SEARCH, chooseOption, nameQuestion, searchByName, type NameSearchState } from './addByName.ts'
@@ -254,10 +254,18 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied, 
     }
     setBusy(true)
     setConfirmQuestion(null)
-    const value = question ? await interpretField(question, text, { trace: trace.enabled ? trace.record : undefined }) : null
-    if (addRef.current !== current) return // the flow ended meanwhile
-    const step = answerAddFlow(current.flow, value)
-    trace.record('add: step', { value, say: step.say, finished: step.finished ?? null })
+    // "επόμενο" / "παράλειψε", "πίσω", "ακύρωσε" (and the yes or no after it): handled here, no model.
+    const command = current.flow.stage === 'cancelling' ? null : addCommand(text)
+    let step: AddStep
+    let value: unknown = null
+    if (current.flow.stage === 'cancelling') step = answerCancel(current.flow, text)
+    else if (command) step = commandAddFlow(current.flow, command)
+    else {
+      value = question ? await interpretField(question, text, { trace: trace.enabled ? trace.record : undefined }) : null
+      if (addRef.current !== current) return // the flow ended meanwhile
+      step = answerAddFlow(current.flow, value)
+    }
+    trace.record('add: step', { command, value, say: step.say, finished: step.finished ?? null })
     if (step.save) {
       // The single save: the reducer returns `save` only once, at the yes.
       saveAddedMedicine(current.selection, step.save.regimen, step.save.answers)
@@ -269,7 +277,8 @@ export function useAssistantCall({ enabled = true, style = 'full', onMicDenied, 
       speakUnlessSilenced(silencedRef, step.say)
     }
     const next = addRef.current ? currentQuestion(addRef.current.flow) : null
-    if (next?.field === 'confirm' || next?.field === 'duplicate') setConfirmQuestion(next.text)
+    if (addRef.current?.flow.stage === 'cancelling') setConfirmQuestion(step.say)
+    else if (next?.field === 'confirm' || next?.field === 'duplicate') setConfirmQuestion(next.text)
     setBusy(false)
   }
 
