@@ -10,7 +10,7 @@ import { MedicationSearch, SelectedMedicine } from '../medication/MedicationPick
 import { RegimenFields } from '../medication/RegimenFields'
 import { EMPTY_REGIMEN, type Regimen } from '../medication/regimen'
 import { addSavedMedicine } from '../myMedicines/savedMedicinesStore'
-import { hasLeafletDemo } from '../guidance/leafletDemo'
+import { hasLeafletDemo, leafletDemoFor } from '../guidance/leafletDemo'
 import { ScanPage } from '../scan/ScanPage'
 import { MedicineQuestions } from './MedicineQuestions'
 import '../medication/medication.css'
@@ -47,6 +47,12 @@ export function AddMedicineScreen() {
   }, [step])
 
   function identified(found: Selection) {
+    // Medicines with a custom page (Concerta) open it instead of the confirm step.
+    const demo = leafletDemoFor(found.medicine.brand, found.pkg.barcode)
+    if (demo) {
+      navigate(`leaflet-demo/${encodeURIComponent(demo)}`)
+      return
+    }
     setSelection(found)
     setRegimen(EMPTY_REGIMEN)
     setAnswers({})

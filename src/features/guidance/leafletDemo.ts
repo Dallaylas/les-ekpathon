@@ -43,6 +43,18 @@ export function hasLeafletDemo(barcode: string) {
   return Object.hasOwn(demos, `${folder}/index.json`) && Object.hasOwn(leaflets, `${folder}/leaflet.md`)
 }
 
+/** Medicines with a custom page, by database brand: the demo folder (barcode) to open for any of their packages. */
+const DEMO_BY_BRAND: Record<string, string> = {
+  CONCERTA: '2802571801028',
+}
+
+/** The custom page for a chosen medicine, if it has one: its own package's, else its brand's. */
+export function leafletDemoFor(brand: string, barcode: string | null | undefined): string | null {
+  if (barcode && hasLeafletDemo(barcode)) return barcode
+  const demo = DEMO_BY_BRAND[brand]
+  return demo && hasLeafletDemo(demo) ? demo : null
+}
+
 export async function loadLeafletDemo(barcode: string) {
   const folder = `../../data/leaflet-demos/${barcode}`
   if (!hasLeafletDemo(barcode)) return null
