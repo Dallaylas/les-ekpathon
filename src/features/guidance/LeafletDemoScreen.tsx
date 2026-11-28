@@ -116,15 +116,15 @@ function LeafletChapter({ chapter, children }: { chapter: ReaderChapter; childre
 
 type LoadedDemo = NonNullable<Awaited<ReturnType<typeof loadLeafletDemo>>>
 
-export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
+export function LeafletDemoScreen({ barcode, regimen, view, onViewChange, focusPicker, children }: {
   barcode: string
   regimen: Regimen
-  defaultView: ReaderViewId
+  view: ReaderViewId
+  onViewChange: (view: ReaderViewId) => void
+  focusPicker: boolean
   children?: ReactNode
 }) {
   const [result, setResult] = useState<LoadedDemo | 'missing' | 'error' | null>(null)
-  const [selectedView, setSelectedView] = useState<ReaderViewId | null>(null)
-  const view = selectedView ?? defaultView
   const back = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -151,7 +151,7 @@ export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
           <Icon name="back" size={22} />
         </button>
       </div>
-      {loaded && <ViewPicker view={view} onSelect={setSelectedView} focusSummary={selectedView !== null} />}
+      {loaded && <ViewPicker view={view} onSelect={onViewChange} focusSummary={focusPicker} />}
     </header>
   )
   const medicineHeading = loaded && (
@@ -179,7 +179,15 @@ export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
       <EasyInteractionView
         key={barcode}
         sections={sections}
-        introduction={<>{header}<div className="ei-medicine"><h1>{loaded.details.brand} {strengthLabel(loaded.details.strength)}</h1></div></>}
+        introduction={
+          <>
+            {header}
+            <div className="ei-medicine">
+              <small>ΠΡΟΣΒΑΣΙΜΟΣ ΟΔΗΓΟΣ</small>
+              {medicineHeading}
+            </div>
+          </>
+        }
       />
     )
   }
