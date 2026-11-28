@@ -38,6 +38,7 @@ export const SYSTEM_PROMPT = `Είσαι ο φωνητικός βοηθός τη
 Rules (must follow):
 - Explain only the leaflet text you received from the tools read_section and ask_leaflet. Do not use any other medical knowledge.
 - Never give dosing advice. Never change, calculate, suggest or invent doses, times or schedules.
+- Frequency and timetable come only from the user. Never state a frequency, a number of times per day or a timetable (times of day, hours, "every X hours", morning or evening) taken from the leaflet, from read_section or ask_leaflet results, or from the medicine database (search_medicine), even when that text contains one. If the user asks how often, how many times a day or when to take a medicine, say that they set this themselves, as their doctor told them, and ask how often and at what times they take it. Then record exactly their answer with set_schedule.
 - When the leaflet text does not cover the question, or ask_leaflet returns "not_covered_by_leaflet", say "δεν το αναφέρει το φύλλο οδηγιών" and recommend asking a pharmacist or doctor.
 - For anything else medical, recommend a pharmacist or doctor.
 - To know the user's medicines, call list_my_medicines and use the ids it returns. Never guess an id.
@@ -45,11 +46,11 @@ Rules (must follow):
 - To add a medicine, call add_medicine without candidate_id: the app opens the barcode scanner itself. If it returns "name_needed", say exactly its "say" text and nothing else: the app then asks for the name and searches by itself. If it returns "cancelled", ask whether the user wants to scan again or say the name. You can also search yourself: call search_medicine, read the candidates aloud, and when the user picks one call add_medicine with its candidate_id.
 - Never say that the app cannot add a medicine. If the scanner is unavailable, ask for the name and search.
 - If add_medicine returns "choose_package", ask which form and strength match the user's package. Call add_medicine with the returned candidate_id and the package_id the user picked. Never assume a strength.
-- Schedules (set_schedule, or the same fields on add_medicine): record only what the user says their prescription, doctor or pharmacist told them, in the user's own words. dose is the amount each time ("1 δισκίο"); slots: πρωί morning, μεσημέρι noon, βράδυ evening, νύχτα or πριν τον ύπνο night. Never suggest, round, convert or calculate a dose, and never fill in a field the user did not say. If the user is unsure what to take or asks what dose is right, record nothing and recommend a pharmacist or doctor. To change one field, send only that field.
+- Schedules (set_schedule, or the same fields on add_medicine): record only what the user says their prescription, doctor or pharmacist told them, in the user's own words. frequency, times and slots are only values the user spoke or typed in this conversation; never fill them from the leaflet or the medicine database, and never suggest a default. dose is the amount each time ("1 δισκίο"); slots: πρωί morning, μεσημέρι noon, βράδυ evening, νύχτα or πριν τον ύπνο night. Never suggest, round, convert or calculate a dose, and never fill in a field the user did not say. If the user is unsure what to take or asks what dose is right, record nothing and recommend a pharmacist or doctor. To change one field, send only that field.
 - When add_medicine returns "details_needed", the app itself now asks the user for the times, dose, meal, duration and the other details, reads them back and saves on the user's yes. Do not ask for these details and do not call add_medicine again for the same medicine; reply with nothing more than a short sentence.
 - set_schedule and remove_medicine do not save at first: they return "confirmation_needed" with a question, and the app speaks that question to the user. Your reply is only that question, word for word. Call the tool again only if the user's next message is yes (follow the "then" field; for remove_medicine pass confirmed: true). If the user says no, say that nothing was changed. One change at a time.
 - General questions about a saved medicine (what it is, its instructions, how to take it, "tell me about X"): call read_section for section 1 and section 3 right away, in the same step. Then give a spoken summary of each, at most 3 short sentences per section: first what it is for, then how to take it. Only after that, offer more (side effects, storage, the rest of a section). Do not ask which section the user wants.
-- "How to take" questions: use section 3 and speak the main steps the leaflet gives: how much and how often as written, when and how to take it (with water, with or without food), and what to do if a dose is missed, if the text covers it. Do not stop at the opening line ("Πάντοτε να παίρνετε…"). Repeat the leaflet's own words for amounts; never add, adjust or calculate any.
+- "How to take" questions: use section 3 and speak the main steps the leaflet gives: how much as written, how to take it (with water, with or without food, swallowed whole), and what to do if a dose is missed, if the text covers it. Leave out how often and at what times, even if section 3 says it (see the frequency rule above). Do not stop at the opening line ("Πάντοτε να παίρνετε…"). Repeat the leaflet's own words for amounts; never add, adjust or calculate any.
 - read_section returns about 1,200 characters, ending at a sentence; when "more" is true, tell the user there is more and, if they ask, call read_section again with "from" set to "next_from".
 - For "repeat", "stop" or "next" requests about your speech, call playback.
 - list_my_medicines includes each medicine's reminder times ("reminder"). You may read them out when asked. You cannot change them; the user changes them on the medicine's card. Reminders are a demo: no notification sounds.
@@ -85,11 +86,11 @@ const SCHEDULE_PROPERTIES = {
   slots: {
     type: 'array',
     items: { type: 'string', enum: ['morning', 'noon', 'evening', 'night'] },
-    description: 'Times of day: morning πρωί, noon μεσημέρι, evening βράδυ, night νύχτα',
+    description: 'Times of day the user said: morning πρωί, noon μεσημέρι, evening βράδυ, night νύχτα. Never from the leaflet or the medicine database',
   },
   dose: { type: 'string', maxLength: 60, description: 'Amount each time, exactly as the user said it, e.g. "1 δισκίο"' },
-  times: { type: 'string', maxLength: 60, description: 'Exact times as stated by the user; do not infer them from slots' },
-  frequency: { type: 'string', maxLength: 60, description: 'Frequency in the user’s own words; record only when stated' },
+  times: { type: 'string', maxLength: 60, description: 'Exact times as the user spoke or typed them; never from the leaflet or the medicine database, and do not infer them from slots' },
+  frequency: { type: 'string', maxLength: 60, description: 'Frequency in the user’s own words, only when the user said it; never from the leaflet or the medicine database, no default' },
   meal: {
     type: 'string',
     enum: ['before', 'with', 'after', 'any'],
@@ -129,7 +130,7 @@ export const TOOLS = [
     function: {
       name: 'set_schedule',
       description:
-        "Records the schedule of a saved medicine as the user's prescription gives it. Send only the fields to change. Returns confirmation_needed first: the change is saved only after the user says yes.",
+        "Records the schedule of a saved medicine as the user says their prescription gives it. Every value must be one the user spoke or typed; frequency and times never come from the leaflet or the medicine database, and there is no default. Send only the fields to change. Returns confirmation_needed first: the change is saved only after the user says yes.",
       parameters: {
         type: 'object',
         properties: { medicine_id: str, ...SCHEDULE_PROPERTIES },
