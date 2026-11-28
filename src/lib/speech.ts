@@ -9,31 +9,21 @@
 //         ahead, "repeat" replays the last reply and "stop" silences it.
 
 import { useSyncExternalStore } from 'react'
+import {
+  createCallListenerWith,
+  type CallListener,
+  type CallListenerHandlers,
+  type RecognitionConstructor,
+} from './callListener.ts'
+
+export type { CallListener, CallListenerHandlers, ListenerState } from './callListener.ts'
+export { CALL_SILENCE_MS } from './callListener.ts'
 
 const LANG = 'el-GR'
 const RATE = 0.95
 
 // --- Support ---------------------------------------------------------------
 
-interface RecognitionResultEvent {
-  results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>
-}
-interface RecognitionErrorEvent {
-  error: string
-}
-interface Recognition {
-  lang: string
-  interimResults: boolean
-  continuous: boolean
-  maxAlternatives: number
-  onresult: ((event: RecognitionResultEvent) => void) | null
-  onerror: ((event: RecognitionErrorEvent) => void) | null
-  onend: (() => void) | null
-  start(): void
-  stop(): void
-  abort(): void
-}
-type RecognitionConstructor = new () => Recognition
 
 function recognitionClass(): RecognitionConstructor | null {
   const w = window as unknown as {
@@ -50,116 +40,16 @@ export function speechSupport() {
   }
 }
 
-// --- Call mode: an always-open microphone -----------------------------------
-
-export interface CallListener {
-  /** Opens the microphone and keeps it open (restarting when the browser ends a session). */
-  start(): void
-  /** Closes the microphone; a half-heard utterance is dropped. */
-  stop(): void
-}
-
-export interface CallListenerHandlers {
-  /** Partial transcript of the utterance in progress (fires often). Use it to stop speech on barge-in. */
-  onInterim: (text: string) => void
-  /** The whole utterance, once the user has been silent for `silenceMs`. */
-  onUtterance: (text: string) => void
-  /** Error code from the browser, e.g. "not-allowed". After "not-allowed" the listener stops. */
-  onError: (code: string) => void
-}
-
-/** Pause after the last word before an utterance counts as finished. */
-export const CALL_SILENCE_MS = 1300
+// --- Call mode: an always-open microphone (see callListener.ts) -------------
 
 /**
  * Like a phone call: listens continuously, sends an utterance after a pause,
- * and reports partial speech as it comes so a reply can be cut off when the
- * user starts talking. Null when speech recognition is unsupported.
+ * reports partial speech so a reply can be cut off, and recovers on its own.
+ * Null when speech recognition is unsupported.
  */
-export function createCallListener(
-  handlers: CallListenerHandlers,
-  silenceMs = CALL_SILENCE_MS,
-): CallListener | null {
-  const Supported = recognitionClass()
-  if (!Supported) return null
-  const Recognition: RecognitionConstructor = Supported
-  let wanted = false
-  let active: Recognition | null = null
-  /** Results of the current browser session already sent as utterances. */
-  let consumed = 0
-  let text = ''
-  let silenceTimer: number | undefined
-  let restartTimer: number | undefined
-
-  function flush() {
-    window.clearTimeout(silenceTimer)
-    const utterance = text.trim()
-    text = ''
-    if (utterance) handlers.onUtterance(utterance)
-  }
-
-  function open() {
-    if (!wanted) return
-    const recognition = new Recognition()
-    recognition.lang = LANG
-    recognition.interimResults = true
-    recognition.continuous = true
-    recognition.maxAlternatives = 1
-    consumed = 0
-    text = ''
-    recognition.onresult = (event) => {
-      if (active !== recognition) return
-      const parts: string[] = []
-      for (let i = consumed; i < event.results.length; i++) parts.push(event.results[i]?.[0]?.transcript ?? '')
-      text = parts.join(' ').replace(/\s+/g, ' ').trim()
-      if (!text) return
-      handlers.onInterim(text)
-      window.clearTimeout(silenceTimer)
-      silenceTimer = window.setTimeout(() => {
-        if (active !== recognition) return
-        // Results so far belong to this utterance, even if the browser later finalizes them.
-        consumed = event.results.length
-        flush()
-      }, silenceMs)
-    }
-    recognition.onerror = (event) => {
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed' || event.error === 'audio-capture') {
-        wanted = false
-      }
-      if (event.error !== 'no-speech' && event.error !== 'aborted') handlers.onError(event.error)
-    }
-    recognition.onend = () => {
-      if (active !== recognition) return
-      active = null
-      flush() // the browser ended the session mid-utterance: send what was heard
-      // Browsers end continuous sessions after a while: reopen while the call is on.
-      if (wanted) restartTimer = window.setTimeout(open, 250)
-    }
-    active = recognition
-    try {
-      recognition.start()
-    } catch {
-      active = null
-      if (wanted) restartTimer = window.setTimeout(open, 1000)
-    }
-  }
-
-  return {
-    start() {
-      if (wanted) return
-      wanted = true
-      open()
-    },
-    stop() {
-      wanted = false
-      window.clearTimeout(silenceTimer)
-      window.clearTimeout(restartTimer)
-      text = ''
-      const recognition = active
-      active = null
-      recognition?.abort()
-    },
-  }
+export function createCallListener(handlers: CallListenerHandlers): CallListener | null {
+  const Recognition = recognitionClass()
+  return Recognition ? createCallListenerWith(Recognition, handlers, { lang: LANG }) : null
 }
 
 // --- Output ----------------------------------------------------------------

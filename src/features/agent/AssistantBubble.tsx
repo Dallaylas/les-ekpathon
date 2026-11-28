@@ -6,7 +6,7 @@ import { Icon } from '../../components/ui/Icon'
 import { speaker } from '../../lib/speech'
 import { ScanPage } from '../scan/ScanPage'
 import { AssistantLog, ConfirmButtons } from './AssistantParts'
-import { PHASE_LABEL, useAssistantCall } from './useAssistantCall'
+import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
 import './agent.css'
 import './bubble.css'
 
@@ -22,7 +22,7 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
   const host = useOverlayHost()
   const [open, setOpen] = useState(false)
   const call = useAssistantCall({ enabled: !hidden, muteSilences: true })
-  const { support, speakerState, phase, caption, status, busy, micOpen } = call
+  const { support, speakerState, phase, caption, status, busy, listening, listenerState, muted } = call
 
   const bubbleRef = useRef<HTMLButtonElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -67,18 +67,19 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
 
   if (hidden || !host) return null
 
-  const listening = micOpen
-  const stateLabel = listening ? 'Ακούω' : 'Σίγαση'
+  // The pill shows the microphone's real state: listening, starting, blocked, or muted.
+  const blocked = !muted && listenerState === 'blocked'
+  const stateLabel = muted ? 'Σίγαση' : listening ? 'Ακούω' : blocked ? RETRY_LABEL : PHASE_LABEL.starting
   const muteButton = support.recognition && (
     <button
       type="button"
-      className={`assistant-mute${listening ? ' assistant-mute--on' : ''}`}
+      className={`assistant-mute${listening ? ' assistant-mute--on' : ''}${blocked ? ' assistant-mute--blocked' : ''}`}
       onClick={call.toggleMute}
     >
       <Icon name={listening ? 'mic' : 'micOff'} size={26} />
       <span>{stateLabel}</span>
       <span className="visually-hidden">
-        {listening ? ', πατήστε για σίγαση' : ', πατήστε για να σας ακούω'}
+        {blocked ? '' : muted ? ', πατήστε για να σας ακούω' : ', πατήστε για σίγαση'}
       </span>
     </button>
   )
@@ -150,6 +151,7 @@ export function AssistantBubble({ hidden }: { hidden: boolean }) {
               <p className="assistant-panel__status" role="status">
                 {status || PHASE_LABEL[phase]}
               </p>
+              {phase === 'blocked' && call.blockedReason && <p className="agent-note">{call.blockedReason}</p>}
               <AssistantLog ref={logRef} messages={call.messages} />
               <div className="assistant-panel__controls">
                 {call.confirmQuestion && !busy && <ConfirmButtons onAnswer={(answer) => void call.send(answer)} />}

@@ -69,6 +69,12 @@
   background: var(--color-surface);
   animation: assistant-pulse 1.4s ease-in-out infinite;
 }
+.assistant-mute--blocked {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
 @keyframes assistant-pulse {
   50% {
     opacity: 0.3;

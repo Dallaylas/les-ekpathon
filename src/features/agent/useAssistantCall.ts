@@ -1,5 +1,13 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createCallListener, speaker, speechSupport, useSpeakerState, type CallListener } from '../../lib/speech'
+import {
+  createCallListener,
+  speaker,
+  speechSupport,
+  useSpeakerState,
+  type CallListener,
+  type ListenerState,
+} from '../../lib/speech'
+import { callPhase, micWanted, syncListener } from './callState.ts'
 import { createToolRouter, runAgentTurn, type ChatMessage } from './agent.ts'
 import { newChatId, saveChat, type ChatEntry } from './chatStore'
 import { createConfirmations } from './confirmation.ts'
@@ -17,19 +25,7 @@ export interface AssistantMessage extends ChatEntry {
   intro?: boolean
 }
 
-export type CallPhase = 'off' | 'muted' | 'listening' | 'hearing' | 'thinking' | 'speaking'
-
-export const PHASE_LABEL: Record<CallPhase, string> = {
-  off: 'Η κλήση έκλεισε',
-  muted: 'Μικρόφωνο σε σίγαση',
-  listening: 'Σας ακούω. Ρωτήστε ό,τι θέλετε.',
-  hearing: 'Σας ακούω…',
-  thinking: 'Σκέφτομαι…',
-  speaking: 'Μιλάω. Μιλήστε για να με διακόψετε.',
-}
-
-export const MIC_DENIED_STATUS =
-  'Δεν δόθηκε άδεια για το μικρόφωνο. Επιτρέψτε την από τις ρυθμίσεις και πατήστε το μικρόφωνο, ή γράψτε την ερώτησή σας.'
+export { PHASE_LABEL, RETRY_LABEL, type CallPhase } from './callState.ts'
 
 let nextId = 1
 
@@ -45,7 +41,7 @@ interface Options {
   enabled?: boolean
   /** Muting also silences the assistant: nothing is spoken until unmuted (the low-vision bubble). */
   muteSilences?: boolean
-  /** The microphone was refused. */
+  /** The microphone permission was refused (the screen can offer typing). */
   onMicDenied?: () => void
 }
 
@@ -218,15 +214,14 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
     }
     void send(text)
   })
+  // The listener recovers from temporary errors by itself; only a refused permission needs the user.
   const onListenError = useEffectEvent((code: string) => {
-    if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
-      setCallOn(false)
-      setStatus(MIC_DENIED_STATUS)
-      onMicDenied?.()
-    } else if (code === 'network') {
-      setStatus('Η αναγνώριση φωνής χρειάζεται σύνδεση στο διαδίκτυο.')
-    }
+    if (code === 'not-allowed' || code === 'service-not-allowed') onMicDenied?.()
   })
+
+  /** The listener's real state, so the screen never says "Σας ακούω" when it isn't. */
+  const [listenerState, setListenerState] = useState<ListenerState>('idle')
+  const [blockedReason, setBlockedReason] = useState<string | null>(null)
 
   const listenerRef = useRef<CallListener | null>(null)
   useEffect(() => {
@@ -234,17 +229,31 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
       onInterim: (text) => onInterim(text),
       onUtterance: (text) => onUtterance(text),
       onError: (code) => onListenError(code),
+      onStateChange: (state, reason) => {
+        setListenerState(state)
+        setBlockedReason(reason)
+      },
     })
     return () => listenerRef.current?.stop()
   }, [])
 
-  const micOpen = callOn && !muted && !scan && enabled
+  // Open only while the user wants the call and nothing covers it; closing the scan or
+  // the history list opens it again.
+  const mic = micWanted({ callOn, muted, scanOpen: scan !== null, enabled })
+  const micOpen = mic.open
+  const closedBy = mic.reasons.join(', ')
   useEffect(() => {
-    const listener = listenerRef.current
-    if (!listener) return
-    if (micOpen) listener.start()
-    else listener.stop()
-  }, [micOpen])
+    if (import.meta.env?.DEV && closedBy) console.debug(`[mic] stopped by the screen: ${closedBy}`)
+    syncListener(listenerRef.current, micOpen)
+  }, [micOpen, closedBy])
+
+  /** "Ακούστε ξανά": start again after a block (e.g. permission granted in the browser settings). */
+  function retryMic() {
+    setStatus('')
+    listenerRef.current?.retry()
+    // A tap also unlocks speech on browsers that block it until then.
+    if (speakerState.blocked) speaker.repeat()
+  }
 
   // Switching voice help can close this assistant (the bubble, or the full page), so it
   // waits until the reply about it has been answered and spoken.
@@ -287,6 +296,10 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
       startCall()
       return
     }
+    if (!muted && listenerState === 'blocked') {
+      retryMic()
+      return
+    }
     const next = !muted
     setMuted(next)
     if (next) {
@@ -295,17 +308,7 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
     }
   }
 
-  const phase: CallPhase = busy
-    ? 'thinking'
-    : speakerState.speaking
-      ? 'speaking'
-      : !callOn
-        ? 'off'
-        : muted
-          ? 'muted'
-          : interim
-            ? 'hearing'
-            : 'listening'
+  const phase = callPhase({ busy, speaking: speakerState.speaking, callOn, muted, listener: listenerState, interim })
   const lastReply = [...messages].reverse().find((m) => m.role === 'assistant')?.text ?? ''
   const caption = interim || (phase === 'speaking' || phase === 'off' || phase === 'muted' ? lastReply : '')
 
@@ -322,8 +325,12 @@ export function useAssistantCall({ enabled = true, muteSilences = false, onMicDe
     caption,
     callOn,
     muted,
-    /** The microphone is listening right now. */
-    micOpen,
+    /** The microphone is listening right now (confirmed by the browser). */
+    listening: micOpen && listenerState === 'listening',
+    listenerState,
+    /** Why the microphone is blocked, in Greek. */
+    blockedReason,
+    retryMic,
     toggleMute,
     endCall,
     confirmQuestion,

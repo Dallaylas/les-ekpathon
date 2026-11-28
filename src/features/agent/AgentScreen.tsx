@@ -8,7 +8,7 @@ import { navigate } from '../../routing/useRoute'
 import { AssistantLog, AssistantScan, ConfirmButtons } from './AssistantParts'
 import { ChatHistory } from './ChatHistory'
 import { chooseNormalModeThisSession } from './session'
-import { PHASE_LABEL, useAssistantCall } from './useAssistantCall'
+import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
 import '../medication/medication.css'
 import './agent.css'
 
@@ -92,12 +92,21 @@ export function AgentScreen() {
           {call.confirmQuestion && !busy && <ConfirmButtons onAnswer={(answer) => void call.send(answer)} />}
           <div className="call-controls__row">
             {support.recognition && (
-              <button type="button" className="call-button" aria-pressed={muted || !callOn} onClick={call.toggleMute}>
-                <span className="call-button__circle">
-                  <Icon name={muted || !callOn ? 'micOff' : 'mic'} size={32} />
-                </span>
-                Σίγαση
-              </button>
+              phase === 'blocked' ? (
+                <button type="button" className="call-button call-button--retry" onClick={call.retryMic}>
+                  <span className="call-button__circle">
+                    <Icon name="micOff" size={32} />
+                  </span>
+                  {RETRY_LABEL}
+                </button>
+              ) : (
+                <button type="button" className="call-button" aria-pressed={muted || !callOn} onClick={call.toggleMute}>
+                  <span className="call-button__circle">
+                    <Icon name={muted || !callOn || !call.listening ? 'micOff' : 'mic'} size={32} />
+                  </span>
+                  Σίγαση
+                </button>
+              )
             )}
             <button type="button" className="call-button" aria-pressed={showTyping} onClick={() => setTyping((t) => !t)}>
               <span className="call-button__circle">
@@ -133,11 +142,22 @@ export function AgentScreen() {
 
         <div className={`call call--${phase}`}>
           <div className="call__orb" aria-hidden="true">
-            <Icon name={phase === 'muted' || phase === 'off' ? 'micOff' : phase === 'speaking' ? 'speaker' : 'mic'} size={48} />
+            <Icon
+              name={phase === 'speaking' ? 'speaker' : phase === 'listening' || phase === 'hearing' || phase === 'thinking' ? 'mic' : 'micOff'}
+              size={48}
+            />
           </div>
           <p className="call__phase" role="status">
             {status || PHASE_LABEL[phase]}
           </p>
+          {phase === 'blocked' && (
+            <>
+              {call.blockedReason && <p className="agent-note">{call.blockedReason}</p>}
+              <Button variant="primary" onClick={call.retryMic}>
+                {RETRY_LABEL}
+              </Button>
+            </>
+          )}
           {caption && (
             <p className={`call__caption${interim ? ' call__caption--user' : ''}`} aria-hidden="true">
               {caption}
