@@ -10,3 +10,25 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
 }
+
+/* The medicine's name, at the top of the confirm and questions steps: large
+   and centred. Long names wrap between words (never cut off); only a single
+   word wider than the screen breaks. The details below stay left-aligned. */
+.add-title {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+.add-title:focus {
+  outline: none;
+}
+.add-title ~ * {
+  text-align: start;
+}
+/* Gigantic: still the largest text on screen (about 49px), so a name like
+   CONCERTA fits on one line at 320px. */
+:root[data-text-size='gigantic'] .add-title {
+  font-size: var(--text-xl);
+}

@@ -63,8 +63,11 @@
 }
 
 .selected-med__substance {
-  margin-top: calc(-1 * var(--space-3));
   color: var(--color-text-muted);
+}
+/* Right under the name only (the add screen shows the name as its title instead). */
+.selected-med__name + .selected-med__substance {
+  margin-top: calc(-1 * var(--space-3));
 }
 
 .selected-med__package {

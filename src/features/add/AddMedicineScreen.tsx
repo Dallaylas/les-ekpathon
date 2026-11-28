@@ -45,8 +45,12 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
 
   // Each step lands focus on its title, so screen readers announce it.
   const headingRef = useRef<HTMLHeadingElement>(null)
+  /** The medicine's name, at the top of the confirm and questions steps. */
+  const nameRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    if (step !== 'confirm') headingRef.current?.focus()
+    // Confirm: land on the medicine's name, so it is announced first.
+    if (step === 'confirm') nameRef.current?.focus({ preventScroll: true })
+    else headingRef.current?.focus()
   }, [step])
 
   // The scan screen speaks its instructions when it opens, if voice is on.
@@ -138,6 +142,12 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
 
       {step !== 'scan' && (
         <div className="screen">
+          {/* The name first: large and centred; the details below stay left-aligned. */}
+          {(step === 'confirm' || step === 'questions') && selection && (
+            <h2 ref={nameRef} tabIndex={-1} className="add-title">
+              {selection.medicine.brand}
+            </h2>
+          )}
           <p className="add-step">
             Βήμα {STEP_NUMBER[step]} από 3
           </p>
@@ -148,15 +158,13 @@ export function AddMedicineScreen({ initialSelection = null }: { initialSelectio
 
           {step === 'confirm' && selection && (
             <Panel title="Είναι αυτό το φάρμακό σας;">
-              <SelectedMedicine selection={selection} onChange={setSelection} />
+              <SelectedMedicine selection={selection} onChange={setSelection} showName={false} />
             </Panel>
           )}
 
           {step === 'questions' && selection && (
             <>
-              <p className="add-summary">
-                <strong>{selection.medicine.brand}</strong> · {packageLabel(selection.pkg)}
-              </p>
+              <p className="add-summary">{packageLabel(selection.pkg)}</p>
               <Panel title="Δοσολογία" description="Όπως την όρισε ο γιατρός σας. Φτιάχνει το πρόγραμμα στην κάρτα.">
                 <RegimenFields value={regimen} onChange={setRegimen} />
               </Panel>

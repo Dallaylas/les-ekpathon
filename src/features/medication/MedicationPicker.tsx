@@ -111,10 +111,12 @@ interface SelectedMedicineProps {
   selection: Selection
   /** Change form/strength. */
   onChange: (selection: Selection) => void
+  /** False when the screen shows the name itself (the add screen's title); focus then stays with the screen. */
+  showName?: boolean
 }
 
 /** The identified medicine, with its form and strength to confirm. */
-export function SelectedMedicine({ selection, onChange }: SelectedMedicineProps) {
+export function SelectedMedicine({ selection, onChange, showName = true }: SelectedMedicineProps) {
   const { medicine, pkg, via } = selection
   const options = packageOptions(medicine)
   const current = options.find((option) => sameOption(option, pkg)) ?? options[0]
@@ -133,9 +135,11 @@ export function SelectedMedicine({ selection, onChange }: SelectedMedicineProps)
           Βρέθηκε από το barcode. Ελέγξτε ότι ταιριάζει με τη συσκευασία σας.
         </p>
       )}
-      <h2 ref={headingRef} tabIndex={-1} className="selected-med__name">
-        {medicine.brand}
-      </h2>
+      {showName && (
+        <h2 ref={headingRef} tabIndex={-1} className="selected-med__name">
+          {medicine.brand}
+        </h2>
+      )}
       <p className="selected-med__substance">{substanceLabel(medicine)}</p>
 
       {options.length > 1 ? (
