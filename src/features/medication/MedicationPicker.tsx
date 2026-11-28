@@ -40,7 +40,7 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
           id={inputId}
           className="input"
           type="search"
-          placeholder="π.χ. Depon ή παρακεταμόλη"
+          placeholder="π.χ. Concerta ή Aricept"
           autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
