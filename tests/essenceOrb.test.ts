@@ -21,7 +21,7 @@ import {
   type Ctx2D,
   type EngineDeps,
 } from '../src/components/visual/essence.ts'
-import { orbModeFor, showsEssence } from '../src/features/agent/essenceMode.ts'
+import { bubbleShowsOrb, orbModeFor, showsEssence } from '../src/features/agent/essenceMode.ts'
 
 // The speaking-essence orb and its halo (assistant page, low-vision and sighted users).
 
@@ -396,7 +396,7 @@ test('an AudioContext that fails falls back to breathing', () => {
   t.engine.dispose()
 })
 
-test('the orb renders in every mode, blind included; the bubble has none', () => {
+test('the orb renders on the assistant page in every mode, blind included', () => {
   assert.equal(showsEssence('blind'), true)
   assert.equal(showsEssence('low-vision'), true)
   assert.equal(showsEssence('off'), true)
@@ -405,7 +405,6 @@ test('the orb renders in every mode, blind included; the bubble has none', () =>
   assert.match(page, /\{essence && \(/)
   assert.ok(!/call__orb/.test(page), 'no separate blind-mode circle')
   assert.match(page, /micStream=\{null\}/, 'no second microphone stream beside the call listener')
-  assert.ok(!/EssenceOrb|<canvas/.test(readFileSync('src/features/agent/AssistantBubble.tsx', 'utf8')))
   assert.equal(orbModeFor('speaking', true), 'speaking')
   assert.equal(orbModeFor('speaking', false), 'idle')
   assert.equal(orbModeFor('hearing', false), 'listening')
@@ -486,4 +485,30 @@ test('blind mode: the orb is aria-hidden, never a live region, a still frame und
   assert.equal(calm.engine.particleCount, 0)
   assert.equal(calm.engine.wispCount, 0)
   calm.engine.dispose()
+})
+
+test('the bubble panel shows the orb only while speaking or listening, with the page\'s mapping', () => {
+  assert.equal(bubbleShowsOrb(orbModeFor('speaking', true)), true)
+  assert.equal(bubbleShowsOrb(orbModeFor('listening', false)), true)
+  assert.equal(bubbleShowsOrb(orbModeFor('hearing', false)), true)
+  for (const phase of ['thinking', 'off', 'muted', 'starting', 'blocked'] as const) {
+    assert.equal(bubbleShowsOrb(orbModeFor(phase, false)), false, `${phase}: hidden, the panel stays calm`)
+  }
+  assert.equal(bubbleShowsOrb(orbModeFor('speaking', false)), false, 'speaking phase, but no speech playing: hidden')
+
+  const bubble = readFileSync('src/features/agent/AssistantBubble.tsx', 'utf8')
+  assert.match(bubble, /const orbMode = orbModeFor\(phase, speakerState\.speaking\)/)
+  assert.match(bubble, /\{bubbleShowsOrb\(orbMode\) && <EssenceOrb mode=\{orbMode\} micStream=\{null\}/)
+  assert.equal(bubble.match(/<EssenceOrb/g)!.length, 1, 'in the panel only, not on the small button')
+  // The text state stays in the panel, beside the orb's slot.
+  assert.match(bubble, /<span role="status">\{status \|\| PHASE_LABEL\[phase\]\}<\/span>\s*<\/p>\s*\{\/\*[\s\S]*?\*\/\}\s*<div className="assistant-panel__essence">/)
+  // A fixed slot, reserved even when empty, so no control or touch target moves; it takes no taps.
+  const css = readFileSync('src/features/agent/bubble.css', 'utf8')
+  assert.match(css, /\.assistant-panel__essence \{[^}]*width: 48px;[^}]*height: 48px;[^}]*pointer-events: none;/)
+  // Reduced motion: the engine's still frame, and only while shown (speaking or listening).
+  const still = setup({ reducedMotion: true })
+  still.engine.start()
+  still.engine.setMode('listening', null)
+  assert.equal(still.engine.running, false)
+  still.engine.dispose()
 })

@@ -14,6 +14,14 @@ export function showsEssence(_assistantMode: string): boolean {
   return true
 }
 
+/**
+ * The bubble's panel shows the orb only while the assistant speaks or
+ * listens; idle keeps the panel calm (the state is in its text either way).
+ */
+export function bubbleShowsOrb(mode: OrbMode): boolean {
+  return mode !== 'idle'
+}
+
 /** The orb's mode from the call: speaking only while speech is really playing; listening while the microphone is open. */
 export function orbModeFor(phase: CallPhase, speaking: boolean): OrbMode {
   if (phase === 'speaking' && speaking) return 'speaking'

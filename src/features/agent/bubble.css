@@ -230,6 +230,22 @@
   flex: none;
 }
 
+/* The status line, with a small slot for the essence orb at its end (always reserved). */
+.assistant-panel__state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.assistant-panel__essence {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin-inline-start: auto;
+  pointer-events: none;
+}
+
 .assistant-panel__status {
   display: flex;
   align-items: center;

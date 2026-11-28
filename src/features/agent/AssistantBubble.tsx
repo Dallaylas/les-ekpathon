@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useOverlayHost } from '../../components/layout/overlayHost'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
+import { EssenceOrb } from '../../components/visual/EssenceOrb'
 import { speaker } from '../../lib/speech'
 import { navigate } from '../../routing/useRoute'
 import { bubbleScan } from '../scan/scanRequest'
@@ -10,6 +11,7 @@ import { voiceControlOn } from '../settings/settingsList'
 import { useSettings } from '../settings/settingsStore'
 import { AssistantLog, ConfirmButtons, MUTE_LABEL, STOP_LABEL } from './AssistantParts'
 import { BUBBLE_STYLE, LONG_PRESS_MS, STATE_LABELS, bubbleState, createIdlePulse, panelView } from './bubbleLayout'
+import { bubbleShowsOrb, orbModeFor } from './essenceMode'
 import { setMicListening } from './micStatus'
 import type { ReplyStyle } from './relayClient'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
@@ -160,6 +162,8 @@ export function AssistantBubble({ hidden, medicineId, style = 'short' }: { hidde
 
   // The visual state: shown by colour, an icon, motion (decoration) and always a text label.
   const visual = bubbleState({ muted, listening, turn: call.turn })
+  /** The essence orb in the panel, the same mapping as the assistant page; shown only while speaking or listening. */
+  const orbMode = orbModeFor(phase, speakerState.speaking)
   /** Three dots (thinking) or three bars (speaking); hidden from screen readers. */
   const motion =
     visual === 'thinking' ? (
@@ -267,10 +271,17 @@ export function AssistantBubble({ hidden, medicineId, style = 'short' }: { hidde
               Ενεργοποίηση φωνής
             </Button>
           )}
-          <p className={`assistant-panel__status assistant-panel__status--${visual}`}>
-            {!status && motion}
-            <span role="status">{status || PHASE_LABEL[phase]}</span>
-          </p>
+          <div className="assistant-panel__state">
+            <p className={`assistant-panel__status assistant-panel__status--${visual}`}>
+              {!status && motion}
+              <span role="status">{status || PHASE_LABEL[phase]}</span>
+            </p>
+            {/* Decoration only (aria-hidden, no taps). The slot keeps its size when empty, so no control
+                moves; no microphone stream of its own (the call listener has the microphone). */}
+            <div className="assistant-panel__essence">
+              {bubbleShowsOrb(orbMode) && <EssenceOrb mode={orbMode} micStream={null} introMs={0} transparent />}
+            </div>
+          </div>
           {phase === 'blocked' && call.blockedReason && <p className="agent-note">{call.blockedReason}</p>}
           <AssistantLog ref={logRef} messages={call.messages} />
           <div className="assistant-panel__controls">
