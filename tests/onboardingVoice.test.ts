@@ -10,7 +10,6 @@ import {
   YES,
   actionFor,
   decideAnswer,
-  next,
   optionsFor,
   questionFor,
   replyThenQuestion,
