@@ -9,6 +9,9 @@ import { AssistantLog, AssistantScan, ConfirmButtons, TurnControls } from './Ass
 import { ChatHistory } from './ChatHistory'
 import { chooseNormalModeThisSession } from './session'
 import { PHASE_LABEL, RETRY_LABEL, useAssistantCall } from './useAssistantCall'
+import { EssenceOrb } from '../../components/visual/EssenceOrb'
+import { useSettings } from '../settings/settingsStore'
+import { orbModeFor, showsEssence } from './essenceMode'
 import '../medication/medication.css'
 import './agent.css'
 
@@ -24,6 +27,8 @@ export function AgentScreen() {
   const call = useAssistantCall({ enabled: !showHistory, style: 'full', onMicDenied: () => setTyping(true) })
   const { support, speakerState, messages, phase, caption, interim, status, busy, callOn, muted } = call
   const showTyping = typing || !support.recognition
+  // The essence orb, for low-vision and sighted users; blind mode keeps the calm page with no canvas.
+  const essence = showsEssence(useSettings().assistantMode)
   const [input, setInput] = useState('')
   const inputId = useId()
 
@@ -132,13 +137,21 @@ export function AgentScreen() {
           )}
         </div>
 
-        <div className={`call call--${phase}`}>
-          <div className="call__orb" aria-hidden="true">
-            <Icon
-              name={phase === 'speaking' ? 'speaker' : phase === 'listening' || phase === 'hearing' || phase === 'thinking' ? 'mic' : 'micOff'}
-              size={48}
-            />
-          </div>
+        <div className={`call call--${phase}${essence ? ' call--essence' : ''}`}>
+          {essence ? (
+            // A layer of its own; the text below sits on its own panel. The microphone belongs to
+            // the call listener, so listening uses the breathing fallback (no second stream).
+            <div className="call__essence">
+              <EssenceOrb mode={orbModeFor(phase, speakerState.speaking)} micStream={null} />
+            </div>
+          ) : (
+            <div className="call__orb" aria-hidden="true">
+              <Icon
+                name={phase === 'speaking' ? 'speaker' : phase === 'listening' || phase === 'hearing' || phase === 'thinking' ? 'mic' : 'micOff'}
+                size={48}
+              />
+            </div>
+          )}
           <p className="call__phase" role="status">
             {status || PHASE_LABEL[phase]}
           </p>

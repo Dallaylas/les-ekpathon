@@ -114,6 +114,9 @@ export interface SpeakEvents {
   onEnd?: () => void
   onBlocked?: () => void
 }
+/** Word boundaries of the speech, for the assistant's essence orb (where the browser reports them). */
+const boundaryListeners = new Set<() => void>()
+
 /** The events of the reply being spoken; dropped when it is replaced or stopped. */
 let events: SpeakEvents | null = null
 let eventsStarted = false
@@ -148,6 +151,9 @@ function playFrom(index: number) {
   }
   utterance.onend = () => {
     if (myGeneration === generation) playFrom(position + 1)
+  }
+  utterance.onboundary = (event) => {
+    if (myGeneration === generation && (!event.name || event.name === 'word')) boundaryListeners.forEach((listener) => listener())
   }
   utterance.onerror = (event) => {
     if (myGeneration !== generation) return
@@ -207,6 +213,11 @@ export const speaker = {
   },
   get state(): SpeakerState {
     return state
+  },
+  /** Calls back at each spoken word boundary (not every browser reports them). Returns an unsubscribe. */
+  onBoundary(listener: () => void): () => void {
+    boundaryListeners.add(listener)
+    return () => boundaryListeners.delete(listener)
   },
   /** The reply spoken last (or being spoken): used to tell the assistant's own voice from the user's. */
   get lastText(): string {
