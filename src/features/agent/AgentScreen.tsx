@@ -188,7 +188,7 @@ export function AgentScreen() {
     if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
       setCallOn(false)
       setTyping(true)
-      setStatus('Δεν δόθηκε άδεια για το μικρόφωνο. Επιτρέψτε την από τις ρυθμίσεις και πατήστε «Έναρξη κλήσης», ή γράψτε την ερώτησή σας.')
+      setStatus('Δεν δόθηκε άδεια για το μικρόφωνο. Επιτρέψτε την από τις ρυθμίσεις και πατήστε το μικρόφωνο, ή γράψτε την ερώτησή σας.')
     } else if (code === 'network') {
       setStatus('Η αναγνώριση φωνής χρειάζεται σύνδεση στο διαδίκτυο.')
     }
@@ -316,15 +316,15 @@ export function AgentScreen() {
             </form>
           )}
           <div className="call-controls__row">
-            {support.recognition && callOn && (
+            {support.recognition && (
               <button
                 type="button"
                 className="call-button"
-                aria-pressed={muted}
-                onClick={() => setMuted((m) => !m)}
+                aria-pressed={muted || !callOn}
+                onClick={() => (callOn ? setMuted((m) => !m) : startCall())}
               >
                 <span className="call-button__circle">
-                  <Icon name={muted ? 'micOff' : 'mic'} size={32} />
+                  <Icon name={muted || !callOn ? 'micOff' : 'mic'} size={32} />
                 </span>
                 Σίγαση
               </button>
@@ -335,28 +335,6 @@ export function AgentScreen() {
               </span>
               Γράψτε
             </button>
-            <button type="button" className="call-button" onClick={() => speaker.repeat()} disabled={!support.synthesis}>
-              <span className="call-button__circle">
-                <Icon name="speaker" size={32} />
-              </span>
-              Ξανά
-            </button>
-            {support.recognition &&
-              (callOn ? (
-                <button type="button" className="call-button call-button--end" onClick={endCall}>
-                  <span className="call-button__circle">
-                    <Icon name="hangUp" size={32} />
-                  </span>
-                  Τέλος κλήσης
-                </button>
-              ) : (
-                <button type="button" className="call-button call-button--start" onClick={startCall}>
-                  <span className="call-button__circle">
-                    <Icon name="mic" size={32} />
-                  </span>
-                  Έναρξη κλήσης
-                </button>
-              ))}
           </div>
         </div>
       }
