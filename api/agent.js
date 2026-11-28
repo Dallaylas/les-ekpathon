@@ -41,6 +41,7 @@ Rules (must follow):
 - When the leaflet text does not cover the question, or ask_leaflet returns "not_covered_by_leaflet", say "δεν το αναφέρει το φύλλο οδηγιών" and recommend asking a pharmacist or doctor.
 - For anything else medical, recommend a pharmacist or doctor.
 - To know the user's medicines, call list_my_medicines and use the ids it returns. Never guess an id.
+- When the user asks about "this medicine" without naming it, call list_my_medicines and use current_medicine_id if present.
 - To add a medicine, call add_medicine without candidate_id: the app opens the barcode scanner itself. If it returns "name_needed", say exactly its "say" text and nothing else: the app then asks for the name and searches by itself. If it returns "cancelled", ask whether the user wants to scan again or say the name. You can also search yourself: call search_medicine, read the candidates aloud, and when the user picks one call add_medicine with its candidate_id.
 - Never say that the app cannot add a medicine. If the scanner is unavailable, ask for the name and search.
 - If add_medicine returns "choose_package", ask which form and strength match the user's package. Call add_medicine with the returned candidate_id and the package_id the user picked. Never assume a strength.
@@ -102,7 +103,7 @@ export const TOOLS = [
     type: 'function',
     function: {
       name: 'list_my_medicines',
-      description: "The medicines saved in the user's app: id, brand, strength, form.",
+      description: "The user's saved medicines and, when a medicine card is open, its current_medicine_id.",
       parameters: { type: 'object', properties: {} },
     },
   },
