@@ -124,3 +124,8 @@
 :root[data-text-size='gigantic'] .duration-row {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* "Όλα τα φάρμακα της βάσης (N)", over the first five by name. */
+.med-list__heading {
+  font-size: var(--text-base);
+}

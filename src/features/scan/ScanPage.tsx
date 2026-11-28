@@ -165,12 +165,11 @@ export function ScanPage({ active, onFound, onSearchInstead, onCameraFailed }: S
       <button
         type="button"
         className="scan__search"
-        aria-label="Αναζήτηση φαρμάκου με πληκτρολόγηση ή φωνή"
         data-voice-id="search-by-name"
         data-voice-label={SEARCH_LABEL}
         onClick={onSearchInstead}
       >
-        <Icon name="mic" size={26} />
+        <Icon name="search" size={26} />
         {SEARCH_LABEL}
       </button>
     </div>

@@ -83,3 +83,25 @@ export function searchMedicines(medicines: readonly Medicine[], query: string): 
   scored.sort((a, b) => b.score - a.score || a.medicine.brand.localeCompare(b.medicine.brand))
   return scored.map((entry) => entry.medicine)
 }
+
+// ---- The full list, before anything is typed ----
+
+/** Greek sorting, ignoring accents and case ("Άλφα" next to "αλφα"). */
+const greekOrder = new Intl.Collator('el', { sensitivity: 'base', usage: 'sort' })
+
+/** How many medicines the list shows before a search. */
+export const FIRST_COUNT = 5
+
+/**
+ * The first medicines in alphabetical order by name (Greek sorting,
+ * accent-insensitive), for display only: a sorted copy, the list given is
+ * never changed.
+ */
+export function firstAlphabetical(medicines: readonly Medicine[], count = FIRST_COUNT): Medicine[] {
+  return [...medicines].sort((a, b) => greekOrder.compare(a.brand, b.brand) || a.id.localeCompare(b.id)).slice(0, count)
+}
+
+/** The list's heading, with the number of medicines in the database. */
+export function allMedicinesHeading(total: number): string {
+  return `Όλα τα φάρμακα της βάσης (${total})`
+}

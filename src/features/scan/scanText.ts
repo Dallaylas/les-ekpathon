@@ -3,7 +3,7 @@
 export const SCAN_TITLE = 'Σάρωση φαρμάκου'
 export const SCAN_HINT = 'Τοποθετήστε το barcode στο πλαίσιο'
 export const ENABLE_CAMERA = 'Ενεργοποίηση κάμερας'
-export const SEARCH_LABEL = 'Αναζήτηση με όνομα ή φωνή'
+export const SEARCH_LABEL = 'Αναζήτηση με όνομα'
 
 /** Spoken when the screen opens, if voice is on. */
 export const SCAN_SPOKEN =

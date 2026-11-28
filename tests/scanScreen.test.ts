@@ -6,7 +6,8 @@ test('scan screen texts', () => {
   assert.equal(SCAN_TITLE, 'Σάρωση φαρμάκου')
   assert.equal(SCAN_HINT, 'Τοποθετήστε το barcode στο πλαίσιο')
   assert.equal(ENABLE_CAMERA, 'Ενεργοποίηση κάμερας')
-  assert.equal(SEARCH_LABEL, 'Αναζήτηση με όνομα ή φωνή')
+  assert.equal(SEARCH_LABEL, 'Αναζήτηση με όνομα')
+  assert.ok(!SEARCH_LABEL.includes('φωνή'))
   assert.equal(
     SCAN_SPOKEN,
     'Σάρωση φαρμάκου. Τοποθετήστε το barcode στο πλαίσιο της κάμερας, ή πατήστε Αναζήτηση με όνομα για να πληκτρολογήσετε ή να πείτε το όνομα.',

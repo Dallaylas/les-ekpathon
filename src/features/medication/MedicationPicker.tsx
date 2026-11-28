@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '../../components/ui/Icon'
 import { leafletDemoMedicines } from '../guidance/leafletDemo'
 import { useMedicines } from '../medicines/medicineStore'
-import { searchMedicines } from '../medicines/search'
+import { allMedicinesHeading, firstAlphabetical, searchMedicines } from '../medicines/search'
 import {
   formLabel,
   packageLabel,
@@ -29,7 +29,9 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
   }
 
   const all = medicines.status === 'ready' ? medicines.db.medicines : leafletDemoMedicines
-  const results = query.trim() ? searchMedicines(all, query) : all
+  const searching = query.trim() !== ''
+  // Before a search: the first five by name (Greek order, ignoring accents), display only.
+  const results = searching ? searchMedicines(all, query) : firstAlphabetical(all)
 
   return (
     <>
@@ -72,15 +74,17 @@ export function MedicationSearch({ onSelect, onScanInstead }: MedicationSearchPr
 
       {(medicines.status === 'ready' || results.length > 0) && (
         <>
-          <p className="field-hint" role="status">
-            {query.trim()
-              ? results.length === 0
+          {searching ? (
+            <p className="field-hint" role="status">
+              {results.length === 0
                 ? 'Δεν βρέθηκε φάρμακο.'
-                : `${results.length} ${results.length === 1 ? 'αποτέλεσμα' : 'αποτελέσματα'}`
-              : medicines.status === 'ready'
-                ? `Όλα τα φάρμακα της βάσης (${all.length})`
-                : 'Διαθέσιμα φάρμακα'}
-          </p>
+                : `${results.length} ${results.length === 1 ? 'αποτέλεσμα' : 'αποτελέσματα'}`}
+            </p>
+          ) : (
+            <h2 className="med-list__heading">
+              {medicines.status === 'ready' ? allMedicinesHeading(all.length) : 'Διαθέσιμα φάρμακα'}
+            </h2>
+          )}
           <ul className="med-list">
             {results.map((medicine) => (
               <li key={medicine.id}>
