@@ -184,7 +184,15 @@ export function LeafletDemoScreen({ barcode, regimen, defaultView, children }: {
       <EasyInteractionView
         key={barcode}
         sections={sections}
-        introduction={<>{header}<div className="ei-medicine"><h1>{loaded.details.brand} {strengthLabel(loaded.details.strength)}</h1></div></>}
+        introduction={
+          <>
+            {header}
+            <div className="ei-medicine">
+              <small>ΠΡΟΣΒΑΣΙΜΟΣ ΟΔΗΓΟΣ</small>
+              {medicineHeading}
+            </div>
+          </>
+        }
       />
     )
   }

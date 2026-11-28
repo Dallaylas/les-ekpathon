@@ -49,7 +49,7 @@ function SegmentedProgress({ count, current }: { count: number; current: number 
 export function EasyInteractionView({ sections, fixedHeader, introduction }: EasyInteractionProps) {
   const [sectionIndex, setSectionIndex] = useState(0)
   const [pageIndex, setPageIndex] = useState(0)
-  const [reading, setReading] = useState(Boolean(sections[0]?.pages.length))
+  const [reading, setReading] = useState(false)
   const [pagination, setPagination] = useState<Pagination | null>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -137,11 +137,11 @@ export function EasyInteractionView({ sections, fixedHeader, introduction }: Eas
         <nav className="ei-controls" aria-label={reading ? 'Πλοήγηση σελίδων' : 'Πλοήγηση ενοτήτων'}>
           <div className="ei-navigation">
             <Button onClick={() => navigate(-1)} aria-label={reading ? 'Προηγούμενη σελίδα' : 'Προηγούμενη ενότητα'}>
-              <Icon name="arrowLeft" size={20} />
+              <Icon name="arrowLeft" size={22} />
               Πίσω
             </Button>
             <Button onClick={() => navigate(1)} aria-label={reading ? 'Επόμενη σελίδα' : 'Επόμενη ενότητα'}>
-              <Icon name="arrowRight" size={20} />
+              <Icon name="arrowRight" size={22} />
               Επόμενο
             </Button>
           </div>
@@ -150,7 +150,7 @@ export function EasyInteractionView({ sections, fixedHeader, introduction }: Eas
               Διάβασε την ενότητα
             </Button>
             <Button className="ei-return" onClick={() => show(false)}>
-              <Icon name="undo" size={20} />
+              <Icon name="undo" size={22} />
               Επιστροφή στις ενότητες
             </Button>
           </div>
