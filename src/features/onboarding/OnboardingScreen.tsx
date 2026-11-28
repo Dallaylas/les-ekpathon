@@ -3,6 +3,8 @@ import { MobileShell } from '../../components/layout/MobileShell'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { RowButton } from '../../components/ui/RowButton'
+import { EssenceOrb } from '../../components/visual/EssenceOrb'
+import { reducedMotion } from '../../lib/motion'
 import {
   createCallListener,
   onceListener,
@@ -24,6 +26,7 @@ import { SwitchRow, TextSizeRow } from '../settings/SettingsRows'
 import { chooseOption } from './chooseClient'
 import { installFirstTouch, isUnlockOff, prepareForMicrophone, type SpeakHandlers } from './firstTouch'
 import { MicIndicator } from './MicIndicator'
+import { SPAWN_MS, TAP_TO_START, createOrbTimeline, initialOrbView, type OrbTimeline } from './onboardingOrb'
 import {
   BLOCKS,
   BLOCK_SWITCH,
@@ -39,6 +42,7 @@ import {
   DESCRIBE_NO,
   DESCRIBE_NO_HINT,
   DESCRIBE_YES,
+  VOICE_QUESTION_SPOKEN,
   VOICE_SCREEN,
   YES,
   contextFor,
@@ -140,6 +144,64 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
     trace.record('first launch: unlock path', UNLOCK_OFF ? 'off (?unlock=off: no speech on first touch)' : 'on')
   }, [])
 
+  // --- The essence orb: spawn in the middle, greeting on the first tap, then the corner (onboardingOrb.ts) ---
+  const [orbView, setOrbView] = useState(() => initialOrbView(reducedMotion()))
+  const orbRef = useRef<OrbTimeline | null>(null)
+  useEffect(() => {
+    const timeline = createOrbTimeline({
+      reducedMotion: reducedMotion(),
+      setTimer: (callback, ms) => window.setTimeout(callback, ms),
+      clearTimer: (id) => window.clearTimeout(id as number),
+      onChange: setOrbView,
+    })
+    orbRef.current = timeline
+    timeline.start() // once per mount: the spawn and the hint's timer
+    // The first tap anywhere hides the hint (the greeting itself is firstTouch's).
+    const tap = () => timeline.tap()
+    window.addEventListener('pointerdown', tap, { capture: true, once: true })
+    window.addEventListener('keydown', tap, { capture: true, once: true })
+    return () => {
+      window.removeEventListener('pointerdown', tap, { capture: true })
+      window.removeEventListener('keydown', tap, { capture: true })
+      timeline.dispose()
+      orbRef.current = null
+    }
+  }, [])
+  // A button answered without the greeting: the orb goes to the corner now.
+  useEffect(() => {
+    if (flow.step !== 'voice') orbRef.current?.skip()
+  }, [flow.step])
+
+  /**
+   * The greeting "Γειά σας." on the first tap, then the question about voice
+   * help, unchanged. The orb speaks with the greeting and moves to the corner
+   * when it ends; if speech is blocked or unavailable, after the fallback delay.
+   */
+  function speakGreetingThenQuestion(handlers: SpeakHandlers) {
+    const orb = orbRef.current
+    if (!speechSupport().synthesis) {
+      orb?.speechFailed()
+      handlers.onStart()
+      handlers.onEnd()
+      return
+    }
+    speakWithEvents(VOICE_SCREEN.greeting, {
+      onStart: () => {
+        orb?.greetingStarted()
+        handlers.onStart()
+      },
+      onEnd: () => {
+        orb?.greetingEnded()
+        // The microphone opens when the question ends, as before (even if it could not be spoken).
+        speakWithEvents(VOICE_QUESTION_SPOKEN, { onStart: () => {}, onEnd: handlers.onEnd, onBlocked: handlers.onEnd })
+      },
+      onBlocked: () => {
+        orb?.speechFailed()
+        handlers.onBlocked()
+      },
+    })
+  }
+
   // Stop listening and speaking when first launch ends.
   useEffect(
     () => () => {
@@ -208,6 +270,7 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
     })
     navigate(routeAfter(state.assistantMode), { replace: true })
     saveProfile(profileFrom(state)) // last: the app leaves first launch once a profile exists
+    orbRef.current?.remove() // only after the save: leaving before it keeps the orb for the next launch
   }
 
   // --- First touch anywhere on the page: read the question, then open the microphone ---
@@ -218,10 +281,10 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
       target: window,
       isOnButton: (event) => Boolean((event.target as Element | null)?.closest?.('button')),
       unlock: () => speaker.unlock(),
-      speakQuestion: (handlers) => speakWithEvents(spokenText('voice', flowRef.current), handlers),
+      speakQuestion: speakGreetingThenQuestion,
       speech: !UNLOCK_OFF,
-      // Read as soon as the page opens, if the browser allows it; otherwise on the first touch.
-      speakOnOpen: true,
+      // Never on load: iPhone and Chrome block speech until a tap, so the first tap speaks.
+      speakOnOpen: false,
       startMicrophone: () => {
         // Only if no button has answered meanwhile ("Όχι" keeps it off).
         if (flowRef.current.step === 'voice') act({ type: 'mic-on' })
@@ -334,11 +397,23 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
   )
   // Testing only (?debug=1): the trace, under the microphone indicator.
   const debugPanel = trace.enabled && <DebugPanel trace={trace} />
+  // The orb, on every first-launch step: decoration only (aria-hidden, no taps, never a live region).
+  // The spawn plays once; a step's new frame draws it whole, in the corner.
+  const backdrop = orbView.shown ? (
+    <EssenceOrb
+      className={`onboarding-orb onboarding-orb--${orbView.place}`}
+      mode={orbView.mode}
+      micStream={null}
+      introMs={orbView.spawned ? 0 : SPAWN_MS}
+      transparent
+    />
+  ) : undefined
 
   if (flow.step === 'blocks') {
     return (
       <MobileShell
         key="blocks"
+        backdrop={backdrop}
         header={{ title: BLOCKS_TITLE, onBack: back, headingRef }}
         footer={
           <div className="bottom-bar">
@@ -381,9 +456,7 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
   // --- Screen 1: greeting, question, "Ναι, θέλω" / "Όχι", caption ---
   if (flow.step === 'voice') {
     return (
-      <MobileShell
-        key="voice"
-      >
+      <MobileShell key="voice" backdrop={backdrop}>
         <div className="screen onboarding-question-screen onboarding-voice">
           {indicator}
           {debugPanel}
@@ -398,6 +471,7 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
             <p className="onboarding-voice__question" id="voice-question">
               {VOICE_SCREEN.question}
             </p>
+            {orbView.hint && <p className="onboarding-tap-hint">{TAP_TO_START}</p>}
           </div>
           <div className="onboarding-voice__buttons" role="group" aria-labelledby="voice-question">
             <RowButton
@@ -437,6 +511,7 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
   return (
     <MobileShell
       key={flow.step}
+      backdrop={backdrop}
       header={{ title: describing ? 'Περιγραφή οθόνης' : question, onBack: back, headingRef }}
     >
       <div className="screen onboarding-question-screen">

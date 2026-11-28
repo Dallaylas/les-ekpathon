@@ -45,8 +45,13 @@ export const VOICE_SCREEN = {
   caption: 'Μπορείτε να το ενεργοποιήσετε αργότερα από το Προφίλ.',
 } as const
 
-/** Screen 1, as spoken on page open (or on the first touch if the browser blocks it), one sentence at a time. */
-export const VOICE_SPOKEN = `${VOICE_SCREEN.greeting} ${QUESTIONS.voice} Πείτε «ναι» για να ενεργοποιηθεί η φωνή, ή «όχι» για να συνεχίσετε σιωπηλά.`
+/** Screen 1's question about voice help, as spoken right after the greeting. */
+export const VOICE_QUESTION_SPOKEN = `${QUESTIONS.voice} Πείτε «ναι» για να ενεργοποιηθεί η φωνή, ή «όχι» για να συνεχίσετε σιωπηλά.`
+/**
+ * Screen 1, as spoken on the first tap (never on load: iPhone and Chrome block
+ * speech until a tap), one sentence at a time: the greeting, then the question.
+ */
+export const VOICE_SPOKEN = `${VOICE_SCREEN.greeting} ${VOICE_QUESTION_SPOKEN}`
 
 export const SIGHT_CHOICES: readonly { id: Sight; label: string }[] = [
   { id: 'none', label: 'Δεν βλέπω καθόλου' },

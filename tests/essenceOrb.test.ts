@@ -413,7 +413,7 @@ test('blind mode renders no canvas; the bubble has none either', () => {
 
 test('the canvas is decoration: aria-hidden, no live region; the state stays in text', () => {
   const orb = readFileSync('src/components/visual/EssenceOrb.tsx', 'utf8')
-  assert.match(orb, /className="essence-orb" aria-hidden="true"/)
+  assert.match(orb, /className=\{className \? `essence-orb \$\{className\}` : 'essence-orb'\} aria-hidden="true"/)
   assert.ok(!/aria-live|role="status"/.test(orb))
   const page = readFileSync('src/features/agent/AgentScreen.tsx', 'utf8')
   assert.match(page, /<p className="call__phase" role="status">/)
@@ -447,4 +447,15 @@ test('text over the orb area keeps its contrast: the status, caption, transcript
   ]) {
     assert.ok(contrast(text, panel) >= 4.5, `${text} on ${panel}: ${contrast(text, panel).toFixed(2)}`)
   }
+})
+
+test('a see-through canvas is cleared each frame instead of painted, with no trails', () => {
+  const cleared: string[] = []
+  const t = setup({ transparent: true })
+  ;(t.ctx as unknown as { clearRect: () => void }).clearRect = () => void cleared.push('clear')
+  t.engine.start()
+  t.run(0.5)
+  assert.ok(cleared.length > 0, 'cleared')
+  assert.ok(!t.calls.includes('fillRect'), 'no page-colour fill')
+  t.engine.dispose()
 })

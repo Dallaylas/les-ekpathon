@@ -17,6 +17,12 @@ interface MobileShellProps {
   scroll?: boolean
   /** Announce changes in the body politely to screen readers (aria-live). */
   live?: boolean
+  /**
+   * A decoration layer inside the frame (first launch: the essence orb):
+   * painted over the header's background and under the body, the title and
+   * the bottom bar. It must be aria-hidden and take no taps.
+   */
+  backdrop?: ReactNode
   children: ReactNode
 }
 
@@ -24,16 +30,17 @@ interface MobileShellProps {
  * Phone-screen frame: fixed top bar, body, optional bottom bar. Full screen
  * on a phone; a centred phone-sized frame on wider screens.
  */
-export function MobileShell({ header = {}, footer, scroll = true, live = false, children }: MobileShellProps) {
+export function MobileShell({ header = {}, footer, scroll = true, live = false, backdrop, children }: MobileShellProps) {
   const { title, headingRef, ...controls } = header
   const titleId = useId()
 
   return (
-    <div className="phone">
+    <div className={backdrop ? 'phone phone--backdrop' : 'phone'}>
       <a className="skip-link" href="#main">
         Μετάβαση στο περιεχόμενο
       </a>
       <WaveHeader {...controls} />
+      {backdrop}
       {title && <h1 id={titleId} ref={headingRef} tabIndex={-1} className="phone__title">{title}</h1>}
       <div className="phone__middle">
         <main id="main" className={`phone__body${scroll ? ' phone__body--scroll' : ''}`} aria-labelledby={title ? titleId : undefined} aria-live={live ? 'polite' : undefined}>

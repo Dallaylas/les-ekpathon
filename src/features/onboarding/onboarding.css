@@ -227,3 +227,58 @@
 .mode-choice__hint {
   font-size: var(--text-sm);
 }
+
+/* ---- The essence orb on first launch (onboardingOrb.ts) ----
+   Decoration only: aria-hidden, no taps. A layer inside the phone frame
+   (MobileShell's backdrop), painted over the header's waves and under the
+   body, the title and the bottom bar, so it covers no button, input or
+   heading. Sizes in px: the text size setting does not change them. The box
+   keeps its middle size (288px) and is scaled to 96px in the corner, so the
+   canvas never resizes and stays sharp. */
+.essence-orb.onboarding-orb {
+  inset: auto;
+  top: 50%;
+  right: 50%;
+  width: 288px;
+  height: 288px;
+  translate: 50% -50%;
+  scale: 1;
+  transform-origin: top right;
+  pointer-events: none;
+  transition:
+    top 1.2s ease-out,
+    right 1.2s ease-out,
+    translate 1.2s ease-out,
+    scale 1.2s ease-out;
+}
+/* Top-right corner, below the safe-area inset: 96px (288px × 1/3). */
+.essence-orb.onboarding-orb--corner {
+  top: calc(var(--safe-top) + 4px);
+  right: 4px;
+  translate: 0 0;
+  scale: calc(1 / 3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .essence-orb.onboarding-orb {
+    transition: none;
+  }
+}
+
+/* The corner orb stays inside the header at every text size: the header is
+   at least as tall as the orb with its gaps (gigantic text otherwise makes it
+   shorter), so the orb never reaches a heading or control below it. */
+:root .phone.phone--backdrop .wave-header {
+  min-height: calc(var(--safe-top) + 4px + 96px + 4px);
+}
+/* Above the orb layer in paint order, like the body (positioned, later in the frame). */
+.phone--backdrop > .phone__title,
+.phone--backdrop > .bottom-bar {
+  position: relative;
+}
+
+/* No tap yet: what to do, as text for sighted users (speech starts on the first tap). */
+.onboarding-tap-hint {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--color-primary);
+}

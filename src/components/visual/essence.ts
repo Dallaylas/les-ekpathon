@@ -309,6 +309,7 @@ export interface Ctx2D {
   filter?: string
   setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void
   fillRect(x: number, y: number, w: number, h: number): void
+  clearRect?(x: number, y: number, w: number, h: number): void
   beginPath(): void
   closePath(): void
   moveTo(x: number, y: number): void
@@ -346,6 +347,12 @@ export interface EngineDeps {
   /** The page background (tokens.css --color-bg). */
   background: () => string
   reducedMotion: boolean
+  /**
+   * A see-through canvas: cleared each frame instead of painted with the page
+   * colour, so the layer under it shows (and no particle trails). Used where
+   * the orb sits over the header's waves (first launch).
+   */
+  transparent?: boolean
   /** The profile's attention need: no trails, drift, wisps or halo wobble; only breathing. */
   attention: boolean
   /** Phones: a lighter halo blur. */
@@ -370,6 +377,22 @@ interface Wisp {
   angle: number
   dist: number
   age: number
+}
+
+/** How far the intro (a point growing into the orb) has come, 0 to 1, this long after start. No intro: 1 at once. */
+export function introProgress(elapsedMs: number, config: Config = CONFIG): number {
+  if (config.intro.growMs <= 0) return elapsedMs >= config.intro.pointMs ? 1 : 0
+  return Math.min(1, Math.max(0, (elapsedMs - config.intro.pointMs) / config.intro.growMs))
+}
+
+/**
+ * The config with an intro of this total length (the point, then the growth).
+ * 0: no intro, the orb is drawn whole from the first frame.
+ */
+export function withIntro(totalMs: number, config: Config = CONFIG): Config {
+  const ms = Math.max(0, totalMs)
+  const pointMs = Math.min(config.intro.pointMs, Math.round(ms * 0.15))
+  return { ...config, intro: { ...config.intro, pointMs, growMs: ms - pointMs } }
 }
 
 const hsla = (h: number, s: number, l: number, a: number) => `hsla(${h}, ${s}%, ${l}%, ${a})`
@@ -501,12 +524,15 @@ export function createEssenceEngine(deps: EngineDeps, config: Config = CONFIG) {
     const e = level(bands)
     const factor = calm ? 0 : mode === 'listening' ? config.wobble.listeningFactor : 1
 
-    // Background: the page colour; partly transparent for soft trails.
-    ctx.save()
-    ctx.globalAlpha = trails ? config.trailFade : 1
-    ctx.fillStyle = deps.background()
-    ctx.fillRect(0, 0, width, height)
-    ctx.restore()
+    // Background: the page colour; partly transparent for soft trails. See-through: cleared.
+    if (deps.transparent && ctx.clearRect) ctx.clearRect(0, 0, width, height)
+    else {
+      ctx.save()
+      ctx.globalAlpha = trails ? config.trailFade : 1
+      ctx.fillStyle = deps.background()
+      ctx.fillRect(0, 0, width, height)
+      ctx.restore()
+    }
 
     if (R < 0.5) {
       // Intro, first moment: a point.
@@ -641,7 +667,7 @@ export function createEssenceEngine(deps: EngineDeps, config: Config = CONFIG) {
     lastAt = now
     const t = (now - startedAt) / 1000
     const introMs = now - startedAt
-    const intro = Math.min(1, Math.max(0, (introMs - config.intro.pointMs) / config.intro.growMs))
+    const intro = introProgress(introMs, config)
     bands = smoothBands(bands, targetBands(t, dt), config)
     glow += (level(bands) - glow) * config.glowRate
     const haloOn = fps.frame(now)
@@ -649,7 +675,7 @@ export function createEssenceEngine(deps: EngineDeps, config: Config = CONFIG) {
     if (intro >= 1) stepParticles(dt, t, R)
     if (haloOn && !calm && intro >= 1) stepWisps(dt, t, R)
     else wisps = []
-    draw(t, intro, haloOn, !calm)
+    draw(t, intro, haloOn, !calm && !deps.transparent)
     frameId = deps.requestFrame(frame)
   }
 
