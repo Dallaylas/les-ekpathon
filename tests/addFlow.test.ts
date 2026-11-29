@@ -1,10 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { MEDICINE_QUESTIONS } from '../src/data/placeholders.ts'
 import {
   NOTHING_SAVED,
   QUESTION_TEXT,
   SAVE_QUESTION,
+  ASKED_FIELDS,
   SKIP,
   answerAddFlow,
   currentQuestion,
@@ -15,13 +17,14 @@ import { interpretField, offlineValue } from '../src/features/agent/fieldClient.
 import handler, { parseValue, validateField } from '../api/field.js'
 
 const EMPTY = { slots: [] as string[], dose: '', meal: null as string | null, duration: '', unit: 'days' }
+/** What the flow saves for every field it does not ask. */
+const SKIPPED = { meal: null, duration: '', unit: '' }
 const start = (opts: { duplicate?: boolean; given?: ('slots' | 'dose' | 'meal' | 'duration' | 'unit')[]; regimen?: typeof EMPTY } = {}) =>
   startAddFlow({
     name: 'CONCERTA 18 mg',
     regimen: opts.regimen ?? EMPTY,
     given: opts.given ?? [],
     duplicate: opts.duplicate ?? false,
-    questions: MEDICINE_QUESTIONS,
   })
 
 /** A fake store: counts saves. */
@@ -42,56 +45,53 @@ function run(state: AddFlowState, values: unknown[], store = fakeStore()) {
   return { state, said, store }
 }
 
-const FULL_ANSWERS = [
+const ANSWERS = [
   ['morning', 'evening'], // times
   '1 δισκίο', // dose, as said
-  'after', // meal
-  { count: '30', unit: 'days' }, // duration
-  'για τη συγκέντρωση', // reason
-  SKIP, // prescriber: skipped
-  'με ένα ποτήρι νερό', // instructions
-  'yes', // reminders
 ]
 
-test('a plain "add" asks times, dose, meal, duration and each form question, in order, then reads back', () => {
+test('after the medicine is chosen: the times, then the dose, then the read-back; nothing else is asked', () => {
   const first = start()
-  const asked = [first.say]
-  let state = first.state
-  for (const value of FULL_ANSWERS) {
-    const step = answerAddFlow(state, value)
-    asked.push(step.say)
-    state = step.state
-  }
+  const { said } = run(first.state, ANSWERS)
+  const asked = [first.say, ...said]
   assert.equal(asked[0], QUESTION_TEXT.slots)
   assert.equal(asked[1], QUESTION_TEXT.dose)
-  assert.equal(asked[2], QUESTION_TEXT.meal)
-  assert.equal(asked[3], QUESTION_TEXT.duration)
-  const labels = MEDICINE_QUESTIONS.map((q) => q.label)
+  assert.equal(asked[2], `CONCERTA 18 mg: 1 δισκίο, πρωί και βράδυ. ${SAVE_QUESTION}`, 'the third is the read-back')
+  assert.deepEqual(ASKED_FIELDS, ['slots', 'dose'])
+  // Meal, duration and the form questions are never asked (their definitions are kept).
+  for (const text of [QUESTION_TEXT.meal, QUESTION_TEXT.duration, ...MEDICINE_QUESTIONS.map((q) => q.label)]) {
+    assert.ok(!asked.some((line) => line.includes(text)), text)
+  }
   assert.deepEqual(MEDICINE_QUESTIONS.map((q) => q.id), ['reason', 'prescriber', 'instructions', 'reminders'])
-  for (let i = 0; i < labels.length; i++) assert.ok(asked[4 + i].startsWith(labels[i]), `question ${i}: ${asked[4 + i]}`)
-  const readBack = asked.at(-1)!
-  assert.ok(readBack.endsWith(SAVE_QUESTION))
-  for (const part of ['CONCERTA 18 mg', '1 δισκίο', 'πρωί και βράδυ', 'μετά το φαγητό', 'για 30 ημέρες', 'με ένα ποτήρι νερό']) {
-    assert.ok(readBack.includes(part), part)
+})
+
+test('the read-back says only the times and the dose: no skipped field', () => {
+  const { said } = run(start().state, ANSWERS)
+  const readBack = said.at(-1)!
+  assert.equal(SAVE_QUESTION, 'Να το αποθηκεύσω;')
+  for (const skipped of ['φαγητό', 'για ', 'ημέρ', 'Λόγος', 'Γιατρός', 'Οδηγίες', 'Υπενθυμίσεις']) {
+    assert.ok(!readBack.includes(skipped), `${skipped} in "${readBack}"`)
   }
 })
 
 test('a yes saves exactly once; another yes afterwards saves nothing more', () => {
   const store = fakeStore()
-  const { state, said } = run(start().state, [...FULL_ANSWERS, 'yes', 'yes'], store)
+  const { state, said } = run(start().state, [...ANSWERS, 'yes', 'yes'], store)
   assert.equal(store.saved.length, 1)
   assert.equal(state.stage, 'done')
   assert.equal(said.at(-2), 'Το CONCERTA 18 mg αποθηκεύτηκε στα φάρμακά σας.')
   assert.equal(said.at(-1), '')
 })
 
-test('the saved entry has the same regimen and answers the form would save', () => {
+test('the saved medicine: the times and dose given; meal, duration, unit and other answers empty; reminders off', () => {
   const store = fakeStore()
-  run(start().state, [...FULL_ANSWERS, 'yes'], store)
+  run(start().state, [...ANSWERS, 'yes'], store)
   assert.deepEqual(store.saved[0], {
-    regimen: { slots: ['morning', 'evening'], dose: '1 δισκίο', meal: 'after', duration: '30', unit: 'days' },
-    answers: { reason: 'για τη συγκέντρωση', instructions: 'με ένα ποτήρι νερό', reminders: 'yes' },
+    regimen: { slots: ['morning', 'evening'], dose: '1 δισκίο', ...SKIPPED },
+    answers: {},
   })
+  const tools = readFileSync('src/features/agent/tools.ts', 'utf8')
+  assert.match(tools, /regimen, answers, reminder: \{ on: false, times: \{\} \} \}\)/)
 })
 
 test('a missing or unclear answer is asked again once, then the flow waits', () => {
@@ -111,7 +111,7 @@ test('a missing or unclear answer is asked again once, then the flow waits', () 
 
 test('"όχι" at the read-back saves nothing', () => {
   const store = fakeStore()
-  const { state, said } = run(start().state, [...FULL_ANSWERS, 'no'], store)
+  const { state, said } = run(start().state, [...ANSWERS, 'no'], store)
   assert.equal(store.saved.length, 0)
   assert.equal(state.stage, 'cancelled')
   assert.equal(said.at(-1), NOTHING_SAVED)
@@ -124,13 +124,31 @@ test('a package already saved: asked first; "stop" saves nothing, "add" goes on 
   assert.equal(stopped.store.saved.length, 0)
   assert.equal(stopped.said[0], NOTHING_SAVED)
 
-  const added = run(dup.state, ['add', ...FULL_ANSWERS, 'yes', 'yes'])
+  const added = run(dup.state, ['add', ...ANSWERS, 'yes', 'yes'])
   assert.equal(added.store.saved.length, 1)
 })
 
-test('details the user already gave are not asked again', () => {
+test('times and dose in the first sentence: straight to the read-back', () => {
   const first = start({ given: ['slots', 'dose'], regimen: { ...EMPTY, slots: ['morning'], dose: '1 δισκίο' } })
-  assert.equal(first.say, QUESTION_TEXT.meal)
+  assert.equal(first.say, `CONCERTA 18 mg: 1 δισκίο, πρωί. ${SAVE_QUESTION}`)
+  const store = fakeStore()
+  run(first.state, ['yes'], store)
+  assert.deepEqual(store.saved[0], { regimen: { slots: ['morning'], dose: '1 δισκίο', ...SKIPPED }, answers: {} })
+})
+
+test('a meal or duration said in the first answer is kept, never asked, and read back', () => {
+  const first = start({ given: ['dose', 'meal'], regimen: { ...EMPTY, dose: '1 δισκίο', meal: 'after' } })
+  assert.equal(first.say, QUESTION_TEXT.slots, 'only the missing times are asked')
+  const { said, store } = run(first.state, [['morning'], 'yes'])
+  assert.equal(said[0], `CONCERTA 18 mg: 1 δισκίο, πρωί, μετά το φαγητό. ${SAVE_QUESTION}`)
+  assert.ok(!said.some((line) => line.includes(QUESTION_TEXT.meal)))
+  assert.deepEqual(store.saved[0], { regimen: { slots: ['morning'], dose: '1 δισκίο', meal: 'after', duration: '', unit: '' }, answers: {} })
+
+  // A duration said up front is kept; the meal, not said, is not asked because it is missing: saved as null.
+  const lasting = start({ given: ['duration', 'unit'], regimen: { ...EMPTY, duration: '30', unit: 'days' } })
+  const kept = run(lasting.state, [['evening'], 'μισό δισκίο', 'yes'])
+  assert.ok(!kept.said.some((line) => line.includes(QUESTION_TEXT.duration) || line.includes(QUESTION_TEXT.meal)))
+  assert.deepEqual(kept.store.saved[0], { regimen: { slots: ['evening'], dose: 'μισό δισκίο', meal: null, duration: '30', unit: 'days' }, answers: {} })
 })
 
 // --- Understanding the answers ------------------------------------------------------
@@ -147,7 +165,7 @@ test('dose and free text keep the user\'s own words, with no model call; "τίπ
   assert.equal(calls, 0)
 })
 
-test('times, meal, duration and yes/no go to the model; the value is then checked by the flow', async () => {
+test('times and yes/no go to the model; the value is then checked by the flow', async () => {
   const sent: { kind: string; transcript: string }[] = []
   const fetch = async (_url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body))
@@ -190,4 +208,19 @@ test('the field relay validates the request and accepts only values of the right
   const res = { statusCode: 0, status(c: number) { res.statusCode = c; return res }, json() { return res }, setHeader() {} }
   await handler({ method: 'POST', headers: { 'content-length': '99999' }, body: {} }, res)
   assert.equal(res.statusCode, 413)
+})
+
+test('the model is told the app asks only the times and the dose, and never to ask for the rest itself', async () => {
+  const { SYSTEM_PROMPT, TOOLS } = await import('../api/agent.js')
+  assert.match(SYSTEM_PROMPT, /"details_needed", the app itself now asks the user only for the times and the dose/)
+  assert.match(SYSTEM_PROMPT, /never ask for anything else about the medicine \(such as food or how long to take it\)/)
+  assert.ok(!/meal, duration and the other details/.test(SYSTEM_PROMPT))
+  const add = TOOLS.find((t: { function: { name: string } }) => t.function.name === 'add_medicine')!.function
+  assert.match(add.description, /asks only for the times and the dose/)
+  assert.ok(!/asks for the rest/.test(add.description))
+  const tools = readFileSync('src/features/agent/tools.ts', 'utf8')
+  assert.match(tools, /asks the user only for the times and the dose/)
+  // The flow's callers no longer pass the form questions.
+  const hook = readFileSync('src/features/agent/useAssistantCall.ts', 'utf8')
+  assert.ok(!/MEDICINE_QUESTIONS/.test(hook))
 })

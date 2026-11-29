@@ -124,9 +124,9 @@ export function isAlreadySaved(selection: Selection): boolean {
   return findByPackage(selection) !== null
 }
 
-/** Saves a medicine approved in the add flow, with the same shape the form saves. */
+/** Saves a medicine approved in the add flow, with the same shape the form saves. Reminders were not asked: off. */
 export function saveAddedMedicine(selection: Selection, regimen: Regimen, answers: Record<string, string>): string {
-  return addSavedMedicine({ medicine: selection.medicine, pkg: selection.pkg, via: selection.via, regimen, answers })
+  return addSavedMedicine({ medicine: selection.medicine, pkg: selection.pkg, via: selection.via, regimen, answers, reminder: { on: false, times: {} } })
 }
 
 /** Sets or removes the profile's vision need (text size). The other needs are never changed here. */
@@ -253,7 +253,7 @@ export function createAgentTools(ctx: ToolContext): Record<ToolName, ToolHandler
       return {
         status: 'details_needed',
         medicine: name,
-        note: 'The app now asks the user for the details itself and saves only on their yes. Do not ask anything yourself.',
+        note: 'The app now asks the user only for the times and the dose, reads them back and saves only on their yes. Do not ask anything yourself, not the meal, the duration or any other detail.',
       }
     },
 

@@ -18,7 +18,6 @@ import { canSend, createMicGate, turnState, type MicGate } from './turns.ts'
 import { navigate } from '../../routing/useRoute'
 import { settingsStore, updateSettings, type AssistantMode } from '../settings/settingsStore'
 import { createAgentTools, saveAddedMedicine, type PendingChange, type ScanOutcome } from './tools'
-import { MEDICINE_QUESTIONS } from '../../data/placeholders'
 import type { Selection } from '../medicines/types'
 import { addCommand, answerAddFlow, answerCancel, commandAddFlow, currentQuestion, startAddFlow, type AddFlowState, type AddStep } from './addFlow.ts'
 import { interpretField } from './fieldClient.ts'
@@ -168,7 +167,7 @@ export function useAssistantCall({
         },
         requestScan: () => new Promise<ScanOutcome>((resolve) => setScan({ resolve })),
         startAdd({ selection, name, regimen, given, duplicate }) {
-          const step = startAddFlow({ name, regimen, given, duplicate, questions: MEDICINE_QUESTIONS })
+          const step = startAddFlow({ name, regimen, given, duplicate })
           addRef.current = { flow: step.state, selection }
           addFirstSayRef.current = step.say
         },
@@ -220,7 +219,6 @@ export function useAssistantCall({
       regimen: { slots: [], dose: '', meal: null, duration: '', unit: 'days' },
       given: [],
       duplicate: isAlreadySaved(selection),
-      questions: MEDICINE_QUESTIONS,
     })
     addRef.current = { flow: step.state, selection }
     return step.say

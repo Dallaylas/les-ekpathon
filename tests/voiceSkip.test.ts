@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { MEDICINE_QUESTIONS } from '../src/data/placeholders.ts'
 import {
   FIRST_QUESTION,
   NOTHING_SAVED,
@@ -21,7 +20,7 @@ import {
 // Adding a medicine by voice: "επόμενο" skips a step, "πίσω" goes back, "ακύρωσε" cancels after a yes.
 
 const EMPTY = { slots: [] as string[], dose: '', meal: null as string | null, duration: '', unit: 'days' }
-const start = () => startAddFlow({ name: 'CONCERTA 18 mg', regimen: EMPTY, given: [], duplicate: false, questions: MEDICINE_QUESTIONS })
+const start = () => startAddFlow({ name: 'CONCERTA 18 mg', regimen: EMPTY, given: [], duplicate: false })
 const field = (state: AddFlowState) => currentQuestion(state)?.field
 
 test('skip words, accent-insensitive; back and cancel words', () => {
@@ -36,7 +35,7 @@ test('skip words, accent-insensitive; back and cancel words', () => {
   }
 })
 
-test('"επόμενο" skips schedule, dose and instructions: saved empty, and the next question is read', () => {
+test('"επόμενο" skips the times or the dose: saved empty, and the next question is read', () => {
   let state = start().state
   assert.equal(field(state), 'slots')
   let step = commandAddFlow(state, 'skip')
@@ -46,19 +45,8 @@ test('"επόμενο" skips schedule, dose and instructions: saved empty, and t
 
   step = commandAddFlow(state, 'skip') // dose
   assert.equal(step.state.regimen.dose, '')
-  assert.equal(step.say, QUESTION_TEXT.meal)
-  state = commandAddFlow(commandAddFlow(step.state, 'skip').state, 'skip').state // meal, duration
-  assert.equal(state.regimen.meal, null)
-  assert.equal(state.regimen.duration, '')
-
-  // On to the instructions question: skipped, saved with no answer.
-  while (field(state) !== 'q:instructions') state = commandAddFlow(state, 'skip').state
-  state = answerAddFlow({ ...state }, 'Με ένα ποτήρι νερό').state // answer it…
-  state = commandAddFlow(state, 'back').state // …go back to it…
-  assert.equal(field(state), 'q:instructions')
-  state = commandAddFlow(state, 'skip').state // …and skip it: the answer is dropped
-  assert.equal(state.answers.instructions, undefined)
-  assert.equal(field(state), 'q:reminders')
+  assert.equal(field(step.state), 'confirm', 'then the read-back: no meal, duration or other question')
+  assert.ok(step.say.endsWith(SAVE_QUESTION))
 })
 
 test('the save still needs a spoken yes; "επόμενο" never skips it', () => {
@@ -71,20 +59,26 @@ test('the save still needs a spoken yes; "επόμενο" never skips it', () =>
   assert.ok(skip.say.endsWith(SAVE_QUESTION))
   const yes = answerAddFlow(skip.state, 'yes')
   assert.equal(yes.finished, 'saved')
-  assert.deepEqual(yes.save?.regimen, EMPTY, 'all skipped steps saved empty')
+  assert.deepEqual(yes.save?.regimen, { ...EMPTY, unit: '' }, 'all skipped steps saved empty')
 })
 
-test('"πίσω" goes back one step at a time; at the first question it says so', () => {
+test('"πίσω" from the read-back goes to the dose, then to the times; at the first question it says so', () => {
   let state = start().state
   const first = commandAddFlow(state, 'back')
   assert.equal(first.say, `${FIRST_QUESTION} ${QUESTION_TEXT.slots}`)
   state = answerAddFlow(state, ['morning']).state
   state = answerAddFlow(state, '1 δισκίο').state
-  assert.equal(field(state), 'meal')
+  assert.equal(field(state), 'confirm')
   const back = commandAddFlow(state, 'back')
   assert.equal(field(back.state), 'dose')
   assert.equal(back.say, QUESTION_TEXT.dose)
-  assert.equal(field(commandAddFlow(back.state, 'back').state), 'slots')
+  const times = commandAddFlow(back.state, 'back')
+  assert.equal(field(times.state), 'slots')
+  assert.equal(times.say, QUESTION_TEXT.slots)
+  // Answered again: back to the read-back with the new values, nothing saved meanwhile.
+  const again = answerAddFlow(answerAddFlow(times.state, ['night']).state, 'δύο δισκία')
+  assert.equal(again.save, undefined)
+  assert.equal(again.say, `CONCERTA 18 mg: δύο δισκία, νύχτα. ${SAVE_QUESTION}`)
 })
 
 test('"ακύρωσε" asks first: yes cancels with nothing saved, no goes back to the question', () => {

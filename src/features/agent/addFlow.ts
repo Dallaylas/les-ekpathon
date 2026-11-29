@@ -1,7 +1,8 @@
 // Adding a medicine by voice, run by the browser from the moment the
-// medicine is chosen: it asks for each missing detail of the medicine form
-// (times, dose, meal, duration, then MEDICINE_QUESTIONS in the form's order),
-// reads everything back, and saves only on a clear yes. The model only helps
+// medicine is chosen: it asks only two questions, the times and then the dose
+// (ASKED_FIELDS), reads them back, and saves only on a clear yes. Meal,
+// duration, MEDICINE_QUESTIONS and reminders are not asked: they are saved
+// empty, unless the user already said a meal or a duration when asking to add. The model only helps
 // understand an answer (fieldClient.ts); every value is checked here, and
 // dose and free-text answers are kept exactly as the user said them.
 // Pure module (explicit .ts imports) so node:test can run it.
@@ -47,19 +48,19 @@ export const QUESTION_TEXT = {
   duration: 'Για πόσο καιρό;',
 } as const
 
-/** Short names for the read-back. */
-const READBACK_LABEL: Record<string, string> = {
-  reason: 'Λόγος',
-  prescriber: 'Γιατρός',
-  instructions: 'Οδηγίες',
-  reminders: 'Υπενθυμίσεις',
-}
+/**
+ * The only details the flow asks for, in order. Meal and duration
+ * (QUESTION_TEXT) and MEDICINE_QUESTIONS stay defined so they can come back,
+ * but they are never queued.
+ */
+export const ASKED_FIELDS = ['slots', 'dose'] as const
 
 export interface AddFlowState {
   /** Brand and strength, e.g. "CONCERTA 18 mg". */
   name: string
   regimen: Regimen
   answers: Record<string, string>
+  /** MEDICINE_QUESTIONS the q: fields refer to; empty now, since they are not asked. */
   questions: readonly MedicineQuestion[]
   /** What is still to be asked; the first is being asked now. */
   queue: FieldId[]
@@ -85,16 +86,13 @@ const YES_NO: FieldOption[] = [
   { id: 'no', label: 'Όχι' },
 ]
 
-/** The whole medicine, read back before saving. */
+/**
+ * The medicine read back before saving: its name, the times and the dose.
+ * Skipped fields are empty, so they are never mentioned; a meal or duration
+ * the user said when asking to add is saved, so it is read back too.
+ */
 export function readBack(state: AddFlowState): string {
-  const parts = [`${state.name}: ${describeRegimen(state.regimen)}.`]
-  for (const question of state.questions) {
-    const raw = state.answers[question.id]?.trim()
-    if (!raw) continue
-    const value = question.type === 'choice' ? (question.options?.find((o) => o.id === raw)?.label ?? raw) : raw
-    parts.push(`${READBACK_LABEL[question.id] ?? question.label} ${value}.`)
-  }
-  return parts.join(' ')
+  return `${state.name}: ${describeRegimen(state.regimen)}.`
 }
 
 export function questionFor(state: AddFlowState, field: FieldId): FieldQuestion {
@@ -147,31 +145,35 @@ export function questionFor(state: AddFlowState, field: FieldId): FieldQuestion 
 }
 
 /**
- * Starts the flow for a chosen medicine. Fields the user already gave
- * (e.g. "add Concerta, one tablet in the morning") are not asked again.
+ * Starts the flow for a chosen medicine: the times, then the dose, then the
+ * read-back. A field the user already gave (e.g. "add Concerta, one tablet in
+ * the morning") is not asked again; times and dose both given go straight to
+ * the read-back. Everything else is saved empty (meal null, duration and unit
+ * empty, no answers), except a meal or duration the user already said.
  */
 export function startAddFlow({
   name,
   regimen,
   given,
   duplicate,
-  questions,
 }: {
   name: string
   regimen: Regimen
   given: readonly (keyof Regimen)[]
   duplicate: boolean
-  questions: readonly MedicineQuestion[]
 }): AddStep {
   const queue: FieldId[] = []
   if (duplicate) queue.push('duplicate')
-  if (!given.includes('slots')) queue.push('slots')
-  if (!given.includes('dose')) queue.push('dose')
-  if (!given.includes('meal')) queue.push('meal')
-  if (!given.includes('duration') && !given.includes('unit')) queue.push('duration')
-  for (const question of questions) queue.push(`q:${question.id}`)
+  for (const field of ASKED_FIELDS) if (!given.includes(field)) queue.push(field)
   queue.push('confirm')
-  const state: AddFlowState = { name, regimen, answers: {}, questions, queue, stage: 'asking', retried: false }
+  const saidDuration = given.includes('duration') || given.includes('unit')
+  const kept: Regimen = {
+    ...regimen,
+    meal: given.includes('meal') ? regimen.meal : null,
+    duration: saidDuration ? regimen.duration : '',
+    unit: saidDuration ? regimen.unit : '',
+  }
+  const state: AddFlowState = { name, regimen: kept, answers: {}, questions: [], queue, stage: 'asking', retried: false }
   return { state, say: questionFor(state, queue[0]).text }
 }
 
@@ -317,9 +319,8 @@ function emptied(state: AddFlowState, field: FieldId): AddFlowState {
 }
 
 /**
- * "επόμενο" / "παράλειψε": the current step (times, dose, meal, duration or one
- * of the questions, e.g. the instructions) is saved empty and the next question
- * is read. "πίσω": one step back. "ακύρωσε": asks first (answerCancel).
+ * "επόμενο" / "παράλειψε": the current step (the times or the dose) is saved
+ * empty and the next question is read. "πίσω": one step back. "ακύρωσε": asks first (answerCancel).
  * The duplicate and the final save questions are not skipped: the save always
  * needs a spoken yes.
  */
