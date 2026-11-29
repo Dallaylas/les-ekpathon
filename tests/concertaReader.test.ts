@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import guide from '../src/data/leaflet-demos/2802571801028/index.json' with { type: 'json' }
+import guide from '../src/data/leaflet-demos/5201314047384/index.json' with { type: 'json' }
 
 test('the illustrated Concerta guide has no isolated words or dangling conjunctions', () => {
   for (const chapter of guide.chapters) {

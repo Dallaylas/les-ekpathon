@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-const FILE = 'src/data/leaflet-demos/2802571801028/index.json'
+const FILE = 'src/data/leaflet-demos/5201314047384/index.json'
 type Row = { icon: string; text?: string; lines?: string[] }
 type Block = { type: string; rows?: Row[]; text?: string; title?: string }
 type Unit = { id: string; title: string; question: string; blocks: Block[]; source: string }
@@ -16,8 +16,13 @@ test('instructions first: "Πώς το παίρνω" leads, the rest follows in 
     card.chapters.map((c) => c.id),
     ['ch3', 'ch1', 'ch2', 'ch4', 'ch5', 'ch6'],
   )
-  assert.equal(card.chapters[0].title, '3. Πώς το παίρνω;')
-  assert.equal(card.chapters[1].title, '1. Τι είναι το φάρμακο;')
+  assert.equal(card.chapters[0].title, '1. Πώς το παίρνω;')
+  assert.equal(card.chapters[1].title, '2. Τι είναι το φάρμακο;')
+  // Numbered in the order shown, 1 to 6 (not the leaflet's own section numbers).
+  assert.deepEqual(
+    card.chapters.map((c) => Number.parseInt(c.title, 10)),
+    [1, 2, 3, 4, 5, 6],
+  )
   // Its units in the order a patient needs them: how to take it, a missed dose, too much, stopping,
   // no better after a month, misuse, more questions.
   assert.deepEqual(

@@ -29,7 +29,7 @@ const pkg = (drug_id: string, strength: string, barcode: string | null = null) =
   market_status: { is_discontinued: false },
 })
 const db = [
-  { id: 'concerta', brand: 'CONCERTA', substances: ['METHYLPHENIDATE'], primary_atc: '', mahs: [], has_pil: true, leaflet: '', packages: [pkg('c18', '18MG/TAB', '2802571801028'), pkg('c36', '36MG/TAB', '2802571802025')] },
+  { id: 'concerta', brand: 'CONCERTA', substances: ['METHYLPHENIDATE'], primary_atc: '', mahs: [], has_pil: true, leaflet: '', packages: [pkg('c18', '18MG/TAB', '5201314047384'), pkg('c36', '36MG/TAB', '2802571802025')] },
   { id: 'circadin', brand: 'CIRCADIN', substances: ['MELATONIN'], primary_atc: '', mahs: [], has_pil: true, leaflet: '', packages: [pkg('m2', '2MG/TAB', '2802484301011')] },
 ] as unknown as Medicine[]
 
