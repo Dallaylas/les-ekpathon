@@ -13,6 +13,10 @@ import { createToolRouter, runAgentTurn, type ChatMessage, type Relay } from './
 import { newChatId, saveChat, type ChatEntry } from './chatStore'
 import { createConfirmations } from './confirmation.ts'
 import { DISCLAIMER, GREETING } from './messages'
+import { greetingToSpeak, introOwnsSpeech, noteStopped, type SpeakerNow } from './intro.ts'
+
+/** The speaker's state as intro.ts reads it. */
+const speakerNow = (): SpeakerNow => ({ lastText: speaker.lastText, speaking: speaker.state.speaking, blocked: speaker.state.blocked })
 import { callRelay, type ReplyStyle } from './relayClient'
 import { canSend, createMicGate, turnState, type MicGate } from './turns.ts'
 import { navigate } from '../../routing/useRoute'
@@ -119,9 +123,15 @@ export function useAssistantCall({
 
   // Speak the disclaimer and greeting on open. Browsers may block speech until
   // the first tap: then speakerState.blocked is set and the screen offers a button.
+  // Straight after onboarding the welcome (intro.ts) is already speaking, with this
+  // greeting as its second part: then nothing more is said, and it is not cut off.
   useEffect(() => {
-    if (greet) speaker.speak(`${DISCLAIMER} ${GREETING}`)
-    return () => speaker.stop()
+    if (!greet) return
+    const opening = greetingToSpeak(speakerNow())
+    if (opening) speaker.speak(opening)
+    return () => {
+      if (!introOwnsSpeech(speakerNow())) speaker.stop()
+    }
   }, [greet])
 
   // --- Tools ---
@@ -536,6 +546,8 @@ export function useAssistantCall({
    * still being prepared), and gives the turn back to the user.
    */
   function stopSpeaking() {
+    // "Σταμάτα" during the welcome: the whole sequence stops, and neither part plays again this session.
+    noteStopped(speakerNow())
     speaker.stop()
     const current = turnRef.current
     if (current) {

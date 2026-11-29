@@ -19,6 +19,7 @@ import { trace } from '../../lib/debugTrace'
 import { navigate } from '../../routing/useRoute'
 import { DebugPanel } from './DebugPanel'
 import { ECHO_TAIL_MS, isLikelyEcho } from '../agent/echo.ts'
+import { INTRO_OPENING, introOwnsSpeech, playsIntro } from '../agent/intro.ts'
 import { saveProfile } from '../profile/profileStore'
 import { settingsStore, updateSettings, useSettings, type TextSize } from '../settings/settingsStore'
 import { readerViewPatch, switchPatch, textSizePatch, textSizeState } from '../settings/settingsList'
@@ -202,11 +203,11 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
     })
   }
 
-  // Stop listening and speaking when first launch ends.
+  // Stop listening and speaking when first launch ends (but not the welcome finish() just started).
   useEffect(
     () => () => {
       listenerRef.current?.stop()
-      speaker.stop()
+      if (!introOwnsSpeech({ lastText: speaker.lastText, speaking: speaker.state.speaking, blocked: speaker.state.blocked })) speaker.stop()
     },
     [],
   )
@@ -268,6 +269,13 @@ export function OnboardingScreen({ onHighContrastChange }: { onHighContrastChang
       // Blind: the visual rows were not shown, so a choice made before going back does not count.
       ...(state.assistantMode === 'blind' ? { highContrast: undefined, textSize: undefined } : {}),
     })
+    // Voice help on (blind or low-vision), first time: the welcome, then the usual greeting, as one
+    // speech call inside this tap, before the navigation. The assistant that opens next sees it
+    // playing and does not speak over it; if speech is blocked, "Ενεργοποίηση φωνής" replays it.
+    if (playsIntro({ assistantMode: state.assistantMode, introPlayed: settingsStore.get().introPlayed })) {
+      speaker.speak(INTRO_OPENING)
+      updateSettings({ introPlayed: true })
+    }
     navigate(routeAfter(state.assistantMode), { replace: true })
     saveProfile(profileFrom(state)) // last: the app leaves first launch once a profile exists
     orbRef.current?.remove() // only after the save: leaving before it keeps the orb for the next launch

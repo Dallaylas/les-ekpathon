@@ -40,6 +40,8 @@ export interface AppSettings {
   voiceControl?: boolean
   /** Explicitly selected leaflet view (Settings). Unset: the settings and profile decide. */
   readerView?: ReaderViewId
+  /** The welcome after onboarding ("Κατάλαβα, καλωσήρθατε στο Medor.") has played. Unset: false. Cleared with all data. */
+  introPlayed?: boolean
 }
 
 export const DEFAULTS: AppSettings = { cardMode: 'auto', vibrate: true, assistantMode: 'off', describeScreen: false }
@@ -51,7 +53,7 @@ const MODES: readonly AssistantMode[] = ['off', 'blind', 'low-vision']
 /** Strict: unknown or wrongly typed fields fall back to their defaults. */
 export function parseSettings(data: unknown): AppSettings | null {
   if (typeof data !== 'object' || data === null) return null
-  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, textSize, largeText, highContrast, easyRead, readerView, screenReader, easyInteraction, voiceControl } =
+  const { cardMode, vibrate, assistantMode, describeScreen, blindMode, voiceMode, textSize, largeText, highContrast, easyRead, readerView, screenReader, easyInteraction, voiceControl, introPlayed } =
     data as Partial<Record<keyof AppSettings | 'blindMode' | 'largeText', unknown>>
   const settings: AppSettings = {
     cardMode: cardMode === 'simple' || cardMode === 'detailed' ? cardMode : 'auto',
@@ -76,6 +78,8 @@ export function parseSettings(data: unknown): AppSettings | null {
   if (optionalBoolean(screenReader) !== undefined) settings.screenReader = screenReader as boolean
   if (optionalBoolean(easyInteraction) !== undefined) settings.easyInteraction = easyInteraction as boolean
   if (optionalBoolean(voiceControl) !== undefined) settings.voiceControl = voiceControl as boolean
+  // Saved before the welcome existed: not played (false).
+  if (introPlayed === true) settings.introPlayed = true
   return settings
 }
 
