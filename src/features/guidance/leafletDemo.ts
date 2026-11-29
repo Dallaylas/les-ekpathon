@@ -16,6 +16,12 @@ export interface ReaderUnit {
   question?: string
   icon: ReaderIconName
   blocks: ReaderBlock[]
+  /**
+   * A shorter, plain version for the easy-interaction view only (same block
+   * types and icons; no frequency numbers). Unset: the easy view shows blocks.
+   * The detailed view always shows blocks.
+   */
+  easyBlocks?: ReaderBlock[]
   source: string
 }
 

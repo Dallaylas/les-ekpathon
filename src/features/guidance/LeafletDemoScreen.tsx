@@ -6,6 +6,7 @@ import { RegimenSummary } from '../medication/RegimenSummary'
 import type { Regimen } from '../medication/regimen'
 import { strengthLabel } from '../medicines/format'
 import { EasyInteractionView, type EasyInteractionPage } from './EasyInteractionView'
+import { blocksFor } from './easyBlocks'
 import { LeafletReaderIcon, type ReaderIconName } from './LeafletReaderIcon'
 import { loadLeafletDemo, type ReaderBlock, type ReaderChapter, type ReaderRow, type ReaderUnit } from './leafletDemo'
 import type { ReaderViewId } from './readerView'
@@ -98,15 +99,17 @@ function LeafletUnit({ unit, greenCards }: { unit: ReaderUnit; greenCards: boole
   )
 }
 
-function LeafletUnitContent({ unit, illustrated = true, includeSource = true, greenCards = false }: {
+function LeafletUnitContent({ unit, illustrated = true, includeSource = true, greenCards = false, easy = false }: {
   unit: ReaderUnit
   illustrated?: boolean
   includeSource?: boolean
   greenCards?: boolean
+  /** The easy-interaction view. */
+  easy?: boolean
 }) {
   return (
     <>
-      {unit.blocks.map((block, index) => <LeafletBlock key={index} block={block} illustrated={illustrated} />)}
+      {blocksFor(unit, easy).map((block, index) => <LeafletBlock key={index} block={block} illustrated={illustrated} />)}
       {includeSource && <SourcePanel text={unit.source} heading={unit.title} greenCards={greenCards} />}
     </>
   )
@@ -169,7 +172,7 @@ export function LeafletDemoScreen({ barcode, regimen, view, children }: {
       const pages: EasyInteractionPage[] = chapter.units.map((unit) => ({
         id: unit.id,
         title: unit.question ?? unit.title,
-        content: <LeafletUnitContent unit={unit} illustrated={false} includeSource={false} />,
+        content: <LeafletUnitContent unit={unit} illustrated={false} includeSource={false} easy />,
       }))
       if (chapter.id === 'ch3') {
         pages.push({ id: 'regimen', title: regimenTitle, content: <RegimenSummary regimen={regimen} /> })
